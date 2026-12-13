@@ -439,6 +439,36 @@ a:hover { color: var(--wd-red-dark); }
 .wd-offer { background: var(--wd-bg); border-radius: 12px; padding: .55rem .7rem; font-size: .8rem; color: var(--wd-muted); font-weight: 600; }
 .wd-offer b { display: block; color: var(--wd-ink); font-size: .95rem; font-weight: 800; }
 .wd-offer i { color: var(--wd-red); }
+
+/* Compact per-blood-type pricing & donor requirements on public bank cards */
+.wd-card-pricing { padding: .8rem 1.25rem .65rem; }
+.wd-pricing-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+  font-size: .76rem; font-weight: 800; color: var(--wd-muted); margin-bottom: .45rem;
+}
+.wd-emg-tag {
+  font-size: .68rem; font-weight: 800; padding: .12rem .5rem; border-radius: 999px;
+  background: #E7F6EE; color: var(--wd-success); white-space: nowrap;
+}
+.wd-price-rows { display: flex; flex-direction: column; gap: .32rem; }
+.wd-price-row {
+  background: var(--wd-bg); border: 1px solid var(--wd-border); border-radius: 10px;
+  padding: .34rem .62rem; display: flex; align-items: center; gap: .42rem;
+  font-size: .8rem; line-height: 1.35;
+}
+.wd-pr-price { font-weight: 900; color: var(--wd-red); font-size: .86rem; white-space: nowrap; }
+.wd-pr-sep { color: #C4C9D0; font-weight: 700; }
+.wd-pr-donor {
+  color: var(--wd-ink); font-size: .77rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: .28rem; min-width: 0;
+}
+.wd-pr-donor i { color: var(--wd-muted); font-size: .82rem; flex-shrink: 0; }
+.wd-card-term {
+  margin-top: .45rem; padding: .28rem .55rem; border-radius: 8px;
+  background: var(--wd-red-softer); color: #52606D;
+  font-size: .73rem; font-weight: 700; display: flex; align-items: center; gap: .35rem;
+}
+.wd-card-term i { flex-shrink: 0; }
 .wd-bank-card .foot { margin-top: auto; padding: .9rem 1.25rem 1.2rem; display: flex; gap: .5rem; align-items: center; }
 .wd-bank-card .foot .btn-wd { flex: 1; }
 .wd-icon-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border-radius: 12px; flex-shrink: 0; }

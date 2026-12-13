@@ -61,6 +61,15 @@
     return defaultTiers(5000, 1000, 4, 2);
   }
 
+  function formatDonorReq(tier, bags) {
+    var mult = bags || 1;
+    var n = ((tier && tier.donorsPerBag) || 0) * mult;
+    if (!tier || n <= 0 || tier.donorScope === 'none') return 'بدون متبرعين';
+    var countTxt = n === 1 ? 'متبرع واحد' : (n === 2 ? '2 متبرعين' : (n <= 10 ? n + ' متبرعين' : n + ' متبرع'));
+    var scopeTxt = tier.donorScope === 'same' ? ' من نفس الفصيلة' : (tier.donorScope === 'any' ? ' من أي فصيلة' : '');
+    return countTxt + scopeTxt;
+  }
+
   function defaultTypePrices(baseBlood, basePlasma) {
     var b = {}, p = {};
     TYPES.forEach(function (t) {
@@ -373,7 +382,7 @@
     STORE_KEY: STORE_KEY, BOOK_KEY: BOOK_KEY,
     getBanks: getBanks, saveBanks: saveBanks, getBank: getBank, updateBank: updateBank,
     updateStock: updateStock, setStock: setStock, totals: totals,
-    getBankTiers: getBankTiers, getAvailableProducts: getAvailableProducts, getDemoDocImage: getDemoDocImage,
+    getBankTiers: getBankTiers, formatDonorReq: formatDonorReq, getAvailableProducts: getAvailableProducts, getDemoDocImage: getDemoDocImage,
     getRulesForProduct: getRulesForProduct, getEffectiveTiersForItems: getEffectiveTiersForItems,
     getBookings: getBookings, addBooking: addBooking, setBookingStatus: setBookingStatus,
     login: login, logout: logout, currentBank: currentBank, reset: reset,

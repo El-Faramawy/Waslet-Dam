@@ -79,10 +79,15 @@ $(function () {
   function getResults() {
     var loc = state.loc || WD.DEFAULT_LOCATION;
     var list = WD.getBanks().map(function (b) {
+      var rules = WD.getRulesForProduct(b, state.kind, state.type);
+      var minTierPrice = rules.tiers.reduce(function (min, t) {
+        return t.pricePerBag < min ? t.pricePerBag : min;
+      }, rules.tiers[0] ? rules.tiers[0].pricePerBag : b.price[state.kind]);
       return $.extend({}, b, {
         qty: b.stock[state.kind][state.type] || 0,
         dist: WD.distanceKm(loc, b),
-        unitPrice: b.price[state.kind]
+        unitPrice: minTierPrice,
+        productRules: rules
       });
     }).filter(function (b) { return b.qty > 0; });
 
@@ -103,6 +108,25 @@ $(function () {
     var kindTxt = state.kind === 'blood' ? 'كيس دم' : 'كيس بلازما';
     var icon = b.kind === 'center' ? 'bi-droplet-half' : (b.kind === 'bank' ? 'bi-bank2' : 'bi-hospital');
     var nearest = state.sort === 'distance' && i === 0 && state.filter !== 'all';
+
+    var rules = b.productRules || WD.getRulesForProduct(b, state.kind, state.type);
+    var priceRowsHtml = rules.tiers.map(function (t) {
+      var dIcon = (t.donorsPerBag <= 0 || t.donorScope === 'none')
+        ? 'bi-check2-circle'
+        : (t.donorScope === 'same' ? 'bi-droplet-half' : 'bi-people-fill');
+      return '<div class="wd-price-row">' +
+        '<b class="wd-pr-price">' + t.pricePerBag.toLocaleString('ar-EG') + ' ج.م</b>' +
+        '<span class="wd-pr-sep">-</span>' +
+        '<span class="wd-pr-donor"><i class="bi ' + dIcon + '"></i> ' + WD.esc(WD.formatDonorReq(t, 1)) + '</span>' +
+      '</div>';
+    }).join('');
+
+    var customOrPreset = (rules.rule && rules.rule.customTerm)
+      ? rules.rule.customTerm
+      : (rules.presetName ? rules.presetName + (rules.termText ? ' — ' + rules.termText : '') : '');
+    var termHtml = customOrPreset
+      ? '<div class="wd-card-term" title="' + WD.esc(customOrPreset) + '"><i class="bi bi-shield-check text-wd"></i><span class="text-truncate">' + WD.esc(customOrPreset) + '</span></div>'
+      : '';
 
     return '<div class="col-md-6 col-xl-4"><article class="wd-bank-card" style="animation-delay:' + (i * 60) + 'ms">' +
       '<div class="top">' +
@@ -130,14 +154,13 @@ $(function () {
           '<div class="wd-level"><span class="' + lvl.bar + '" style="width:' + pct + '%"></span></div>' +
         '</div>' +
       '</div>' +
-      '<div class="wd-offers">' +
-        '<div class="wd-offer"><i class="bi bi-cash-coin"></i> سعر الكيس<b>' + b.unitPrice + ' ج.م</b></div>' +
-        '<div class="wd-offer"><i class="bi bi-people-fill"></i> متبرعون متاحون<b>' + b.donors + ' متبرع</b></div>' +
-        '<div class="wd-offer" style="grid-column:1/-1">' +
-          (b.emergencyFree
-            ? '<i class="bi bi-heart-pulse-fill"></i> مجاني للحالات الطارئة · أو إحضار متبرع بديل'
-            : '<i class="bi bi-arrow-left-right"></i> متاح إحضار متبرع بديل بدلاً من الرسوم') +
+      '<div class="wd-card-pricing">' +
+        '<div class="wd-pricing-head">' +
+          '<span><i class="bi bi-cash-coin text-wd ms-1"></i> سعر الكيس وشروط المتبرعين</span>' +
+          (b.emergencyFree ? '<span class="wd-emg-tag"><i class="bi bi-heart-pulse-fill ms-1"></i>طوارئ مجاناً</span>' : '') +
         '</div>' +
+        '<div class="wd-price-rows">' + priceRowsHtml + '</div>' +
+        termHtml +
       '</div>' +
       '<div class="wd-updated"><i class="bi bi-arrow-repeat"></i> آخر تحديث للرصيد ' + WD.timeAgo(b.updatedAt) + '</div>' +
       '<div class="foot">' +

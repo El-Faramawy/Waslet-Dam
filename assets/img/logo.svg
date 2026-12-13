@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="وصلة دم">
+  <defs>
+    <linearGradient id="wdBag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E53935"/>
+      <stop offset="1" stop-color="#B71C1C"/>
+    </linearGradient>
+  </defs>
+  <!-- hanger -->
+  <rect x="25" y="2.5" width="14" height="7" rx="3.5" fill="none" stroke="#C62828" stroke-width="3"/>
+  <!-- bag body -->
+  <path d="M16 11h32a6 6 0 0 1 6 6v31a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10V17a6 6 0 0 1 6-6z" fill="url(#wdBag)"/>
+  <!-- tube -->
+  <path d="M32 58v4.5" stroke="#C62828" stroke-width="3" stroke-linecap="round"/>
+  <!-- drop -->
+  <path d="M27 17.5s-6.5 7.5-6.5 12a6.5 6.5 0 0 0 13 0c0-4.5-6.5-12-6.5-12z" fill="#fff"/>
+  <!-- plus -->
+  <circle cx="44" cy="22" r="6.2" fill="#fff"/>
+  <path d="M44 18.4v7.2M40.4 22h7.2" stroke="#C62828" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- heartbeat -->
+  <polyline points="14,48 22,48 25,43 29,53 33,40.5 37,48 50,48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

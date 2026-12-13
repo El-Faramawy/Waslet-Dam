@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تأكيد الحجز وطلب الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- ================= Navbar ================= -->
+  <nav class="navbar navbar-expand-lg wd-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+        <img src="assets/img/logo.png" class="wd-logo" alt="شعار وصلة دم">
+        <span class="d-flex flex-column lh-sm">
+          <span class="wd-brand-ar">وصلة دم</span>
+          <small class="wd-brand-en">WASLET DAM</small>
+        </span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a href="index.html" class="btn btn-wd-light d-inline-flex align-items-center gap-2">
+          <i class="bi bi-arrow-right"></i> العودة للبحث
+        </a>
+        <a href="login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
+          <i class="bi bi-hospital"></i> دخول بنوك الدم
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= Page Header ================= -->
+  <header class="wd-book-hero">
+    <svg class="wd-ecg-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,38 L220,38 L242,38 L256,14 L272,62 L288,6 L306,48 L322,38 L580,38 L602,38 L616,14 L632,62 L648,6 L666,48 L682,38 L940,38 L962,38 L976,14 L992,62 L1008,6 L1026,48 L1042,38 L1200,38" />
+    </svg>
+    <div class="container position-relative" style="z-index:1">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <img src="assets/img/logo.png" class="wd-sub-logo" alt="وصلة دم">
+          <div>
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-2 fw-bold">
+              <i class="bi bi-calendar2-check-fill ms-1"></i> تأكيد الحجز وطلب الدم
+            </span>
+            <h1 class="h3 fw-900 fw-800 mb-1" id="heroBankName">جارٍ التحميل...</h1>
+            <div class="small opacity-75 d-flex flex-wrap gap-3" id="heroBankMeta"></div>
+          </div>
+        </div>
+        <a id="heroMapLink" href="#" target="_blank" rel="noopener" class="btn btn-light text-wd px-3 py-2">
+          <i class="bi bi-geo-alt-fill ms-1"></i> عرض الموقع على الخريطة
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Main Content ================= -->
+  <main class="wd-book-body">
+    <div class="container">
+
+      <!-- Booking Form View -->
+      <form id="bookingForm" novalidate>
+        <!-- 1. Prominent Warning Alert -->
+        <div class="wd-alert-medical mb-4" role="alert">
+          <div class="ic"><i class="bi bi-exclamation-triangle-fill"></i></div>
+          <div>
+            <h2>تنبيه هام قبل إتمام الحجز</h2>
+            <p>تنبيه هام: برجاء توفير جواب أو مستند رسمي من المستشفى يفيد احتياجك للدم لإتمام الحجز</p>
+          </div>
+        </div>
+
+        <div class="row g-4 align-items-start">
+          <!-- Right column (main steps) -->
+          <div class="col-lg-8 d-flex flex-column gap-4">
+
+            <!-- 2. Required Documents (Image Upload + Preview) -->
+            <section class="wd-panel wd-reveal">
+              <div class="wd-sec-head">
+                <span class="num">1</span>
+                <div>
+                  <h3>المستندات المطلوبة</h3>
+                  <small>ارفع صوراً واضحة ليتمكن بنك الدم من مراجعة الطلب وتجهيز الأكياس فور وصولك</small>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <!-- Hospital Letter -->
+                <div class="col-md-6">
+                  <label class="form-label d-flex justify-content-between" for="docLetterInput">
+                    <span><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> جواب المستشفى / المستند الطبي</span>
+                    <span class="badge bg-wd-soft text-wd">مطلوب</span>
+                  </label>
+                  <div class="wd-upload-box" id="docLetterBox" data-target="docLetterInput">
+                    <input type="file" id="docLetterInput" accept="image/*" required>
+                    <div class="wd-upload-placeholder">
+                      <div class="wd-upload-ic mx-auto"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                      <div class="fw-bold mb-1">اضغط لرفع صورة جواب المستشفى</div>
+                      <small class="text-muted">JPG, PNG, WEBP — بحد أقصى 5 ميجابايت</small>
+                    </div>
+                    <div class="wd-upload-preview d-none">
+                      <img src="" alt="معاينة جواب المستشفى">
+                      <div class="wd-upload-meta">
+                        <span class="name"></span>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                          <button type="button" class="btn btn-sm btn-wd-light js-change-file" title="تغيير الصورة"><i class="bi bi-arrow-repeat"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger js-remove-file" title="حذف"><i class="bi bi-trash"></i></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="invalid-feedback d-block d-none" id="docLetterErr">برجاء رفع صورة جواب المستشفى / المستند الطبي.</div>
+                </div>
+
+                <!-- National ID -->
+                <div class="col-md-6">
+                  <label class="form-label d-flex justify-content-between" for="docIdInput">
+                    <span><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</span>
+                    <span class="badge bg-wd-soft text-wd">مطلوب</span>
+                  </label>
+                  <div class="wd-upload-box" id="docIdBox" data-target="docIdInput">
+                    <input type="file" id="docIdInput" accept="image/*" required>
+                    <div class="wd-upload-placeholder">
+                      <div class="wd-upload-ic mx-auto"><i class="bi bi-card-image"></i></div>
+                      <div class="fw-bold mb-1">اضغط لرفع صورة البطاقة الشخصية</div>
+                      <small class="text-muted">صورة واضحة لبطاقة المريض أو المرافق</small>
+                    </div>
+                    <div class="wd-upload-preview d-none">
+                      <img src="" alt="معاينة البطاقة الشخصية">
+                      <div class="wd-upload-meta">
+                        <span class="name"></span>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                          <button type="button" class="btn btn-sm btn-wd-light js-change-file" title="تغيير الصورة"><i class="bi bi-arrow-repeat"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger js-remove-file" title="حذف"><i class="bi bi-trash"></i></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="invalid-feedback d-block d-none" id="docIdErr">برجاء رفع صورة البطاقة الشخصية.</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. Order Builder -->
+            <section class="wd-panel wd-reveal" data-delay="60">
+              <div class="wd-sec-head justify-content-between flex-wrap">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="num">2</span>
+                  <div>
+                    <h3>تفاصيل الطلب (الأكياس المطلوبة)</h3>
+                    <small>حدد النوع والفصيلة وعدد الأكياس، ويمكنك إضافة أكثر من فصيلة أو منتج من نفس البنك</small>
+                  </div>
+                </div>
+                <span class="wd-chip red" id="orderTotalChip"><i class="bi bi-box-seam"></i> 1 كيس</span>
+              </div>
+
+              <div class="d-flex flex-column gap-3 mb-3" id="orderRows"></div>
+
+              <button type="button" class="wd-add-row-btn" id="addRowBtn">
+                <i class="bi bi-plus-circle-fill fs-5"></i>
+                <span>إضافة فصيلة أو منتج آخر متوفر في نفس بنك الدم</span>
+              </button>
+              <div class="form-text text-center mt-2 d-none" id="addRowHint">تم إضافة جميع الفصائل والمنتجات المتوفرة حالياً في هذا البنك.</div>
+            </section>
+
+            <!-- 4. Bank Terms & Payment/Donation Options -->
+            <section class="wd-panel wd-reveal" data-delay="120" id="tiersSection">
+              <div class="wd-sec-head">
+                <span class="num">3</span>
+                <div>
+                  <h3>الشروط وخيارات الدفع والتبرع</h3>
+                  <small>اختر النظام المناسب لك من الخيارات التي يحددها بنك الدم لهذا الطلب</small>
+                </div>
+              </div>
+
+              <div class="d-flex flex-column gap-3" id="tiersList" role="radiogroup" aria-label="خيارات الدفع والتبرع"></div>
+              <div class="mt-3 p-3 rounded-4 bg-light small d-none" id="bankCustomTerms">
+                <div class="fw-800 text-wd mb-1"><i class="bi bi-file-text-fill ms-1"></i> شروط وتعليمات بنك الدم:</div>
+                <div id="bankCustomTermsBody" class="text-dark"></div>
+              </div>
+            </section>
+
+            <!-- Patient Contact Info -->
+            <section class="wd-panel wd-reveal" data-delay="180">
+              <div class="wd-sec-head">
+                <span class="num">4</span>
+                <div>
+                  <h3>بيانات التواصل مع المريض / المرافق</h3>
+                  <small>للتأكيد السريع والتواصل عند تجهيز الأكياس</small>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="patientName">اسم المريض بالكامل</label>
+                  <input type="text" class="form-control" id="patientName" placeholder="مثال: أحمد محمد علي" required minlength="3">
+                  <div class="invalid-feedback">من فضلك أدخل اسم المريض (3 أحرف على الأقل).</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="patientPhone">رقم الموبايل</label>
+                  <input type="tel" class="form-control text-end" id="patientPhone" dir="ltr" placeholder="01xxxxxxxxx" required pattern="^01[0125][0-9]{8}$" inputmode="numeric" maxlength="11">
+                  <div class="invalid-feedback">أدخل رقم موبايل مصري صحيح مكون من 11 رقم.</div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="patientNotes">اسم المستشفى المعالج أو ملاحظات إضافية (اختياري)</label>
+                  <input type="text" class="form-control" id="patientNotes" placeholder="مثال: مستشفى السلام الدولي — قسم الجراحة">
+                </div>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Left column (Sticky Final Summary + Submit) -->
+          <div class="col-lg-4">
+            <aside class="wd-panel wd-summary-card">
+              <h3 class="wd-panel-title mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-receipt-cutoff text-wd"></i> الملخص النهائي للطلب
+              </h3>
+
+              <div class="mb-3" id="summaryItems"></div>
+
+              <div class="wd-summary-metric">
+                <div>
+                  <div class="small text-muted fw-bold">إجمالي الأكياس</div>
+                  <small class="text-muted" id="summaryKindsNote"></small>
+                </div>
+                <div class="val" id="summaryBags">0</div>
+              </div>
+
+              <div class="wd-summary-metric highlight">
+                <div>
+                  <div class="small text-muted fw-bold">إجمالي السعر</div>
+                  <small class="text-muted" id="summaryTierName"></small>
+                </div>
+                <div class="val" id="summaryPrice">0 ج.م</div>
+              </div>
+
+              <div class="wd-summary-metric mb-3">
+                <div>
+                  <div class="small text-muted fw-bold">المتبرعون المطلوب اصطحابهم</div>
+                  <small class="text-muted" id="summaryDonorScope">عند التوجه للمستشفى</small>
+                </div>
+                <div class="val" id="summaryDonors">0</div>
+              </div>
+
+              <div class="small text-muted mb-3 p-2 rounded-3 bg-light">
+                <i class="bi bi-shield-check text-success ms-1"></i>
+                يتم حجز الأكياس فور التأكيد وخصمها من رصيد البنك لحين وصولك.
+              </div>
+
+              <button type="submit" class="btn btn-wd w-100 py-3 fs-5" id="confirmBtn">
+                <i class="bi bi-check2-circle ms-1"></i> تأكيد الحجز
+              </button>
+            </aside>
+          </div>
+        </div>
+      </form>
+
+      <!-- ================= 5. Confirmation Screen ================= -->
+      <section class="d-none" id="confirmSection" aria-live="polite">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="wd-confirm-card text-center">
+              <div class="wd-success-ic"><i class="bi bi-check-lg"></i></div>
+              <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2 fw-bold mb-2">تم تأكيد الحجز بنجاح</span>
+              <h2 class="fw-900 fw-800 mb-2">طلبك محجوز الآن وجاهز للتسليم</h2>
+              <p class="text-muted mb-3">احتفظ برقم الحجز التالي وقدّمه لموظف الاستقبال في بنك الدم مع أصل جواب المستشفى والبطاقة الشخصية.</p>
+
+              <div class="d-inline-flex align-items-center gap-2 mb-4">
+                <div class="wd-code" id="confCode">WD-00000</div>
+                <button type="button" class="btn btn-wd-light wd-icon-btn no-print" id="copyCodeBtn" title="نسخ رقم الحجز" aria-label="نسخ رقم الحجز">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </div>
+
+              <!-- Hospital Address Card -->
+              <div class="wd-address-box mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                  <div>
+                    <div class="small text-muted fw-bold mb-1"><i class="bi bi-hospital-fill text-wd ms-1"></i> عنوان المستشفى / بنك الدم للتوجه إليه مباشرة</div>
+                    <h3 class="h5 fw-800 mb-1" id="confBankName"></h3>
+                    <div class="fw-bold text-dark mb-1" id="confBankAddress"></div>
+                    <div class="small text-muted d-flex flex-wrap gap-3">
+                      <span id="confBankHours"></span>
+                      <span id="confBankPhone"></span>
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 no-print">
+                    <a id="confMapBtn" href="#" target="_blank" rel="noopener" class="btn btn-wd">
+                      <i class="bi bi-geo-alt-fill ms-1"></i> الاتجاهات (خرائط جوجل)
+                    </a>
+                    <a id="confCallBtn" href="#" class="btn btn-wd-outline">
+                      <i class="bi bi-telephone-fill ms-1"></i> اتصال
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Order Receipt Summary -->
+              <div class="wd-address-box mb-4">
+                <div class="fw-800 mb-2"><i class="bi bi-list-check text-wd ms-1"></i> ملخص الحجز</div>
+                <div id="confItems" class="d-flex flex-wrap gap-2 mb-3"></div>
+                <div class="row g-2 text-center">
+                  <div class="col-4">
+                    <div class="p-2 rounded-3 bg-white border">
+                      <div class="small text-muted">إجمالي الأكياس</div>
+                      <div class="fw-900 fs-5 text-wd" id="confBags"></div>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <div class="p-2 rounded-3 bg-white border">
+                      <div class="small text-muted">إجمالي السعر</div>
+                      <div class="fw-900 fs-5 text-wd" id="confPrice"></div>
+                    </div>
+                  </div>
+                  <div class="col-4">
+                    <div class="p-2 rounded-3 bg-white border">
+                      <div class="small text-muted">المتبرعون المطلوبون</div>
+                      <div class="fw-900 fs-5 text-wd" id="confDonors"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="small text-muted mt-3" id="confTierNote"></div>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-center gap-2 no-print">
+                <button type="button" class="btn btn-wd-outline px-4" onclick="window.print()">
+                  <i class="bi bi-printer-fill ms-1"></i> طباعة تفاصيل الحجز
+                </button>
+                <a href="index.html" class="btn btn-wd px-4">
+                  <i class="bi bi-house-fill ms-1"></i> العودة للصفحة الرئيسية
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/booking.js"></script>
+  <script src="assets/js/animations.js"></script>
+</body>
+</html>

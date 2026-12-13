@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة تحكم بنك الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar wd-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+        <img src="assets/img/logo.png" class="wd-logo" alt="شعار وصلة دم">
+        <span class="d-flex flex-column lh-sm">
+          <span class="wd-brand-ar">وصلة دم</span>
+          <small class="wd-brand-en">لوحة تحكم بنك الدم</small>
+        </span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a href="index.html" target="_blank" class="btn btn-wd-light d-none d-md-inline-flex align-items-center gap-2">
+          <i class="bi bi-eye"></i> معاينة صفحة المرضى
+        </a>
+        <div class="dropdown">
+          <button class="btn btn-light border d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle text-wd fs-5"></i>
+            <span class="d-none d-sm-inline small fw-bold ltr" id="navBankUser"></span>
+            <i class="bi bi-chevron-down small"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-start shadow border-0 rounded-4 p-2">
+            <li><a class="dropdown-item rounded-3" href="index.html" target="_blank"><i class="bi bi-eye ms-2"></i> معاينة صفحة المرضى</a></li>
+            <li><button class="dropdown-item rounded-3" id="resetDemo"><i class="bi bi-arrow-counterclockwise ms-2"></i> استعادة البيانات التجريبية</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item rounded-3 text-danger" id="logoutBtn"><i class="bi bi-box-arrow-right ms-2"></i> تسجيل الخروج</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="wd-dash-hero">
+    <svg class="wd-ecg-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,38 L220,38 L242,38 L256,14 L272,62 L288,6 L306,48 L322,38 L580,38 L602,38 L616,14 L632,62 L648,6 L666,48 L682,38 L940,38 L962,38 L976,14 L992,62 L1008,6 L1026,48 L1042,38 L1200,38" />
+    </svg>
+    <div class="container position-relative" style="z-index:1">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <img src="assets/img/logo.png" class="wd-sub-logo" alt="وصلة دم">
+          <div>
+            <div class="small opacity-75 mb-1">
+              <i class="bi bi-hospital ms-1"></i><span id="bankHospitalBadge"></span>
+            </div>
+            <h1 class="h3 fw-800 mb-1" id="bankName"></h1>
+            <div class="small opacity-75">
+              <i class="bi bi-geo-alt-fill ms-1"></i><span id="bankAddr"></span>
+              · <i class="bi bi-telephone-fill ms-1"></i><span class="ltr" id="bankPhoneTop"></span>
+              · <i class="bi bi-arrow-repeat ms-1"></i> آخر تحديث: <span id="bankUpdated"></span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-light text-wd px-4 py-2" data-bs-toggle="modal" data-bs-target="#batchModal">
+          <i class="bi bi-plus-circle-fill ms-1"></i> إضافة دفعة أكياس
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wd-dash-body">
+    <div class="container">
+      <!-- KPI Stats -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="0"><div class="ic"><i class="bi bi-droplet-fill"></i></div><div><div class="v" id="sBlood">0</div><div class="l">إجمالي أكياس الدم</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="80"><div class="ic"><i class="bi bi-moisture"></i></div><div><div class="v" id="sPlasma">0</div><div class="l">إجمالي أكياس البلازما</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="160"><div class="ic" style="background:#FFF4E0;color:#E08A00"><i class="bi bi-exclamation-triangle-fill"></i></div><div><div class="v" id="sLow">0</div><div class="l">فصائل منخفضة / نافدة</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="240"><div class="ic" style="background:#E8F1FB;color:#1976D2"><i class="bi bi-calendar2-check-fill"></i></div><div><div class="v" id="sPending">0</div><div class="l">طلبات قيد الانتظار</div></div></div></div>
+      </div>
+
+      <!-- Dashboard Navigation Tabs -->
+      <ul class="nav nav-pills wd-dash-nav flex-nowrap overflow-auto mb-4" id="dashTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="btn-tab-inventory" data-bs-toggle="pill" data-bs-target="#tab-inventory" type="button" role="tab">
+            <i class="bi bi-box-seam-fill"></i> إدارة الرصيد
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="btn-tab-bookings" data-bs-toggle="pill" data-bs-target="#tab-bookings" type="button" role="tab">
+            <i class="bi bi-calendar2-week-fill"></i> طلبات الحجز الواردة
+            <span class="badge bg-danger rounded-pill ms-1 d-none" id="pendingTabBadge">0</span>
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="btn-tab-pricing" data-bs-toggle="pill" data-bs-target="#tab-pricing" type="button" role="tab">
+            <i class="bi bi-tags-fill"></i> الأسعار وشروط المتبرعين
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="btn-tab-profile" data-bs-toggle="pill" data-bs-target="#tab-profile" type="button" role="tab">
+            <i class="bi bi-hospital-fill"></i> ملف بيانات بنك الدم
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="dashTabContent">
+
+        <!-- ================= TAB 1: Inventory Management ================= -->
+        <div class="tab-pane fade show active" id="tab-inventory" role="tabpanel">
+          <div class="row g-4">
+            <div class="col-xl-8">
+              <div class="wd-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-box-seam text-wd ms-1"></i> جدول إدارة الرصيد اللحظي</h2>
+                    <small class="text-muted">حدّث عدد الأكياس بالأزرار (+) و(−) أو بالكتابة المباشرة — يظهر التغيير فوراً للمرضى</small>
+                  </div>
+                  <div class="wd-segment" style="min-width:260px">
+                    <input type="radio" class="btn-check" name="dkind" id="dBlood" value="blood" checked>
+                    <label class="btn py-2" for="dBlood"><i class="bi bi-droplet-fill"></i> قسم الدم</label>
+                    <input type="radio" class="btn-check" name="dkind" id="dPlasma" value="plasma">
+                    <label class="btn py-2" for="dPlasma"><i class="bi bi-moisture"></i> قسم البلازما</label>
+                  </div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-wd table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>الفصيلة</th>
+                        <th>حالة التوفر</th>
+                        <th>عدد الأكياس المتوفرة (تعديل سريع)</th>
+                        <th>سعر الكيس</th>
+                      </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-xl-4">
+              <div class="wd-panel">
+                <h2 class="wd-panel-title mb-3"><i class="bi bi-activity text-wd ms-1"></i> سجل النشاط اللحظي</h2>
+                <ul class="wd-activity" id="activityList"></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 2: Incoming Booking Requests ================= -->
+        <div class="tab-pane fade" id="tab-bookings" role="tabpanel">
+          <div class="wd-panel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="wd-panel-title"><i class="bi bi-calendar2-week text-wd ms-1"></i> طلبات الحجز الواردة</h2>
+                <small class="text-muted">راجع مستندات المريض (جواب المستشفى والبطاقة الشخصية) ثم اقبل أو أكّد تسليم الطلب</small>
+              </div>
+              <select class="form-select form-select-sm" id="bookFilter" style="width:auto">
+                <option value="all">كل الطلبات</option>
+                <option value="pending">قيد الانتظار</option>
+                <option value="accepted">تم القبول (بانتظار الاستلام)</option>
+                <option value="done">تم التسليم</option>
+                <option value="cancelled">ملغاة</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-wd table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>رقم الحجز</th>
+                    <th>المريض</th>
+                    <th>الفصائل والكمية</th>
+                    <th>خيار الدفع / المتبرعين</th>
+                    <th>المستندات</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 3: Pricing & Per-Blood-Type Terms ================= -->
+        <div class="tab-pane fade" id="tab-pricing" role="tabpanel">
+          <div class="row g-4">
+
+            <!-- Per-Blood-Type Rules Assignment (Full Width) -->
+            <div class="col-12">
+              <div class="wd-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-shield-check text-wd ms-1"></i> شروط وخيارات كل فصيلة على حدة</h2>
+                    <small class="text-muted">اختر لكل فصيلة الشروط المحفوظة مسبقاً وخيارات الشراء المسموحة، أو اكتب شرطاً خاصاً بها — وتظهر تلقائياً للمريض عند اختيار الفصيلة</small>
+                  </div>
+                  <div class="wd-segment" style="min-width:250px">
+                    <input type="radio" class="btn-check" name="rkind" id="rBlood" value="blood" checked>
+                    <label class="btn py-2" for="rBlood"><i class="bi bi-droplet-fill"></i> فصائل الدم</label>
+                    <input type="radio" class="btn-check" name="rkind" id="rPlasma" value="plasma">
+                    <label class="btn py-2" for="rPlasma"><i class="bi bi-moisture"></i> فصائل البلازما</label>
+                  </div>
+                </div>
+
+                <form id="typeRulesForm">
+                  <div class="table-responsive mb-3">
+                    <table class="table table-wd align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>الفصيلة</th>
+                          <th style="min-width:260px">خيارات الشراء المسموحة (من مكتبة البنك)</th>
+                          <th style="min-width:210px">قالب الشروط المحفوظ</th>
+                          <th style="min-width:220px">شرط خاص إضافي للفصيلة (اختياري)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="typeRulesBody"></tbody>
+                    </table>
+                  </div>
+                  <div class="d-flex justify-content-end">
+                    <button type="submit" class="btn btn-wd px-4">
+                      <i class="bi bi-check2-circle ms-1"></i> حفظ شروط الفصائل
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Reusable Term Presets Library -->
+            <div class="col-lg-6">
+              <div class="wd-panel mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-bookmarks-fill text-wd ms-1"></i> مكتبة قوالب الشروط المحفوظة</h2>
+                    <small class="text-muted">أضف شروطاً جاهزة هنا لتختار منها بسرعة لأي فصيلة بالأعلى</small>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-wd-light" id="addPresetBtn">
+                    <i class="bi bi-plus-lg ms-1"></i> إضافة قالب شرط
+                  </button>
+                </div>
+                <form id="presetsForm">
+                  <div class="d-flex flex-column gap-3 mb-3" id="presetsEditor"></div>
+                  <button type="submit" class="btn btn-wd w-100">
+                    <i class="bi bi-save ms-1"></i> حفظ مكتبة قوالب الشروط
+                  </button>
+                </form>
+              </div>
+
+              <!-- Per-Blood-Type Pricing -->
+              <div class="wd-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-currency-exchange text-wd ms-1"></i> أسعار كل فصيلة (دم وبلازما)</h2>
+                    <small class="text-muted">حدد سعر الكيس بالجنيه المصري لكل فصيلة بشكل مستقل</small>
+                  </div>
+                </div>
+                <form id="typePricesForm">
+                  <div class="table-responsive mb-3">
+                    <table class="table table-wd align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>الفصيلة</th>
+                          <th>سعر كيس الدم (ج.م)</th>
+                          <th>سعر كيس البلازما (ج.م)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="typePricesBody"></tbody>
+                    </table>
+                  </div>
+                  <button type="submit" class="btn btn-wd w-100">
+                    <i class="bi bi-save ms-1"></i> حفظ أسعار الفصائل
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Purchase Options / Donor Tiers + General Terms -->
+            <div class="col-lg-6">
+              <div class="wd-panel h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-sliders text-wd ms-1"></i> مكتبة خيارات الشراء والمتبرعين</h2>
+                    <small class="text-muted">تظهر هذه الخيارات للاختيار منها لكل فصيلة وللمريض عند الحجز</small>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-wd-light" id="addTierBtn">
+                    <i class="bi bi-plus-lg ms-1"></i> إضافة خيار شراء
+                  </button>
+                </div>
+
+                <form id="tiersTermsForm">
+                  <div class="d-flex flex-column gap-3 mb-4" id="tiersEditor"></div>
+
+                  <div class="mb-3">
+                    <label class="form-label" for="bankTermsText">
+                      <i class="bi bi-file-text-fill text-wd ms-1"></i> الشروط العامة لبنك الدم (الافتراضية)
+                    </label>
+                    <textarea class="form-control" id="bankTermsText" rows="3" placeholder="اكتب الشروط العامة التي تظهر للمريض..."></textarea>
+                  </div>
+
+                  <div class="row g-3 align-items-center mb-4">
+                    <div class="col-sm-6">
+                      <label class="form-label d-block mb-1">المتبرعون الجاهزون حالياً بالبنك</label>
+                      <div class="wd-stepper w-100 justify-content-between">
+                        <button type="button" id="donorPlus" aria-label="زيادة"><i class="bi bi-plus-lg"></i></button>
+                        <input type="text" id="donorsCount" readonly class="flex-grow-1" aria-label="عدد المتبرعين">
+                        <button type="button" id="donorMinus" aria-label="نقصان"><i class="bi bi-dash-lg"></i></button>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 pt-sm-4">
+                      <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="emergencyFree">
+                        <label class="form-check-label fw-bold" for="emergencyFree">مجاني للحالات الطارئة</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-wd w-100">
+                    <i class="bi bi-check2-circle ms-1"></i> حفظ خيارات الشراء والشروط العامة
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 4: Bank Profile ================= -->
+        <div class="tab-pane fade" id="tab-profile" role="tabpanel">
+          <div class="row justify-content-center">
+            <div class="col-lg-9">
+              <div class="wd-panel">
+                <h2 class="wd-panel-title mb-1"><i class="bi bi-hospital text-wd ms-1"></i> ملف بيانات بنك الدم</h2>
+                <p class="small text-muted mb-4">هذه البيانات تظهر للمرضى في نتائج البحث وصفحة تأكيد الحجز.</p>
+
+                <form id="profileForm" novalidate>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label" for="profName">اسم بنك الدم</label>
+                      <input type="text" class="form-control" id="profName" required>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="profHospital">المستشفى / المركز التابع له</label>
+                      <input type="text" class="form-control" id="profHospital" required>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="profGov">المحافظة</label>
+                      <select class="form-select" id="profGov" required></select>
+                    </div>
+                    <div class="col-md-8">
+                      <label class="form-label" for="profAddress">العنوان الدقيق</label>
+                      <input type="text" class="form-control" id="profAddress" required>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="profPhone">رقم التواصل الأساسي</label>
+                      <input type="tel" class="form-control text-end" id="profPhone" dir="ltr" required>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="profPhoneAlt">رقم طوارئ / خط ساخن (اختياري)</label>
+                      <input type="tel" class="form-control text-end" id="profPhoneAlt" dir="ltr" placeholder="مثال: 16xxx أو 01xxxxxxxxx">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="profHours">ساعات العمل</label>
+                      <input type="text" class="form-control" id="profHours" required>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="profEmail">البريد الإلكتروني للحساب</label>
+                      <input type="email" class="form-control text-end" id="profEmail" dir="ltr" required>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="profCode">كود بنك الدم (للدخول)</label>
+                      <input type="text" class="form-control text-end bg-light" id="profCode" dir="ltr" readonly>
+                    </div>
+                    <div class="col-12 pt-2">
+                      <button type="submit" class="btn btn-wd px-5 py-2">
+                        <i class="bi bi-save ms-1"></i> حفظ ملف بيانات البنك
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= Batch Stock Modal ================= -->
+  <div class="modal fade" id="batchModal" tabindex="-1" aria-labelledby="batchTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="wd-modal-head d-flex justify-content-between align-items-center">
+          <h5 class="modal-title fw-800 m-0" id="batchTitle"><i class="bi bi-plus-circle-fill ms-1"></i> تحديث الرصيد بدفعة</h5>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <form id="batchForm">
+          <div class="modal-body p-4">
+            <div class="row g-3">
+              <div class="col-12">
+                <div class="wd-segment">
+                  <input type="radio" class="btn-check" name="baction" id="bAdd" value="add" checked>
+                  <label class="btn py-2" for="bAdd"><i class="bi bi-plus-lg"></i> إضافة وارد</label>
+                  <input type="radio" class="btn-check" name="baction" id="bSub" value="sub">
+                  <label class="btn py-2" for="bSub"><i class="bi bi-dash-lg"></i> صرف / تالف</label>
+                </div>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="bKind">النوع</label>
+                <select class="form-select" id="bKind"><option value="blood">دم</option><option value="plasma">بلازما</option></select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="bType">الفصيلة</label>
+                <select class="form-select" id="bType" dir="ltr"></select>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="bQty">عدد الأكياس</label>
+                <input type="number" class="form-control" id="bQty" min="1" max="200" value="5" required>
+              </div>
+              <div class="col-12"><div class="small text-muted" id="bPreview"></div></div>
+            </div>
+          </div>
+          <div class="modal-footer border-0 px-4 pb-4 pt-0">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+            <button type="submit" class="btn btn-wd px-4">تطبيق</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Document Preview Modal ================= -->
+  <div class="modal fade" id="docsModal" tabindex="-1" aria-labelledby="docsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+      <div class="modal-content">
+        <div class="wd-modal-head d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="modal-title fw-800 mb-1" id="docsModalTitle">مستندات طلب الحجز</h5>
+            <div class="small opacity-75" id="docsModalSub"></div>
+          </div>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="fw-800 small mb-2"><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> جواب المستشفى / المستند الطبي</div>
+              <div class="wd-doc-frame">
+                <img id="previewLetterImg" src="" alt="جواب المستشفى">
+                <div class="p-2 small text-muted text-truncate" id="previewLetterName"></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="fw-800 small mb-2"><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</div>
+              <div class="wd-doc-frame">
+                <img id="previewIdImg" src="" alt="البطاقة الشخصية">
+                <div class="p-2 small text-muted text-truncate" id="previewIdName"></div>
+              </div>
+            </div>
+          </div>
+          <div class="p-3 rounded-4 bg-light small" id="docsModalOrderInfo"></div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0 justify-content-between">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء / إغلاق</button>
+          <div class="d-flex gap-2" id="docsModalActions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+  <script src="assets/js/animations.js"></script>
+</body>
+</html>

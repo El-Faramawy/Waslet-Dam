@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>وصلة دم | ابحث عن فصيلة الدم أو البلازما في أقرب بنك دم</title>
+  <meta name="description" content="وصلة دم - منصة تربط المرضى ببنوك الدم والمستشفيات لمعرفة توفر فصائل الدم والبلازما والحجز الفوري.">
+  <meta name="theme-color" content="#C62828">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-bs-spy="scroll" data-bs-target="#mainNav" data-bs-offset="90">
+
+  <!-- ================= Navbar ================= -->
+  <nav class="navbar navbar-expand-lg wd-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+        <img src="assets/img/logo.png" class="wd-logo" alt="شعار وصلة دم">
+        <span class="d-flex flex-column lh-sm">
+          <span class="wd-brand-ar">وصلة دم</span>
+          <small class="wd-brand-en">WASLET DAM</small>
+        </span>
+      </a>
+
+      <div class="d-flex align-items-center gap-2 order-lg-last">
+        <a href="login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
+          <i class="bi bi-hospital"></i> دخول بنوك الدم
+        </a>
+        <a href="login.html" class="btn btn-wd-outline wd-icon-btn d-sm-none" title="دخول بنوك الدم" aria-label="دخول بنوك الدم">
+          <i class="bi bi-hospital"></i>
+        </a>
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="القائمة">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav mx-auto gap-lg-1 mt-3 mt-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#hero">الرئيسية</a></li>
+          <li class="nav-item"><a class="nav-link" href="#results">نتائج البحث</a></li>
+          <li class="nav-item"><a class="nav-link" href="#how">كيف تعمل المنصة</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">تواصل معنا</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= Hero + Search ================= -->
+  <header class="wd-hero" id="hero">
+    <div class="wd-orb o1" aria-hidden="true"></div>
+    <div class="wd-orb o2" aria-hidden="true"></div>
+    <svg class="wd-ecg-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,38 L220,38 L242,38 L256,14 L272,62 L288,6 L306,48 L322,38 L580,38 L602,38 L616,14 L632,62 L648,6 L666,48 L682,38 L940,38 L962,38 L976,14 L992,62 L1008,6 L1026,48 L1042,38 L1200,38" />
+    </svg>
+
+    <div class="container position-relative" style="z-index:2">
+      <div class="row align-items-center g-4 g-lg-5 mb-4 mb-lg-5">
+        <div class="col-lg-7 text-center text-lg-start">
+          <div class="mb-3">
+            <span class="wd-live-badge">
+              <span class="wd-live-tag"><span class="dot"></span> مباشر</span>
+              <span>أرصدة محدثة لحظياً من بنوك الدم والمستشفيات</span>
+            </span>
+          </div>
+
+          <h1 class="wd-hero-title mb-3">
+            <span class="wd-title-main">قطرة منك.. <span class="wd-grad-text">حياة لغيرك</span></span>
+            <span class="wd-title-sub">اعثر على الدم أو البلازما المطلوبة في دقائق</span>
+          </h1>
+
+          <p class="wd-hero-lead mx-auto mx-lg-0 mb-4">
+            اختر النوع والفصيلة، وسنعرض لك بنوك الدم والمستشفيات التي تتوفر بها الفصيلة الآن مع عدد الأكياس والأسعار، واحجز فوراً.
+          </p>
+
+          <div class="wd-trust-grid mx-auto mx-lg-0">
+            <div class="wd-trust-item">
+              <i class="bi bi-lightning-charge-fill"></i>
+              <div>
+                <b>محدث لحظياً</b>
+                <small>أرصدة حية ومباشرة</small>
+              </div>
+            </div>
+            <div class="wd-trust-item">
+              <i class="bi bi-patch-check-fill"></i>
+              <div>
+                <b>حجز موثّق رسمياً</b>
+                <small>بكود استلام فوري</small>
+              </div>
+            </div>
+            <div class="wd-trust-item">
+              <i class="bi bi-heart-pulse-fill"></i>
+              <div>
+                <b>دعم طوارئ 24/7</b>
+                <small>دم كامل وبلازما</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="wd-brand-showcase">
+            <span class="wd-orbit-ring" aria-hidden="true"></span>
+            <span class="wd-stage-disc" aria-hidden="true"></span>
+            <span class="wd-aura" aria-hidden="true"></span>
+            <span class="wd-ring" aria-hidden="true"></span>
+            <span class="wd-ring r2" aria-hidden="true"></span>
+            <img src="assets/img/logo.png" class="wd-hero-logo-lg" alt="شعار وصلة دم">
+            <div class="wd-float-badge b1">
+              <span class="b-ic"><i class="bi bi-droplet-fill"></i></span>
+              <span><b>8 فصائل متكاملة</b><small>دم كامل وبلازما</small></span>
+            </div>
+            <div class="wd-float-badge b2">
+              <span class="b-ic ok"><i class="bi bi-hospital-fill"></i></span>
+              <span><b>مستشفيات معتمدة</b><small>ربط مباشر بالبنوك</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row justify-content-center">
+        <div class="col-xl-10">
+          <form class="wd-search-card wd-reveal" id="searchForm" novalidate>
+            <div class="row g-4">
+              <!-- Step 1: kind -->
+              <div class="col-lg-5">
+                <div class="wd-step-title"><span class="num">1</span> ماذا تحتاج؟</div>
+                <div class="wd-segment" role="group" aria-label="نوع الطلب">
+                  <input type="radio" class="btn-check" name="kind" id="kindBlood" value="blood" checked>
+                  <label class="btn" for="kindBlood"><i class="bi bi-droplet-fill"></i> دم <small>كيس دم كامل</small></label>
+                  <input type="radio" class="btn-check" name="kind" id="kindPlasma" value="plasma">
+                  <label class="btn" for="kindPlasma"><i class="bi bi-moisture"></i> بلازما <small>بلازما مجمدة</small></label>
+                </div>
+              </div>
+
+              <!-- Step 2: filters -->
+              <div class="col-lg-7">
+                <div class="wd-step-title"><span class="num">2</span> طريقة البحث</div>
+                <div class="d-flex flex-wrap gap-2 wd-filters align-items-center" role="group" aria-label="فلاتر البحث">
+                  <input type="radio" class="btn-check" name="filter" id="fNearest" value="nearest" checked>
+                  <label class="btn" for="fNearest"><i class="bi bi-geo-alt-fill"></i> الأقرب</label>
+                  <input type="radio" class="btn-check" name="filter" id="fAll" value="all">
+                  <label class="btn" for="fAll"><i class="bi bi-grid-fill"></i> الكل</label>
+                  <input type="radio" class="btn-check" name="filter" id="fGov" value="gov">
+                  <label class="btn" for="fGov"><i class="bi bi-map-fill"></i> حسب المحافظة</label>
+                  <select class="form-select flex-grow-1" id="govSelect" style="min-width: 170px; max-width: 100%; width: auto" aria-label="اختر المحافظة">
+                    <option value="">اختر المحافظة...</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Step 3: blood types -->
+              <div class="col-12">
+                <div class="wd-step-title justify-content-between">
+                  <span class="d-flex align-items-center gap-2"><span class="num">3</span> اختر فصيلة الدم المطلوبة</span>
+                  <small class="text-muted fw-semibold d-none d-sm-inline">الرقم أسفل الفصيلة = إجمالي الأكياس المتاحة</small>
+                </div>
+                <div class="wd-types" id="typeGrid" role="radiogroup" aria-label="فصيلة الدم"></div>
+              </div>
+
+              <div class="col-12">
+                <button type="submit" class="btn btn-wd w-100 wd-search-btn" id="searchBtn">
+                  <i class="bi bi-search ms-1"></i> ابحث عن بنوك الدم المتاحة
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Live stats ================= -->
+  <section class="wd-stats">
+    <div class="container">
+      <div class="row g-3">
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="0"><div class="ic"><i class="bi bi-hospital"></i></div><div><div class="v" id="statBanks">0</div><div class="l">بنك دم ومستشفى</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="80"><div class="ic"><i class="bi bi-droplet-fill"></i></div><div><div class="v" id="statBlood">0</div><div class="l">كيس دم متاح</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="160"><div class="ic"><i class="bi bi-moisture"></i></div><div><div class="v" id="statPlasma">0</div><div class="l">كيس بلازما متاح</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="wd-stat wd-reveal" data-delay="240"><div class="ic"><i class="bi bi-people-fill"></i></div><div><div class="v" id="statDonors">0</div><div class="l">متبرع جاهز الآن</div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Results ================= -->
+  <section class="wd-section" id="results">
+    <div class="container">
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3 wd-reveal">
+        <div>
+          <h2 class="wd-section-title mb-1">بنوك الدم المتاحة</h2>
+          <p class="wd-section-sub mb-0">نعرض فقط الأماكن التي تتوفر بها الفصيلة المختارة حالياً</p>
+        </div>
+      </div>
+
+      <div class="wd-results-head d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 d-none" id="resultsHead">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="resultsSummary"></div>
+        <div class="d-flex align-items-center gap-2">
+          <label for="sortSelect" class="small text-muted fw-bold text-nowrap">ترتيب حسب</label>
+          <select class="form-select form-select-sm" id="sortSelect" style="width: auto">
+            <option value="distance">الأقرب مسافة</option>
+            <option value="qty">الأكثر توفراً</option>
+            <option value="price">الأقل سعراً</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row g-4" id="resultsGrid">
+        <div class="col-12">
+          <div class="wd-empty">
+            <div class="ic"><i class="bi bi-search-heart"></i></div>
+            <h3 class="h5 fw-800">ابدأ البحث الآن</h3>
+            <p class="text-muted mb-0">اختر نوع الطلب (دم أو بلازما) وفصيلة الدم ثم اضغط «ابحث عن بنوك الدم المتاحة».</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= How it works ================= -->
+  <section class="wd-section wd-how" id="how">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="wd-pill mb-2">بخطوات بسيطة</span>
+        <h2 class="wd-section-title">كيف تعمل «وصلة دم»؟</h2>
+        <p class="wd-section-sub">من البحث حتى استلام الكيس.. كل شيء في مكان واحد</p>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6 col-lg-3"><div class="wd-how-card wd-reveal" data-delay="0"><div class="ic"><span>1</span><i class="bi bi-droplet-half"></i></div><h4>اختر الفصيلة</h4><p>حدد هل تحتاج دم أو بلازما، ثم اختر الفصيلة المطلوبة.</p></div></div>
+        <div class="col-sm-6 col-lg-3"><div class="wd-how-card wd-reveal" data-delay="80"><div class="ic"><span>2</span><i class="bi bi-geo-alt"></i></div><h4>اعثر على الأقرب</h4><p>نعرض لك بنوك الدم المتاحة مرتبة حسب المسافة أو المحافظة.</p></div></div>
+        <div class="col-sm-6 col-lg-3"><div class="wd-how-card wd-reveal" data-delay="160"><div class="ic"><span>3</span><i class="bi bi-calendar2-check"></i></div><h4>احجز فوراً</h4><p>احجز عدد الأكياس المطلوبة واحصل على كود حجز في ثوانٍ.</p></div></div>
+        <div class="col-sm-6 col-lg-3"><div class="wd-how-card wd-reveal" data-delay="240"><div class="ic"><span>4</span><i class="bi bi-heart-pulse"></i></div><h4>استلم وأنقذ حياة</h4><p>توجّه لبنك الدم بكود الحجز، أو أحضر متبرعاً بديلاً.</p></div></div>
+      </div>
+
+      <div class="wd-cta mt-5 wd-reveal">
+        <div class="row align-items-center g-3 position-relative">
+          <div class="col-lg-8">
+            <h3 class="fw-900 fw-800 mb-2">هل تدير بنك دم أو مستشفى؟</h3>
+            <p class="mb-0 opacity-75">انضم إلى «وصلة دم» وحدّث أرصدة الفصائل لحظياً ليصل إليك المرضى في الوقت المناسب.</p>
+          </div>
+          <div class="col-lg-4 text-lg-start">
+            <a href="login.html" class="btn btn-light btn-lg text-wd px-4"><i class="bi bi-box-arrow-in-left ms-1"></i> دخول بنوك الدم</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Footer ================= -->
+  <footer class="wd-footer" id="contact">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <img src="assets/img/logo.png" class="wd-footer-logo" alt="شعار وصلة دم">
+            <span class="brand">وصلة دم</span>
+          </div>
+          <p class="small mb-0">منصة إنسانية تربط المرضى ببنوك الدم والمستشفيات لتسهيل الوصول إلى فصائل الدم والبلازما بسرعة وأمان.</p>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6 class="text-white fw-bold mb-3">روابط سريعة</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="#hero">ابحث عن دم</a></li>
+            <li><a href="#how">كيف تعمل المنصة</a></li>
+            <li><a href="login.html">دخول بنوك الدم</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-4">
+          <h6 class="text-white fw-bold mb-3">للطوارئ</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><i class="bi bi-telephone-fill text-danger ms-1"></i> الإسعاف: <span class="ltr">123</span></li>
+            <li><i class="bi bi-envelope-fill text-danger ms-1"></i> <span class="ltr">help@wasletdam.eg</span></li>
+            <li><i class="bi bi-clock-fill text-danger ms-1"></i> الدعم متاح على مدار 24 ساعة</li>
+          </ul>
+        </div>
+      </div>
+      <hr class="my-4">
+      <div class="d-flex flex-wrap justify-content-between gap-2 small">
+        <span>© <span id="year"></span> وصلة دم. جميع الحقوق محفوظة.</span>
+        <span class="opacity-75"><i class="bi bi-info-circle ms-1"></i> نسخة تجريبية — البيانات المعروضة تجريبية (Mock Data)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/animations.js"></script>
+</body>
+</html>

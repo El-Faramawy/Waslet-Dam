@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>طلب لكل بنوك الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- ================= Navbar ================= -->
+  <nav class="navbar navbar-expand-lg wd-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+        <img src="assets/img/logo.png" class="wd-logo" alt="شعار وصلة دم">
+        <span class="d-flex flex-column lh-sm">
+          <span class="wd-brand-ar">وصلة دم</span>
+          <small class="wd-brand-en">WASLET DAM</small>
+        </span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a href="index.html" class="btn btn-wd-light d-inline-flex align-items-center gap-2">
+          <i class="bi bi-arrow-right"></i> <span class="d-none d-sm-inline">العودة للبحث</span>
+        </a>
+        <a href="account.html" class="btn btn-wd-light d-inline-flex align-items-center gap-2 js-patient-nav"></a>
+        <a href="login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
+          <i class="bi bi-hospital"></i> دخول بنوك الدم
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= Page Header ================= -->
+  <header class="wd-book-hero">
+    <svg class="wd-ecg-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,38 L220,38 L242,38 L256,14 L272,62 L288,6 L306,48 L322,38 L580,38 L602,38 L616,14 L632,62 L648,6 L666,48 L682,38 L940,38 L962,38 L976,14 L992,62 L1008,6 L1026,48 L1042,38 L1200,38" />
+    </svg>
+    <div class="container position-relative" style="z-index:1">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <img src="assets/img/logo.png" class="wd-sub-logo" alt="وصلة دم">
+          <div>
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2 mb-2 fw-bold" id="reqHeroBadge">
+              <i class="bi bi-broadcast ms-1"></i> نظام العروض الفوري (مثل أوبر)
+            </span>
+            <h1 class="h3 fw-900 mb-1" id="reqHeroTitle">اطلب من كل بنوك الدم القريبة</h1>
+            <div class="small opacity-75" id="reqHeroSub">1) أرسل طلبك ← 2) البنوك المتوفر لديها توافق وترسل شروطها ← 3) اختر الأنسب لك</div>
+          </div>
+        </div>
+        <a href="request.html" class="btn btn-light text-wd px-3 py-2 d-none" id="reqNewBtn">
+          <i class="bi bi-plus-circle-fill ms-1"></i> طلب جديد
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Main Content ================= -->
+  <main class="wd-book-body">
+    <div class="container">
+
+      <!-- ============ VIEW 1: Create Broadcast Request ============ -->
+      <div id="createRequestView">
+        <form id="requestForm" novalidate>
+          <div class="wd-alert-medical mb-4" role="alert">
+            <div class="ic"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            <div>
+              <h2>تنبيه هام قبل إرسال الطلب</h2>
+              <p>يُرسل طلبك لجميع بنوك الدم المتوفر لديها المطلوب وتغطي نطاقك. يرجى إرفاق جواب المستشفى والبطاقة الشخصية لتسريع الموافقة.</p>
+            </div>
+          </div>
+
+          <div id="reqPatientStrip" class="mb-4"></div>
+
+          <div class="row g-4 align-items-start">
+            <div class="col-lg-8 d-flex flex-column gap-4">
+
+              <!-- Step 1: Items -->
+              <section class="wd-panel wd-reveal">
+                <div class="wd-sec-head justify-content-between flex-wrap">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="num">1</span>
+                    <div>
+                      <h3>المطلوب (المشتقات والفصائل)</h3>
+                      <small>اختر الدم أو البلازما أو الكرايو أو الصفائح الدموية والفصيلة والكمية المطلوبة</small>
+                    </div>
+                  </div>
+                  <span class="wd-chip red" id="reqTotalChip"><i class="bi bi-box-seam"></i> 1 وحدة</span>
+                </div>
+
+                <div class="d-flex flex-column gap-3 mb-3" id="reqOrderRows"></div>
+
+                <button type="button" class="wd-add-row-btn" id="reqAddRowBtn">
+                  <i class="bi bi-plus-circle-fill fs-5"></i>
+                  <span>إضافة فصيلة أو مشتق آخر لنفس الطلب</span>
+                </button>
+              </section>
+
+              <!-- Step 2: Location & Scope -->
+              <section class="wd-panel wd-reveal" data-delay="60">
+                <div class="wd-sec-head">
+                  <span class="num">2</span>
+                  <div>
+                    <h3>الموقع والنطاق ودرجة الاستعجال</h3>
+                    <small>نطابق موقعك مع بنوك الدم التي تغطي مدينتك أو التي تعمل بنطاق كيلومترات حولها</small>
+                  </div>
+                </div>
+
+                <div class="row g-3 align-items-end">
+                  <div class="col-md-6">
+                    <label class="form-label" for="reqGov">المحافظة / المدينة</label>
+                    <select class="form-select" id="reqGov" required>
+                      <option value="">اختر المحافظة...</option>
+                    </select>
+                    <div class="invalid-feedback">من فضلك اختر المحافظة.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label d-block">تحديد الموقع الدقيق (اختياري)</label>
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                      <button type="button" class="btn btn-wd-outline" id="reqGpsBtn">
+                        <i class="bi bi-geo-alt-fill ms-1"></i> استخدام موقعي الحالي (GPS)
+                      </button>
+                      <span class="small text-muted fw-bold" id="reqLocStatus"></span>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label d-block mb-2">درجة الاستعجال</label>
+                    <div class="wd-segment" style="max-width:440px">
+                      <input type="radio" class="btn-check" name="urgency" id="urgNormal" value="normal" checked>
+                      <label class="btn py-2" for="urgNormal"><i class="bi bi-clock ms-1"></i> طلب عادي</label>
+                      <input type="radio" class="btn-check" name="urgency" id="urgUrgent" value="urgent">
+                      <label class="btn py-2" for="urgUrgent"><i class="bi bi-lightning-charge-fill ms-1"></i> حالة طارئة / عاجل</label>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <div class="p-3 rounded-4 border bg-light" id="reqEligibleBox"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Step 3: Documents -->
+              <section class="wd-panel wd-reveal" data-delay="100">
+                <div class="wd-sec-head">
+                  <span class="num">3</span>
+                  <div>
+                    <h3>المستندات المطلوبة</h3>
+                    <small>ارفع المستندات مرة واحدة لتظهر للبنوك المؤهلة (لا تُرفع نسخة مكررة لنفس الصورة)</small>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label d-flex justify-content-between" for="reqLetterInput">
+                      <span><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> جواب المستشفى / المستند الطبي</span>
+                      <span class="badge bg-wd-soft text-wd">مطلوب</span>
+                    </label>
+                    <div class="wd-upload-box" id="reqLetterBox" data-target="reqLetterInput">
+                      <input type="file" id="reqLetterInput" accept="image/*">
+                      <div class="wd-upload-placeholder">
+                        <div class="wd-upload-ic mx-auto"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                        <div class="fw-bold mb-1">اضغط لرفع صورة جواب المستشفى</div>
+                        <small class="text-muted">JPG, PNG, WEBP — بحد أقصى 5 ميجابايت</small>
+                      </div>
+                      <div class="wd-upload-preview d-none">
+                        <img src="" alt="معاينة جواب المستشفى">
+                        <div class="wd-upload-meta">
+                          <span class="name"></span>
+                          <div class="d-flex gap-1 flex-shrink-0">
+                            <button type="button" class="btn btn-sm btn-wd-light js-change-file" title="تغيير الصورة"><i class="bi bi-arrow-repeat"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger js-remove-file" title="حذف"><i class="bi bi-trash"></i></button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="invalid-feedback d-block d-none" id="reqLetterErr">برجاء رفع صورة جواب المستشفى / المستند الطبي.</div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label d-flex justify-content-between" for="reqIdInput">
+                      <span><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</span>
+                      <span class="badge bg-wd-soft text-wd">مطلوب</span>
+                    </label>
+                    <div class="wd-upload-box" id="reqIdBox" data-target="reqIdInput">
+                      <input type="file" id="reqIdInput" accept="image/*">
+                      <div class="wd-upload-placeholder">
+                        <div class="wd-upload-ic mx-auto"><i class="bi bi-card-image"></i></div>
+                        <div class="fw-bold mb-1">اضغط لرفع صورة البطاقة الشخصية</div>
+                        <small class="text-muted">صورة واضحة لبطاقة المريض أو المرافق</small>
+                      </div>
+                      <div class="wd-upload-preview d-none">
+                        <img src="" alt="معاينة البطاقة الشخصية">
+                        <div class="wd-upload-meta">
+                          <span class="name"></span>
+                          <div class="d-flex gap-1 flex-shrink-0">
+                            <button type="button" class="btn btn-sm btn-wd-light js-change-file" title="تغيير الصورة"><i class="bi bi-arrow-repeat"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger js-remove-file" title="حذف"><i class="bi bi-trash"></i></button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="invalid-feedback d-block d-none" id="reqIdErr">برجاء رفع صورة البطاقة الشخصية.</div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Step 4: Contact -->
+              <section class="wd-panel wd-reveal" data-delay="140">
+                <div class="wd-sec-head">
+                  <span class="num">4</span>
+                  <div>
+                    <h3>بيانات التواصل مع المريض / المرافق</h3>
+                    <small>رقمك يظهر مُخفياً جزئياً حتى تختار بنك الدم بنفسك</small>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="reqPatientName">اسم المريض بالكامل</label>
+                    <input type="text" class="form-control" id="reqPatientName" placeholder="مثال: أحمد محمد علي" required minlength="3">
+                    <div class="invalid-feedback">من فضلك أدخل اسم المريض (3 أحرف على الأقل).</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="reqPatientPhone">رقم الموبايل</label>
+                    <input type="tel" class="form-control text-end" id="reqPatientPhone" dir="ltr" placeholder="01xxxxxxxxx" required pattern="^01[0125][0-9]{8}$" inputmode="numeric" maxlength="11">
+                    <div class="invalid-feedback">أدخل رقم موبايل مصري صحيح مكون من 11 رقم.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="reqHospital">اسم المستشفى المعالج أو ملاحظات إضافية (اختياري)</label>
+                    <input type="text" class="form-control" id="reqHospital" placeholder="مثال: مستشفى السلام الدولي — قسم الجراحة">
+                  </div>
+                </div>
+              </section>
+
+            </div>
+
+            <!-- Left sticky summary -->
+            <div class="col-lg-4">
+              <aside class="wd-panel wd-summary-card">
+                <h3 class="wd-panel-title mb-3 d-flex align-items-center gap-2">
+                  <i class="bi bi-broadcast text-wd"></i> ملخص الطلب الموحّد
+                </h3>
+
+                <div class="mb-3" id="reqSummaryItems"></div>
+
+                <div class="wd-summary-metric">
+                  <div>
+                    <div class="small text-muted fw-bold">إجمالي الوحدات</div>
+                    <small class="text-muted" id="reqSummaryKinds"></small>
+                  </div>
+                  <div class="val" id="reqSummaryBags">1</div>
+                </div>
+
+                <div class="wd-summary-metric highlight mb-3">
+                  <div>
+                    <div class="small text-muted fw-bold">البنوك التي سيصلها الإشعار</div>
+                    <small class="text-muted">مطابقة للرصيد والنطاق</small>
+                  </div>
+                  <div class="val" id="reqSummaryBanks">0</div>
+                </div>
+
+                <div class="small text-muted mb-3 p-2 rounded-3 bg-light">
+                  <i class="bi bi-shield-check text-success ms-1"></i>
+                  لن يُخصم أي رصيد أو يُؤكّد حجز إلا بعد أن تقبل أنت أحد عروض البنوك.
+                </div>
+
+                <button type="submit" class="btn btn-wd w-100 py-3 fs-5" id="sendReqBtn">
+                  <i class="bi bi-send-fill ms-1"></i> إرسال الطلب لبنوك الدم المتاحة
+                </button>
+              </aside>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- ============ VIEW 2: Live Request Tracking & Offers ============ -->
+      <div id="trackRequestView" class="d-none" aria-live="polite">
+        <div class="wd-panel mb-4" id="trackMetaCard"></div>
+
+        <div class="wd-panel text-center py-5 mb-4 d-none" id="waitingRadarBox">
+          <div class="wd-radar">
+            <span></span><span></span><span></span>
+            <div class="core"><i class="bi bi-broadcast"></i></div>
+          </div>
+          <h2 class="h5 fw-900 mb-2" id="radarTitle">جارٍ انتظار موافقة بنوك الدم...</h2>
+          <p class="text-muted mb-0" id="radarSub">سيظهر هنا كل بنك دم يوافق على طلبك مع أسعاره وشروط المتبرعين لاختيار الأنسب لك.</p>
+        </div>
+
+        <div class="mb-4 d-none" id="offersSection">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-900 m-0"><i class="bi bi-check2-all text-success ms-1"></i> عروض بنوك الدم الموافقة</h2>
+            <span class="small text-muted fw-bold" id="offersCountLabel"></span>
+          </div>
+          <div class="row g-4" id="offersGrid"></div>
+        </div>
+
+        <div class="d-none" id="matchedConfirmBox"></div>
+        <div class="d-none" id="cancelledBox"></div>
+      </div>
+
+      <!-- ============ VIEW 3: Not Found ============ -->
+      <div id="notFoundView" class="d-none">
+        <div class="wd-empty">
+          <div class="ic"><i class="bi bi-question-circle"></i></div>
+          <h2 class="h5 fw-800 mb-2">لم يتم العثور على هذا الطلب</h2>
+          <p class="text-muted mb-3">تأكد من رقم الطلب أو أنشئ طلباً جديداً لإرساله لبنوك الدم المتاحة.</p>
+          <a href="request.html" class="btn btn-wd"><i class="bi bi-plus-circle-fill ms-1"></i> إنشاء طلب جديد</a>
+        </div>
+        <div class="mt-4 d-none" id="myRecentRequestsWrap"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/request.js"></script>
+  <script src="assets/js/animations.js"></script>
+</body>
+</html>

@@ -1,14 +1,19 @@
 /* =========================================================
    وصلة دم | Patient home page logic
+   Supports 7 blood products + 2 order modes:
+   - direct: search available banks and book from a specific bank
+   - broadcast: Uber-like single request sent to all matching banks
    ========================================================= */
 $(function () {
   'use strict';
 
+  var initPatient = WD.currentPatient();
   var state = {
+    mode: 'direct',
     kind: 'blood',
-    type: null,
+    type: (initPatient && initPatient.bloodType) || null,
     filter: 'nearest',
-    gov: '',
+    gov: (initPatient && initPatient.gov) || '',
     sort: 'distance',
     loc: null,          // {lat, lng, label}
     searched: false
@@ -16,18 +21,28 @@ $(function () {
 
   /* ---------- Init UI ---------- */
   $('#year').text(new Date().getFullYear());
-  WD.GOVS.forEach(function (g) { $('#govSelect').append($('<option>').val(g).text(g)); });
+  WD.GOV_INFO.forEach(function (g) {
+    $('#govSelect').append($('<option>').val(g.name).text(WD.govLabel(g.name)));
+  });
+
+  function renderProductGrid() {
+    var banks = WD.getBanks();
+    $('#productGrid').html(WDUI.productGrid('kind', state.kind, function (k) {
+      return banks.reduce(function (sum, b) { return sum + WD.totals(b, k); }, 0);
+    }));
+  }
 
   function renderTypeGrid() {
     var banks = WD.getBanks();
+    var prod = WD.product(state.kind);
     var html = WD.TYPES.map(function (t, i) {
-      var total = banks.reduce(function (s, b) { return s + (b.stock[state.kind][t] || 0); }, 0);
+      var total = banks.reduce(function (s, b) { return s + WD.stockOf(b, state.kind, t); }, 0);
       var id = 'type' + i;
       return '<div>' +
         '<input type="radio" class="btn-check" name="btype" id="' + id + '" value="' + t + '"' + (state.type === t ? ' checked' : '') + '>' +
         '<label class="wd-type-btn w-100" for="' + id + '">' +
         '<span class="t">' + t + '</span>' +
-        '<span class="c ' + (total ? '' : 'zero') + '">' + (total ? total + ' كيس' : 'غير متوفر') + '</span>' +
+        '<span class="c ' + (total ? '' : 'zero') + '">' + (total ? total + ' ' + prod.unit : 'غير متوفر') + '</span>' +
         '</label></div>';
     }).join('');
     $('#typeGrid').html(html);
@@ -44,10 +59,45 @@ $(function () {
 
   function renderStats() {
     var banks = WD.getBanks();
+    var otherTotal = banks.reduce(function (sum, b) {
+      return sum + WD.KIND_IDS.reduce(function (acc, k) {
+        return acc + (k === 'blood' ? 0 : WD.totals(b, k));
+      }, 0);
+    }, 0);
     animateNumber($('#statBanks'), banks.length);
     animateNumber($('#statBlood'), banks.reduce(function (s, b) { return s + WD.totals(b, 'blood'); }, 0));
-    animateNumber($('#statPlasma'), banks.reduce(function (s, b) { return s + WD.totals(b, 'plasma'); }, 0));
+    animateNumber($('#statPlasma'), otherTotal);
     animateNumber($('#statDonors'), banks.reduce(function (s, b) { return s + (b.donors || 0); }, 0));
+  }
+
+  function renderModeUI() {
+    var isBroadcast = state.mode === 'broadcast';
+    $('#searchFiltersCol').toggleClass('d-none', isBroadcast);
+    $('#broadcastHint').toggleClass('d-none', !isBroadcast);
+    $('#typeStepNum').text(isBroadcast ? '2' : '3');
+    if (isBroadcast) {
+      $('#searchBtn').html('<i class="bi bi-broadcast ms-1"></i> متابعة إرسال الطلب لبنوك الدم المتاحة');
+    } else {
+      $('#searchBtn').html('<i class="bi bi-search ms-1"></i> ابحث عن بنوك الدم المتاحة');
+    }
+  }
+
+  function renderOpenRequestsBar() {
+    var open = WD.getMyRequests().filter(function (r) { return r.status === 'open'; });
+    var $bar = $('#myOpenRequestsBar');
+    if (!open.length) { $bar.addClass('d-none').empty(); return; }
+    var html = open.map(function (r) {
+      var offers = WD.pendingOffersCount(r);
+      return '<a href="request.html?id=' + encodeURIComponent(r.id) + '" class="wd-patient-strip text-decoration-none text-dark mb-2 ' + (offers ? '' : 'guest') + '">' +
+        '<span class="ic"><i class="bi ' + (offers ? 'bi-bell-fill' : 'bi-broadcast') + '"></i></span>' +
+        '<div class="flex-grow-1">' +
+          '<div class="fw-800">طلبك النشط <span class="ltr">' + WD.esc(r.id) + '</span> · ' + WD.esc(WD.itemsText(r.items)) + '</div>' +
+          '<small class="text-muted">' + (offers ? 'وافق ' + offers + ' بنك دم على طلبك — اضغط لمراجعة الشروط واختيار الأنسب' : 'بانتظار موافقة بنوك الدم — ' + WD.timeAgo(r.createdAt)) + '</small>' +
+        '</div>' +
+        '<span class="btn btn-sm ' + (offers ? 'btn-success' : 'btn-wd-outline') + '">' + (offers ? 'عرض العروض (' + offers + ')' : 'متابعة الطلب') + '</span>' +
+      '</a>';
+    }).join('');
+    $bar.html(html).removeClass('d-none');
   }
 
   /* ---------- Location ---------- */
@@ -78,13 +128,15 @@ $(function () {
 
   function getResults() {
     var loc = state.loc || WD.DEFAULT_LOCATION;
+    var prod = WD.product(state.kind);
     var list = WD.getBanks().map(function (b) {
       var rules = WD.getRulesForProduct(b, state.kind, state.type);
+      var fallbackPrice = (b.typePrices && b.typePrices[state.kind] && b.typePrices[state.kind][state.type]) || prod.basePrice;
       var minTierPrice = rules.tiers.reduce(function (min, t) {
         return t.pricePerBag < min ? t.pricePerBag : min;
-      }, rules.tiers[0] ? rules.tiers[0].pricePerBag : b.price[state.kind]);
+      }, rules.tiers[0] ? rules.tiers[0].pricePerBag : fallbackPrice);
       return $.extend({}, b, {
-        qty: b.stock[state.kind][state.type] || 0,
+        qty: WD.stockOf(b, state.kind, state.type),
         dist: WD.distanceKm(loc, b),
         unitPrice: minTierPrice,
         productRules: rules
@@ -105,7 +157,8 @@ $(function () {
   function cardHtml(b, i) {
     var lvl = WD.level(b.qty);
     var pct = Math.min(100, Math.round(b.qty / 20 * 100));
-    var kindTxt = state.kind === 'blood' ? 'كيس دم' : 'كيس بلازما';
+    var prod = WD.product(state.kind);
+    var kindTxt = prod.unit + ' ' + prod.short;
     var icon = b.kind === 'center' ? 'bi-droplet-half' : (b.kind === 'bank' ? 'bi-bank2' : 'bi-hospital');
     var nearest = state.sort === 'distance' && i === 0 && state.filter !== 'all';
 
@@ -141,6 +194,7 @@ $(function () {
             '<span><i class="bi bi-geo-alt-fill"></i> ' + WD.esc(b.gov) + '</span>' +
             '<span><i class="bi bi-signpost-2-fill"></i> ' + WD.formatDistance(b.dist) + '</span>' +
             '<span><i class="bi bi-clock-fill"></i> ' + WD.esc(b.hours) + '</span>' +
+            '<span><i class="bi bi-bullseye"></i> ' + WD.esc(WD.coverageLabel(b)) + '</span>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -148,7 +202,7 @@ $(function () {
         '<div class="type-badge">' + state.type + '</div>' +
         '<div class="flex-grow-1">' +
           '<div class="d-flex justify-content-between align-items-end">' +
-            '<div class="qty">' + b.qty + ' <small>' + kindTxt + '</small></div>' +
+            '<div class="qty">' + b.qty + ' <small>' + WD.esc(kindTxt) + '</small></div>' +
             '<small class="fw-bold ' + lvl.txt + '">' + lvl.label + '</small>' +
           '</div>' +
           '<div class="wd-level"><span class="' + lvl.bar + '" style="width:' + pct + '%"></span></div>' +
@@ -156,7 +210,7 @@ $(function () {
       '</div>' +
       '<div class="wd-card-pricing">' +
         '<div class="wd-pricing-head">' +
-          '<span><i class="bi bi-cash-coin text-wd ms-1"></i> سعر الكيس وشروط المتبرعين</span>' +
+          '<span><i class="bi bi-cash-coin text-wd ms-1"></i> سعر ال' + WD.esc(prod.unit) + ' وشروط المتبرعين</span>' +
           (b.emergencyFree ? '<span class="wd-emg-tag"><i class="bi bi-heart-pulse-fill ms-1"></i>طوارئ مجاناً</span>' : '') +
         '</div>' +
         '<div class="wd-price-rows">' + priceRowsHtml + '</div>' +
@@ -173,25 +227,29 @@ $(function () {
 
   function renderResults() {
     var list = getResults();
-    var kindTxt = state.kind === 'blood' ? 'دم' : 'بلازما';
+    var prod = WD.product(state.kind);
     var totalBags = list.reduce(function (s, b) { return s + b.qty; }, 0);
     var filterTxt = state.filter === 'nearest' ? '<i class="bi bi-geo-alt-fill"></i> ' + WD.esc((state.loc || WD.DEFAULT_LOCATION).label)
-      : state.filter === 'gov' ? '<i class="bi bi-map-fill"></i> ' + WD.esc(state.gov) : '<i class="bi bi-grid-fill"></i> كل المحافظات';
+      : state.filter === 'gov' ? '<i class="bi bi-map-fill"></i> ' + WD.esc(WD.govLabel(state.gov)) : '<i class="bi bi-grid-fill"></i> كل المحافظات';
+    var broadcastUrl = 'request.html?kind=' + encodeURIComponent(state.kind) + '&type=' + encodeURIComponent(state.type) + (state.gov ? '&gov=' + encodeURIComponent(state.gov) : '');
 
     $('#resultsHead').removeClass('d-none');
     $('#resultsSummary').html(
       '<span class="fw-800">' + list.length + ' نتيجة</span>' +
-      '<span class="wd-chip red"><i class="bi bi-droplet-fill"></i> ' + kindTxt + ' · <span class="ltr">' + state.type + '</span></span>' +
+      '<span class="wd-chip red"><i class="bi ' + prod.icon + '"></i> ' + WD.esc(prod.short) + ' · <span class="ltr">' + state.type + '</span></span>' +
       '<span class="wd-chip">' + filterTxt + '</span>' +
-      '<span class="wd-chip"><i class="bi bi-box-seam"></i> ' + totalBags + ' كيس متاح</span>'
+      '<span class="wd-chip"><i class="bi bi-box-seam"></i> ' + totalBags + ' ' + WD.esc(prod.unit) + ' متاح</span>'
     );
 
     if (!list.length) {
       $('#resultsGrid').html('<div class="col-12"><div class="wd-empty">' +
         '<div class="ic"><i class="bi bi-emoji-frown"></i></div>' +
-        '<h3 class="h5 fw-800">لا تتوفر فصيلة <span class="ltr">' + state.type + '</span> (' + kindTxt + ') حالياً' + (state.filter === 'gov' ? ' في ' + WD.esc(state.gov) : '') + '</h3>' +
-        '<p class="text-muted">جرّب البحث في كل المحافظات، أو اختر ' + (state.kind === 'blood' ? 'البلازما' : 'الدم') + ' بدلاً من ذلك.</p>' +
-        '<button class="btn btn-wd-outline js-search-all"><i class="bi bi-grid-fill ms-1"></i> ابحث في كل المحافظات</button>' +
+        '<h3 class="h5 fw-800">لا تتوفر فصيلة <span class="ltr">' + state.type + '</span> (' + WD.esc(prod.label) + ') حالياً' + (state.filter === 'gov' ? ' في ' + WD.esc(state.gov) : '') + '</h3>' +
+        '<p class="text-muted">جرّب البحث في كل المحافظات، أو أرسل طلباً موحّداً لكل بنوك الدم ليصلك إشعار فور توفرها.</p>' +
+        '<div class="d-flex flex-wrap justify-content-center gap-2">' +
+          '<button class="btn btn-wd-outline js-search-all"><i class="bi bi-grid-fill ms-1"></i> ابحث في كل المحافظات</button>' +
+          '<a href="' + broadcastUrl + '" class="btn btn-wd"><i class="bi bi-broadcast ms-1"></i> أرسل طلباً موحّداً لبنوك الدم (نظام العروض)</a>' +
+        '</div>' +
         '</div></div>');
       return;
     }
@@ -206,6 +264,13 @@ $(function () {
       wdToast('من فضلك اختر فصيلة الدم المطلوبة أولاً', 'error');
       return;
     }
+    if (state.mode === 'broadcast') {
+      var url = 'request.html?kind=' + encodeURIComponent(state.kind) +
+                '&type=' + encodeURIComponent(state.type) +
+                (state.gov ? '&gov=' + encodeURIComponent(state.gov) : '');
+      window.location.href = url;
+      return;
+    }
     if (state.filter === 'gov' && !state.gov) {
       $('#govSelect').addClass('is-invalid').focus();
       wdToast('من فضلك اختر المحافظة', 'error');
@@ -216,19 +281,24 @@ $(function () {
     if (scroll) $('html, body').animate({ scrollTop: $('#results').offset().top - 80 }, 450);
 
     var locReady = state.filter === 'nearest' || state.sort === 'distance' ? ensureLocation() : $.Deferred().resolve().promise();
-    locReady.then(function () { setTimeout(renderResults, 400); });
+    locReady.then(function () { setTimeout(renderResults, 350); });
   }
 
   /* ---------- Events: search form ---------- */
-  $('input[name="kind"]').on('change', function () {
+  $('input[name="orderMode"]').on('change', function () {
+    state.mode = this.value;
+    renderModeUI();
+  });
+
+  $('#productGrid').on('change', 'input[name="kind"]', function () {
     state.kind = this.value;
     renderTypeGrid();
-    if (state.searched) runSearch(false);
+    if (state.mode === 'direct' && state.searched) runSearch(false);
   });
 
   $('#typeGrid').on('change', 'input[name="btype"]', function () {
     state.type = this.value;
-    if (state.searched) runSearch(false);
+    if (state.mode === 'direct' && state.searched) runSearch(false);
   });
 
   $('input[name="filter"]').on('change', function () {
@@ -251,7 +321,7 @@ $(function () {
       state.filter = 'gov';
       state.sort = 'distance';
       $('#sortSelect').val('distance');
-      if (state.searched) runSearch(false);
+      if (state.mode === 'direct' && state.searched) runSearch(false);
     }
   });
 
@@ -269,7 +339,7 @@ $(function () {
   /* ---------- Booking redirect ---------- */
   $('#resultsGrid').on('click', '.js-book', function () {
     var bank = WD.getBank($(this).data('id'));
-    var qty = bank ? (bank.stock[state.kind][state.type] || 0) : 0;
+    var qty = bank ? WD.stockOf(bank, state.kind, state.type) : 0;
     if (!qty) { wdToast('عذراً، نفدت الكمية للتو. تم تحديث النتائج.', 'error'); renderResults(); return; }
 
     var url = 'booking.html?bank=' + encodeURIComponent(bank.id) +
@@ -278,14 +348,23 @@ $(function () {
     window.location.href = url;
   });
 
-  /* ---------- Live sync with dashboard (other tabs) ---------- */
+  /* ---------- Live sync with dashboard / offers (other tabs) ---------- */
   window.addEventListener('storage', function (e) {
-    if (e.key !== WD.STORE_KEY) return;
-    renderTypeGrid(); renderStats();
-    if (state.searched && state.type) renderResults();
+    if (e.key === WD.STORE_KEY) {
+      renderProductGrid();
+      renderTypeGrid();
+      renderStats();
+      if (state.searched && state.type) renderResults();
+    }
+    if (e.key === WD.REQ_KEY || e.key === WD.NOTIF_KEY || e.key === WD.PATIENT_SESSION_KEY) {
+      renderOpenRequestsBar();
+    }
   });
 
   /* ---------- Boot ---------- */
+  renderModeUI();
+  renderProductGrid();
   renderTypeGrid();
   renderStats();
+  renderOpenRequestsBar();
 });

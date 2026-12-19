@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>حسابي | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <!-- ================= VIEW A: Guest (Login / Optional Register) ================= -->
+  <main class="wd-auth d-none" id="guestAccountView">
+    <div class="container-fluid">
+      <div class="row min-vh-100">
+        <!-- Brand side -->
+        <aside class="col-lg-5 wd-auth-side d-none d-lg-flex">
+          <svg class="wd-ecg-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,38 L220,38 L242,38 L256,14 L272,62 L288,6 L306,48 L322,38 L580,38 L602,38 L616,14 L632,62 L648,6 L666,48 L682,38 L940,38 L962,38 L976,14 L992,62 L1008,6 L1026,48 L1042,38 L1200,38" />
+          </svg>
+          <div class="position-relative" style="z-index:2">
+            <a href="index.html" class="d-inline-flex align-items-center gap-3 text-white text-decoration-none mb-4">
+              <img src="assets/img/logo.png" alt="وصلة دم" class="wd-auth-logo-lg">
+              <span><span class="d-block fs-2 fw-900">وصلة دم</span><small class="opacity-75">حساب المريض (اختياري)</small></span>
+            </a>
+            <h1 class="fw-800 mb-3" style="line-height:1.5">بياناتك ومستنداتك جاهزة<br>في كل طلب بدون تكرار</h1>
+            <p class="opacity-75 mb-4">التسجيل اختياري تماماً — يمكنك دائماً الحجز كضيف، لكن إنشاء حساب يوفّر عليك الوقت ويخفّف الضغط على السيرفر.</p>
+            <ul class="list-unstyled">
+              <li><i class="bi bi-check-circle-fill"></i> ملء بياناتك وفصيلتك ومرضك المزمن تلقائياً في كل طلب</li>
+              <li><i class="bi bi-check-circle-fill"></i> رفع صورة البطاقة مرة واحدة فقط بدون إعادة رفعها كل مرة</li>
+              <li><i class="bi bi-check-circle-fill"></i> حفظ التقرير الطبي للحالات المزمنة (ثلاسيميا، هيموفيليا، غسيل كلوي...)</li>
+              <li><i class="bi bi-check-circle-fill"></i> متابعة كل طلباتك وعروض بنوك الدم من مكان واحد</li>
+            </ul>
+          </div>
+          <div class="position-relative small opacity-75"><i class="bi bi-shield-check ms-1"></i> الحساب اختياري ومجاني بالكامل</div>
+        </aside>
+
+        <!-- Form side -->
+        <section class="col-lg-7 d-flex align-items-center justify-content-center py-5 px-3">
+          <div class="wd-auth-form" style="max-width:560px">
+            <a href="index.html" class="d-flex d-lg-none flex-column align-items-center gap-2 text-decoration-none mb-4">
+              <img src="assets/img/logo.png" class="wd-auth-logo-mobile" alt="وصلة دم">
+              <span class="wd-brand-ar">وصلة دم</span>
+            </a>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <a href="index.html" class="small text-muted text-decoration-none"><i class="bi bi-arrow-right ms-1"></i> العودة للصفحة الرئيسية</a>
+              <span class="badge bg-wd-soft text-wd rounded-pill px-3 py-1 fw-bold">حساب اختياري للمرضى</span>
+            </div>
+
+            <div class="wd-segment mb-4">
+              <input type="radio" class="btn-check" name="authTab" id="tabLogin" value="login" checked>
+              <label class="btn py-2" for="tabLogin"><i class="bi bi-box-arrow-in-left ms-1"></i> تسجيل الدخول</label>
+              <input type="radio" class="btn-check" name="authTab" id="tabRegister" value="register">
+              <label class="btn py-2" for="tabRegister"><i class="bi bi-person-plus-fill ms-1"></i> إنشاء حساب جديد</label>
+            </div>
+
+            <!-- Login Form -->
+            <div id="pLoginWrap">
+              <h2 class="fw-800 mb-1">مرحباً بعودتك</h2>
+              <p class="text-muted mb-3">سجّل الدخول برقم الموبايل لاستخدام بياناتك ومستنداتك المحفوظة.</p>
+
+              <div class="alert alert-danger d-none py-2" id="pLoginError" role="alert">
+                <i class="bi bi-exclamation-triangle-fill ms-1"></i> رقم الموبايل أو كلمة المرور غير صحيحة.
+              </div>
+
+              <form id="pLoginForm" novalidate>
+                <div class="mb-3">
+                  <label class="form-label" for="loginPhone">رقم الموبايل</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-telephone-fill"></i></span>
+                    <input type="tel" class="form-control text-end" id="loginPhone" dir="ltr" placeholder="01xxxxxxxxx" required pattern="^01[0125][0-9]{8}$" inputmode="numeric" maxlength="11">
+                  </div>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label" for="loginPass">كلمة المرور</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                    <input type="password" class="form-control" id="loginPass" placeholder="••••••" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-wd w-100 py-3"><i class="bi bi-box-arrow-in-left ms-1"></i> دخول إلى حسابي</button>
+              </form>
+
+              <div class="mt-4 p-3 rounded-4 bg-wd-soft">
+                <div class="fw-bold small mb-2"><i class="bi bi-info-circle-fill text-wd ms-1"></i> حساب مريض تجريبي — اضغط للتعبئة</div>
+                <div class="wd-demo-acc" id="demoPatientBtn">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <b class="text-wd">أحمد محمود (ثلاسيميا · B+)</b>
+                    <span class="ltr small text-muted">01000000000 / 123456</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="pRegisterWrap" class="d-none">
+              <h2 class="fw-800 mb-1">إنشاء حساب مريض</h2>
+              <p class="text-muted mb-3">احفظ بياناتك وحالتك الصحية لتظهر تلقائياً في كل طلب دم أو مشتقاته.</p>
+
+              <div class="alert alert-danger d-none py-2" id="pRegError" role="alert"></div>
+
+              <form id="pRegisterForm" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="regName">الاسم بالكامل</label>
+                    <input type="text" class="form-control" id="regName" placeholder="الاسم ثلاثي" required minlength="3">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="regPhone">رقم الموبايل</label>
+                    <input type="tel" class="form-control text-end" id="regPhone" dir="ltr" placeholder="01xxxxxxxxx" required pattern="^01[0125][0-9]{8}$" inputmode="numeric" maxlength="11">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="regPass">كلمة المرور (6 أحرف على الأقل)</label>
+                    <input type="password" class="form-control" id="regPass" minlength="6" placeholder="••••••" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="regPassConfirm">تأكيد كلمة المرور</label>
+                    <input type="password" class="form-control" id="regPassConfirm" minlength="6" placeholder="••••••" required>
+                  </div>
+                  <div class="col-md-5">
+                    <label class="form-label" for="regBlood">فصيلة الدم (اختياري)</label>
+                    <select class="form-select" id="regBlood" dir="ltr">
+                      <option value="">غير محددة</option>
+                    </select>
+                  </div>
+                  <div class="col-md-7">
+                    <label class="form-label" for="regGov">المحافظة / المدينة</label>
+                    <select class="form-select" id="regGov">
+                      <option value="">اختر المحافظة...</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="regHospital">المستشفى المعالج (اختياري)</label>
+                    <input type="text" class="form-control" id="regHospital" placeholder="مثال: مستشفى الدمرداش — وحدة أمراض الدم">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label d-block mb-2">هل لديك مرض مزمن يحتاج دم أو بلازما أو صفائح بشكل دوري؟ (اختياري)</label>
+                    <div class="wd-check-grid" id="regChronicGrid"></div>
+                    <input type="text" class="form-control mt-2 d-none" id="regChronicOther" placeholder="اذكر المرض المزمن الآخر...">
+                  </div>
+                  <div class="col-12">
+                    <button type="submit" class="btn btn-wd w-100 py-3"><i class="bi bi-person-check-fill ms-1"></i> إنشاء الحساب وحفظ البيانات</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Guest device requests -->
+            <div class="mt-4 d-none" id="guestRequestsWrap"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= VIEW B: Logged-in Patient Account ================= -->
+  <div id="memberAccountView" class="d-none">
+    <nav class="navbar navbar-expand-lg wd-navbar sticky-top">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+          <img src="assets/img/logo.png" class="wd-logo" alt="شعار وصلة دم">
+          <span class="d-flex flex-column lh-sm">
+            <span class="wd-brand-ar">وصلة دم</span>
+            <small class="wd-brand-en">حساب المريض</small>
+          </span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+          <a href="index.html" class="btn btn-wd-light d-none d-md-inline-flex align-items-center gap-2">
+            <i class="bi bi-search"></i> بحث وحجز مباشر
+          </a>
+          <a href="request.html" class="btn btn-wd d-inline-flex align-items-center gap-2">
+            <i class="bi bi-broadcast"></i> <span class="d-none d-sm-inline">طلب لكل البنوك</span>
+          </a>
+          <button type="button" class="btn btn-outline-danger d-inline-flex align-items-center gap-1" id="pLogoutBtn">
+            <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">خروج</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <header class="wd-dash-hero">
+      <svg class="wd-ecg-svg" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,38 L220,38 L242,38 L256,14 L272,62 L288,6 L306,48 L322,38 L580,38 L602,38 L616,14 L632,62 L648,6 L666,48 L682,38 L940,38 L962,38 L976,14 L992,62 L1008,6 L1026,48 L1042,38 L1200,38" />
+      </svg>
+      <div class="container position-relative" style="z-index:1">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <img src="assets/img/logo.png" class="wd-sub-logo" alt="وصلة دم">
+            <div>
+              <div class="small opacity-75 mb-1"><i class="bi bi-person-check-fill ms-1"></i> حساب مريض محفوظ</div>
+              <h1 class="h3 fw-900 mb-1" id="accHeaderName"></h1>
+              <div class="d-flex flex-wrap align-items-center gap-2 small" id="accHeaderMeta"></div>
+            </div>
+          </div>
+          <a href="request.html" class="btn btn-light text-wd px-4 py-2" id="accQuickReqBtn">
+            <i class="bi bi-lightning-charge-fill ms-1"></i> طلب سريع لاحتياجي المعتاد
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wd-dash-body">
+      <div class="container">
+        <ul class="nav nav-pills wd-dash-nav flex-nowrap overflow-auto mb-4" id="accTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="btn-acc-orders" data-bs-toggle="pill" data-bs-target="#tab-p-orders" type="button" role="tab">
+              <i class="bi bi-clock-history"></i> طلباتي وحجوزاتي
+              <span class="badge bg-danger rounded-pill ms-1 d-none" id="accOffersBadge">0</span>
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="btn-acc-docs" data-bs-toggle="pill" data-bs-target="#tab-p-docs" type="button" role="tab">
+              <i class="bi bi-cloud-check-fill"></i> المستندات المحفوظة
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="btn-acc-profile" data-bs-toggle="pill" data-bs-target="#tab-p-profile" type="button" role="tab">
+              <i class="bi bi-heart-pulse-fill"></i> البيانات والحالة الصحية
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- TAB 1: Orders & Bookings -->
+          <div class="tab-pane fade show active" id="tab-p-orders" role="tabpanel">
+            <div class="row g-4">
+              <div class="col-lg-6">
+                <div class="wd-panel h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="wd-panel-title"><i class="bi bi-broadcast text-wd ms-1"></i> الطلبات الموحّدة (نظام العروض)</h2>
+                    <a href="request.html" class="btn btn-sm btn-wd-light">+ طلب جديد</a>
+                  </div>
+                  <div id="accRequestsList" class="d-flex flex-column gap-3"></div>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="wd-panel h-100">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="wd-panel-title"><i class="bi bi-calendar2-check text-wd ms-1"></i> الحجوزات المباشرة والمؤكدة</h2>
+                    <a href="index.html" class="btn btn-sm btn-wd-light">+ بحث وحجز</a>
+                  </div>
+                  <div id="accBookingsList" class="d-flex flex-column gap-3"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Saved Documents (Single Upload / De-duplicated) -->
+          <div class="tab-pane fade" id="tab-p-docs" role="tabpanel">
+            <div class="wd-panel">
+              <h2 class="wd-panel-title mb-1"><i class="bi bi-cloud-check-fill text-wd ms-1"></i> المستندات المحفوظة (تُرفع مرة واحدة فقط)</h2>
+              <p class="small text-muted mb-3">أي مستند تحفظه هنا يُستخدم تلقائياً في كل طلب أو حجز دون إعادة رفعه للسيرفر مرة أخرى، ولو رُفعت نفس الصورة لا تُحفظ نسخة مكررة.</p>
+
+              <div class="row g-4">
+                <div class="col-md-6">
+                  <label class="form-label d-flex justify-content-between" for="accIdInput">
+                    <span><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</span>
+                    <span class="badge bg-success-subtle text-success">تُستخدم تلقائياً</span>
+                  </label>
+                  <div class="wd-upload-box" id="accIdBox" data-target="accIdInput">
+                    <input type="file" id="accIdInput" accept="image/*">
+                    <div class="wd-upload-placeholder">
+                      <div class="wd-upload-ic mx-auto"><i class="bi bi-card-image"></i></div>
+                      <div class="fw-bold mb-1">اضغط لرفع صورة البطاقة الشخصية</div>
+                      <small class="text-muted">تُحفظ مرة واحدة وتُدرج تلقائياً في كل طلباتك</small>
+                    </div>
+                    <div class="wd-upload-preview d-none">
+                      <img src="" alt="البطاقة الشخصية المحفوظة">
+                      <div class="wd-upload-meta">
+                        <span class="name"></span>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                          <button type="button" class="btn btn-sm btn-wd-light js-change-file" title="تغيير الصورة"><i class="bi bi-arrow-repeat"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger js-remove-file" title="حذف"><i class="bi bi-trash"></i></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="invalid-feedback d-block d-none" id="accIdErr"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label d-flex justify-content-between" for="accReportInput">
+                    <span><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> تقرير طبي للحالة المزمنة (اختياري)</span>
+                    <span class="badge bg-light text-muted border">اختياري</span>
+                  </label>
+                  <div class="wd-upload-box" id="accReportBox" data-target="accReportInput">
+                    <input type="file" id="accReportInput" accept="image/*">
+                    <div class="wd-upload-placeholder">
+                      <div class="wd-upload-ic mx-auto"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                      <div class="fw-bold mb-1">اضغط لرفع التقرير الطبي الدوري</div>
+                      <small class="text-muted">مفيد لمرضى الثلاسيميا والهيموفيليا والغسيل الكلوي</small>
+                    </div>
+                    <div class="wd-upload-preview d-none">
+                      <img src="" alt="التقرير الطبي المحفوظ">
+                      <div class="wd-upload-meta">
+                        <span class="name"></span>
+                        <div class="d-flex gap-1 flex-shrink-0">
+                          <button type="button" class="btn btn-sm btn-wd-light js-change-file" title="تغيير الصورة"><i class="bi bi-arrow-repeat"></i></button>
+                          <button type="button" class="btn btn-sm btn-outline-danger js-remove-file" title="حذف"><i class="bi bi-trash"></i></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="invalid-feedback d-block d-none" id="accReportErr"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Profile & Health -->
+          <div class="tab-pane fade" id="tab-p-profile" role="tabpanel">
+            <div class="wd-panel">
+              <h2 class="wd-panel-title mb-1"><i class="bi bi-heart-pulse-fill text-wd ms-1"></i> البيانات الشخصية والحالة الصحية</h2>
+              <p class="small text-muted mb-4">تظهر هذه البيانات تلقائياً عند الحجز أو إرسال طلب لبنوك الدم.</p>
+
+              <form id="pProfileForm" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="profPName">الاسم بالكامل</label>
+                    <input type="text" class="form-control" id="profPName" required minlength="3">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="profPPhone">رقم الموبايل (مُعرّف الدخول)</label>
+                    <input type="tel" class="form-control text-end bg-light" id="profPPhone" dir="ltr" readonly>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="profPNationalId">الرقم القومي (اختياري)</label>
+                    <input type="text" class="form-control text-end" id="profPNationalId" dir="ltr" maxlength="14" inputmode="numeric" placeholder="14 رقم">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="profPBlood">فصيلة الدم</label>
+                    <select class="form-select" id="profPBlood" dir="ltr">
+                      <option value="">غير محددة</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="profPGov">المحافظة / المدينة</label>
+                    <select class="form-select" id="profPGov">
+                      <option value="">اختر المحافظة...</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="profPAddress">العنوان / المنطقة (اختياري)</label>
+                    <input type="text" class="form-control" id="profPAddress" placeholder="مثال: مدينة نصر، القاهرة">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="profPHospital">المستشفى المعالج (اختياري)</label>
+                    <input type="text" class="form-control" id="profPHospital" placeholder="مثال: مستشفى الدمرداش — أمراض الدم">
+                  </div>
+
+                  <div class="col-12">
+                    <hr class="my-2">
+                    <label class="form-label d-block mb-2">الأمراض المزمنة (إن وجدت)</label>
+                    <div class="wd-check-grid" id="profChronicGrid"></div>
+                    <input type="text" class="form-control mt-2 d-none" id="profChronicOther" placeholder="اذكر المرض المزمن الآخر...">
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label d-block mb-2">المشتقات التي تحتاجها عادةً</label>
+                    <div class="wd-check-grid" id="profNeedsGrid"></div>
+                  </div>
+
+                  <div class="col-12 pt-2">
+                    <button type="submit" class="btn btn-wd px-5 py-2">
+                      <i class="bi bi-save ms-1"></i> حفظ التغييرات
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/account.js"></script>
+  <script src="assets/js/animations.js"></script>
+</body>
+</html>

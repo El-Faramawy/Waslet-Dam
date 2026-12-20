@@ -854,9 +854,6 @@ $(function () {
     else if (+$row.find('.js-t-donors').val() === 0) $row.find('.js-t-donors').val(2);
   });
 
-  $('#donorPlus').on('click', function () { $('#donorsCount').val(+$('#donorsCount').val() + 1); });
-  $('#donorMinus').on('click', function () { $('#donorsCount').val(Math.max(0, +$('#donorsCount').val() - 1)); });
-
   $('#tiersTermsForm').on('submit', function (e) {
     e.preventDefault();
     syncDraftFromDOM();
@@ -864,8 +861,6 @@ $(function () {
     WD.updateBank(bank.id, function (b) {
       b.tiers = state.tiersDraft;
       b.termsText = $.trim($('#bankTermsText').val());
-      b.donors = parseInt($('#donorsCount').val(), 10) || 0;
-      b.emergencyFree = $('#emergencyFree').is(':checked');
     });
     refreshBank();
     renderPricingAndTerms();
@@ -882,8 +877,6 @@ $(function () {
     renderPresetsEditor();
     renderTypeRules();
     $('#bankTermsText').val(bank.termsText || '');
-    $('#donorsCount').val(bank.donors || 0);
-    $('#emergencyFree').prop('checked', !!bank.emergencyFree);
   }
 
   /* =========================================================

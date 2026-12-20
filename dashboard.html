@@ -318,28 +318,11 @@
                 <form id="tiersTermsForm">
                   <div class="d-flex flex-column gap-3 mb-4" id="tiersEditor"></div>
 
-                  <div class="mb-3">
+                  <div class="mb-4">
                     <label class="form-label" for="bankTermsText">
                       <i class="bi bi-file-text-fill text-wd ms-1"></i> الشروط العامة لبنك الدم (الافتراضية)
                     </label>
                     <textarea class="form-control" id="bankTermsText" rows="3" placeholder="اكتب الشروط العامة التي تظهر للمريض..."></textarea>
-                  </div>
-
-                  <div class="row g-3 align-items-center mb-4">
-                    <div class="col-sm-6">
-                      <label class="form-label d-block mb-1">المتبرعون الجاهزون حالياً بالبنك</label>
-                      <div class="wd-stepper w-100 justify-content-between">
-                        <button type="button" id="donorPlus" aria-label="زيادة"><i class="bi bi-plus-lg"></i></button>
-                        <input type="text" id="donorsCount" readonly class="flex-grow-1" aria-label="عدد المتبرعين">
-                        <button type="button" id="donorMinus" aria-label="نقصان"><i class="bi bi-dash-lg"></i></button>
-                      </div>
-                    </div>
-                    <div class="col-sm-6 pt-sm-4">
-                      <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="emergencyFree">
-                        <label class="form-check-label fw-bold" for="emergencyFree">مجاني للحالات الطارئة</label>
-                      </div>
-                    </div>
                   </div>
 
                   <button type="submit" class="btn btn-wd w-100">

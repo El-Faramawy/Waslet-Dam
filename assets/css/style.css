@@ -446,10 +446,6 @@ a:hover { color: var(--wd-red-dark); }
   display: flex; align-items: center; justify-content: space-between; gap: .4rem;
   font-size: .76rem; font-weight: 800; color: var(--wd-muted); margin-bottom: .45rem;
 }
-.wd-emg-tag {
-  font-size: .68rem; font-weight: 800; padding: .12rem .5rem; border-radius: 999px;
-  background: #E7F6EE; color: var(--wd-success); white-space: nowrap;
-}
 .wd-price-rows { display: flex; flex-direction: column; gap: .32rem; }
 .wd-price-row {
   background: var(--wd-bg); border: 1px solid var(--wd-border); border-radius: 10px;

@@ -67,7 +67,6 @@ $(function () {
     animateNumber($('#statBanks'), banks.length);
     animateNumber($('#statBlood'), banks.reduce(function (s, b) { return s + WD.totals(b, 'blood'); }, 0));
     animateNumber($('#statPlasma'), otherTotal);
-    animateNumber($('#statDonors'), banks.reduce(function (s, b) { return s + (b.donors || 0); }, 0));
   }
 
   function renderModeUI() {
@@ -211,7 +210,6 @@ $(function () {
       '<div class="wd-card-pricing">' +
         '<div class="wd-pricing-head">' +
           '<span><i class="bi bi-cash-coin text-wd ms-1"></i> سعر ال' + WD.esc(prod.unit) + ' وشروط المتبرعين</span>' +
-          (b.emergencyFree ? '<span class="wd-emg-tag"><i class="bi bi-heart-pulse-fill ms-1"></i>طوارئ مجاناً</span>' : '') +
         '</div>' +
         '<div class="wd-price-rows">' + priceRowsHtml + '</div>' +
         termHtml +

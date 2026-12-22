@@ -223,6 +223,34 @@ $(function () {
         $('#accBookingsList').html(books.map(function (b) {
           var bank = WD.getBank(b.bankId);
           var items = b.items && b.items.length ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
+          var rInfo = WD.getRatingInfo(b, 'patient');
+          var ratingHtml = '';
+          if (rInfo.available) {
+            if (rInfo.isRevealed) {
+              var rp = [];
+              if (rInfo.otherRating) {
+                rp.push('<div><small class="fw-bold text-success">تقييم بنك الدم لك:</small> ' + WDUI.starsHtml(rInfo.otherRating.score) +
+                  (rInfo.otherRating.comment ? '<div class="small text-muted">' + WD.esc(rInfo.otherRating.comment) + '</div>' : '') + '</div>');
+              } else {
+                rp.push('<div class="small text-muted">لم يرسل بنك الدم تقييماً</div>');
+              }
+              if (rInfo.myRating) {
+                rp.push('<div class="mt-1"><small class="fw-bold text-muted">تقييمك للبنك:</small> ' + WDUI.starsHtml(rInfo.myRating.score) + '</div>');
+              }
+              ratingHtml = '<div class="wd-rating-revealed mt-2">' + rp.join('') + '</div>';
+            } else if (rInfo.canRate) {
+              ratingHtml = '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">' +
+                '<button type="button" class="btn btn-sm btn-warning fw-bold js-p-open-rating" data-code="' + WD.esc(b.code) + '" data-bank="' + WD.esc(bank ? bank.name : 'بنك الدم') + '">' +
+                  '<i class="bi bi-star-fill ms-1"></i> قيّم بنك الدم' +
+                '</button>' +
+                '<small class="text-muted"><i class="bi bi-lock-fill ms-1"></i>متبقي ' + WD.esc(WD.formatTimeLeft(rInfo.timeLeftMs)) + '</small>' +
+              '</div>';
+            } else {
+              ratingHtml = '<div class="wd-rating-lock mt-2">' +
+                '<i class="bi bi-check-circle-fill text-success ms-1"></i> <b>تم إرسال تقييمك السري</b> — يظهر التقييم المتبادل بعد ' + WD.esc(WD.formatTimeLeft(rInfo.timeLeftMs)) +
+              '</div>';
+            }
+          }
           return '<div class="p-3 rounded-4 border bg-light">' +
             '<div class="d-flex justify-content-between align-items-center gap-2 mb-1">' +
               '<b class="ltr text-wd">' + WD.esc(b.code) + '</b>' +
@@ -234,6 +262,7 @@ $(function () {
               '<span>' + (b.total || 0).toLocaleString('ar-EG') + ' ج.م' + (b.donorsRequired ? ' + ' + b.donorsRequired + ' متبرع' : '') + '</span>' +
               '<span>' + WD.timeAgo(b.createdAt) + '</span>' +
             '</div>' +
+            ratingHtml +
           '</div>';
         }).join(''));
       }
@@ -348,6 +377,40 @@ $(function () {
     if (hashMap[hash]) {
       bootstrap.Tab.getOrCreateInstance(document.querySelector(hashMap[hash])).show();
     }
+
+    // Patient -> Bank 24h blind rating modal
+    var pRatingModalEl = document.getElementById('patientRatingModal');
+    var pRatingModal = pRatingModalEl ? new bootstrap.Modal(pRatingModalEl) : null;
+    var activePCode = null;
+
+    function setPStars(n) {
+      $('#patientRatingScore').val(n);
+      $('#patientStarPicker .wd-star-btn').each(function () {
+        $(this).toggleClass('active', (+$(this).data('val')) <= n);
+      });
+    }
+
+    $('#accBookingsList').on('click', '.js-p-open-rating', function () {
+      activePCode = $(this).data('code');
+      $('#patientRatingSub').text('الطلب ' + activePCode + ' · ' + ($(this).data('bank') || 'بنك الدم'));
+      setPStars(5);
+      $('#patientRatingComment').val('');
+      if (pRatingModal) pRatingModal.show();
+    });
+
+    $('#patientStarPicker').on('click', '.wd-star-btn', function () {
+      setPStars(+$(this).data('val'));
+    });
+
+    $('#patientRatingForm').on('submit', function (e) {
+      e.preventDefault();
+      if (!activePCode) return;
+      var res = WD.submitRating(activePCode, 'patient', $('#patientRatingScore').val(), $('#patientRatingComment').val());
+      if (res.error) { wdToast(res.error, 'error'); return; }
+      wdToast('تم إرسال تقييمك السري — ستظهر التقييمات المتبادلة بعد 24 ساعة من إتمام الطلب');
+      if (pRatingModal) pRatingModal.hide();
+      renderOrders();
+    });
 
     renderHeader();
     renderOrders();

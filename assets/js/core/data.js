@@ -664,6 +664,167 @@
     list.forEach(function (n) { if (n.to === to && !n.read) { n.read = true; changed = true; } });
     if (changed) write(NOTIF_KEY, list);
   }
+  function markNotifRead(id) {
+    var list = getAllNotifs(), found = null;
+    list.forEach(function (n) { if (n.id === id) { n.read = true; found = n; } });
+    if (found) write(NOTIF_KEY, list);
+    return found;
+  }
+
+  /* ---------- contact us messages (client & blood banks) ---------- */
+  var CONTACT_KEY = 'waslet_dam_contact_messages_v1';
+  function getContactMessages(bankId) {
+    var list = read(CONTACT_KEY, []);
+    if (bankId) list = list.filter(function (m) { return m.bankId === bankId; });
+    return list.sort(function (a, b) { return b.createdAt - a.createdAt; });
+  }
+  function addContactMessage(data) {
+    var list = read(CONTACT_KEY, []);
+    var msg = $extend({
+      id: 'MSG-' + Math.floor(10000 + Math.random() * 89999),
+      createdAt: Date.now(),
+      status: 'received'
+    }, data);
+    list.unshift(msg);
+    write(CONTACT_KEY, list.slice(0, 200));
+    if (msg.bankId) {
+      addNotif('bank:' + msg.bankId, {
+        type: 'contact_ack',
+        title: 'تم استلام رسالة الدعم ' + msg.id,
+        msg: 'الموضوع: ' + (msg.subject || 'استفسار') + ' — سيقوم فريقنا بالرد خلال 24 ساعة.'
+      });
+    }
+    return msg;
+  }
+
+  /* ---------- 24-hour blind mutual rating system ---------- */
+  var RATING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+  function ensureDemoRatings(list) {
+    var now = Date.now(), changed = false;
+    var doneList = list.filter(function (b) { return b.status === 'done'; });
+    doneList.forEach(function (b, idx) {
+      if (!b.completedAt) {
+        if (idx === 0) {
+          // Recent completed booking (< 24h) to test blind rating window immediately!
+          b.completedAt = now - (2 * 60 * 60 * 1000);
+        } else {
+          b.completedAt = (b.createdAt || (now - 3 * 86400000)) + (45 * 60 * 1000);
+        }
+        changed = true;
+      }
+      if (!b.ratings) { b.ratings = {}; changed = true; }
+      // Seed mutual revealed ratings on older completed bookings (> 24h)
+      if (now - b.completedAt >= RATING_WINDOW_MS && idx >= 1 && idx <= 4 && !b.ratings.patientToBank && !b.ratings.bankToPatient) {
+        var bScore = idx % 2 === 0 ? 5 : 4;
+        var pScore = idx % 3 === 0 ? 4 : 5;
+        b.ratings.patientToBank = {
+          score: bScore,
+          comment: idx % 2 === 0 ? 'خدمة سريعة وتعامل محترم جداً في بنك الدم.' : 'تجهيز الطلب كان في الموعد المحدد.',
+          at: b.completedAt + (2 * 60 * 60 * 1000)
+        };
+        b.ratings.bankToPatient = {
+          score: pScore,
+          comment: idx % 3 === 0 ? 'حضر في الموعد مع كامل المستندات.' : 'التزام ممتاز واحترام لمواعيد الاستلام.',
+          at: b.completedAt + (3 * 60 * 60 * 1000)
+        };
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function formatTimeLeft(ms) {
+    ms = Math.max(0, ms || 0);
+    var totalMin = Math.ceil(ms / 60000);
+    var hrs = Math.floor(totalMin / 60);
+    var mins = totalMin % 60;
+    if (hrs > 0 && mins > 0) return hrs + ' ساعة و ' + mins + ' دقيقة';
+    if (hrs > 0) return hrs + ' ساعة';
+    return mins + ' دقيقة';
+  }
+
+  /**
+   * Returns blind-window-safe rating state for viewerRole ('bank' | 'patient').
+   * otherRating is ALWAYS null until 24h have elapsed since completedAt!
+   */
+  function getRatingInfo(booking, viewerRole) {
+    if (!booking || booking.status !== 'done') {
+      return { available: false, isRevealed: false, canRate: false, timeLeftMs: 0, myRating: null, otherRating: null };
+    }
+    var completedAt = booking.completedAt || booking.createdAt || Date.now();
+    var elapsed = Date.now() - completedAt;
+    var isRevealed = elapsed >= RATING_WINDOW_MS;
+    var timeLeftMs = Math.max(0, RATING_WINDOW_MS - elapsed);
+    var ratings = booking.ratings || {};
+    var myKey = viewerRole === 'bank' ? 'bankToPatient' : 'patientToBank';
+    var otherKey = viewerRole === 'bank' ? 'patientToBank' : 'bankToPatient';
+
+    var myRating = ratings[myKey] || null;
+    var otherRating = isRevealed ? (ratings[otherKey] || null) : null;
+    return {
+      available: true,
+      completedAt: completedAt,
+      isRevealed: isRevealed,
+      canRate: !isRevealed && !myRating,
+      timeLeftMs: timeLeftMs,
+      myRating: myRating,
+      otherRating: otherRating
+    };
+  }
+
+  function submitRating(code, role, score, comment) {
+    score = parseInt(score, 10);
+    if (!score || score < 1 || score > 5) return { error: 'برجاء اختيار تقييم من 1 إلى 5 نجوم' };
+    var list = getBookings();
+    var target = null;
+    list.forEach(function (b) { if (b.code === code) target = b; });
+    if (!target) return { error: 'الطلب غير موجود' };
+    if (target.status !== 'done') return { error: 'التقييم متاح بعد إتمام التسليم فقط' };
+
+    var completedAt = target.completedAt || target.createdAt || Date.now();
+    if (Date.now() - completedAt >= RATING_WINDOW_MS) {
+      return { error: 'انتهت مهلة التقييم (24 ساعة بعد إتمام الطلب)' };
+    }
+
+    if (!target.ratings) target.ratings = {};
+    var key = role === 'bank' ? 'bankToPatient' : 'patientToBank';
+    if (target.ratings[key]) return { error: 'تم تسجيل تقييمك مسبقاً لهذا الطلب' };
+
+    target.ratings[key] = {
+      score: score,
+      comment: String(comment || '').trim().slice(0, 300),
+      at: Date.now()
+    };
+    write(BOOK_KEY, list);
+    return { ok: true, booking: target };
+  }
+
+  function avgRatingForBank(bankId) {
+    var list = getBookings(bankId);
+    var sum = 0, count = 0;
+    list.forEach(function (b) {
+      var info = getRatingInfo(b, 'patient');
+      if (info.isRevealed && b.ratings && b.ratings.patientToBank) {
+        sum += b.ratings.patientToBank.score;
+        count++;
+      }
+    });
+    return { avg: count ? Math.round((sum / count) * 10) / 10 : 0, count: count };
+  }
+
+  function avgRatingForPatient(patientId) {
+    var list = getBookings().filter(function (b) { return b.patientId === patientId; });
+    var sum = 0, count = 0;
+    list.forEach(function (b) {
+      var info = getRatingInfo(b, 'bank');
+      if (info.isRevealed && b.ratings && b.ratings.bankToPatient) {
+        sum += b.ratings.bankToPatient.score;
+        count++;
+      }
+    });
+    return { avg: count ? Math.round((sum / count) * 10) / 10 : 0, count: count };
+  }
 
   function $extend(target) {
     for (var i = 1; i < arguments.length; i++) {
@@ -679,10 +840,14 @@
     var list = read(BOOK_KEY, null);
     if (!list) {
       list = clone(SEED_BOOKINGS);
+      ensureDemoRatings(list);
       write(BOOK_KEY, list);
     } else if (list.length === 3 && list.every(function (b) { return ['WD-48217', 'WD-48190', 'WD-48102'].indexOf(b.code) !== -1; })) {
       // Seamless upgrade from legacy 3-row demo seed so charts & reports have rich data
       list = clone(SEED_BOOKINGS);
+      ensureDemoRatings(list);
+      write(BOOK_KEY, list);
+    } else if (ensureDemoRatings(list)) {
       write(BOOK_KEY, list);
     }
     if (bankId) list = list.filter(function (b) { return b.bankId === bankId; });
@@ -706,7 +871,23 @@
   }
   function setBookingStatus(code, status) {
     var list = getBookings(), found = null;
-    list.forEach(function (b) { if (b.code === code) { b.status = status; found = b; } });
+    list.forEach(function (b) {
+      if (b.code === code) {
+        var wasDone = b.status === 'done';
+        b.status = status;
+        if (status === 'done' && !wasDone) {
+          b.completedAt = Date.now();
+          if (!b.ratings) b.ratings = {};
+          addNotif('bank:' + b.bankId, {
+            type: 'booking_done',
+            code: b.code,
+            title: 'تم تسليم الطلب ' + b.code + ' — متاح التقييم الآن',
+            msg: 'يمكنك تقييم العميل (' + b.patient + ') خلال 24 ساعة. تظهر التقييمات المتبادلة بعد إغلاق المهلة.'
+          });
+        }
+        found = b;
+      }
+    });
     write(BOOK_KEY, list);
     return found;
   }
@@ -1316,7 +1497,12 @@
     selectOffer: selectOffer, cancelRequest: cancelRequest, pendingOffersCount: pendingOffersCount,
     itemsText: itemsText, itemsBags: itemsBags,
     // notifications
-    addNotif: addNotif, getNotifs: getNotifs, unreadCount: unreadCount, markNotifsRead: markNotifsRead,
+    addNotif: addNotif, getNotifs: getNotifs, unreadCount: unreadCount, markNotifsRead: markNotifsRead, markNotifRead: markNotifRead,
+    // contact us
+    CONTACT_KEY: CONTACT_KEY, getContactMessages: getContactMessages, addContactMessage: addContactMessage,
+    // mutual 24h blind ratings
+    RATING_WINDOW_MS: RATING_WINDOW_MS, getRatingInfo: getRatingInfo, submitRating: submitRating,
+    avgRatingForBank: avgRatingForBank, avgRatingForPatient: avgRatingForPatient, formatTimeLeft: formatTimeLeft,
     // docs
     saveDoc: saveDoc, getDoc: getDoc, docUrl: docUrl, docExists: docExists, resolveDoc: resolveDoc,
     // patients

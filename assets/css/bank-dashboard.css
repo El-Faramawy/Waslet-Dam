@@ -217,18 +217,58 @@ th.wd-dt-sort.is-sorted .wd-sort-ic { opacity: 1; color: var(--wd-red); }
 
 /* Comfortable RTL select widths (prevent text overlapping dropdown chevron) */
 .wd-dt-ps {
-  min-width: 96px !important;
-  width: 96px !important;
-  padding-inline-end: 2.15rem !important;
+  min-width: 112px !important;
+  width: 112px !important;
+  padding-right: .75rem !important;
+  padding-left: 2.35rem !important;
+  background-position: left .7rem center !important;
 }
 .wd-filter-select {
-  min-width: 126px;
-  padding-inline-end: 2.15rem !important;
+  min-width: 132px;
+  padding-right: .75rem !important;
+  padding-left: 2.25rem !important;
+  background-position: left .65rem center !important;
 }
 .wd-filter-select-wide {
-  min-width: 152px;
-  padding-inline-end: 2.15rem !important;
+  min-width: 158px;
+  padding-right: .75rem !important;
+  padding-left: 2.25rem !important;
+  background-position: left .65rem center !important;
 }
+
+/* Full Notifications Page */
+.wd-notif-page-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--wd-border);
+  border-radius: 16px;
+  background: #fff;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.wd-notif-page-item.unread {
+  background: #FFF9F9;
+  border-color: rgba(198, 40, 40, .28);
+  border-inline-start: 4px solid var(--wd-red);
+}
+.wd-notif-page-item:hover {
+  box-shadow: 0 6px 18px rgba(31,41,51,.06);
+}
+.wd-notif-page-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 1.2rem;
+  background: var(--wd-red-soft);
+  color: var(--wd-red);
+}
+.wd-notif-page-ic.selected { background: #E7F6EE; color: #1B8A5A; }
+.wd-notif-page-ic.new_booking { background: #E8F1FB; color: #1976D2; }
+.wd-notif-page-ic.booking_done { background: #FFF4E0; color: #E08A00; }
 
 /* Official A4 Landscape Hospital Print Stylesheet (Zero Clipping / Zero Scrollbars) */
 @page { size: A4 landscape; margin: 10mm; }

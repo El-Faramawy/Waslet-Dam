@@ -382,6 +382,46 @@
     </main>
   </div>
 
+  <!-- Patient -> Bank 24h Blind Rating Modal -->
+  <div class="modal fade" id="patientRatingModal" tabindex="-1" aria-labelledby="patientRatingTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="wd-modal-head d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="modal-title fw-800 mb-1" id="patientRatingTitle"><i class="bi bi-star-fill text-warning ms-1"></i> تقييم بنك الدم</h5>
+            <div class="small opacity-75" id="patientRatingSub"></div>
+          </div>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <form id="patientRatingForm">
+          <div class="modal-body p-4 text-center">
+            <div class="wd-rating-lock mb-3 text-start">
+              <i class="bi bi-shield-lock-fill text-wd ms-1"></i>
+              <b>تقييم سري لمدة 24 ساعة:</b> لن يرى بنك الدم تقييمك ولن ترى تقييمه إلا بعد مرور 24 ساعة من إتمام الطلب وإغلاق باب التقييم.
+            </div>
+            <div class="small fw-bold text-muted mb-2">اختر تقييمك لتعامل وسرعة بنك الدم</div>
+            <div class="wd-star-picker mb-3" id="patientStarPicker" role="radiogroup" aria-label="التقييم بالنجوم">
+              <button type="button" class="wd-star-btn" data-val="1" aria-label="1 نجمة"><i class="bi bi-star-fill"></i></button>
+              <button type="button" class="wd-star-btn" data-val="2" aria-label="2 نجمتان"><i class="bi bi-star-fill"></i></button>
+              <button type="button" class="wd-star-btn" data-val="3" aria-label="3 نجوم"><i class="bi bi-star-fill"></i></button>
+              <button type="button" class="wd-star-btn" data-val="4" aria-label="4 نجوم"><i class="bi bi-star-fill"></i></button>
+              <button type="button" class="wd-star-btn" data-val="5" aria-label="5 نجوم"><i class="bi bi-star-fill"></i></button>
+            </div>
+            <input type="hidden" id="patientRatingScore" value="5">
+            <div class="text-start">
+              <label class="form-label small" for="patientRatingComment">تعليقك (اختياري)</label>
+              <textarea class="form-control" id="patientRatingComment" rows="3" maxlength="300" placeholder="شاركنا تجربتك مع بنك الدم..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer border-0 px-4 pb-4 pt-0">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+            <button type="submit" class="btn btn-wd px-4"><i class="bi bi-send-check-fill ms-1"></i> إرسال التقييم</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <!-- Laravel Blade hook: inject window.__WD_CONFIG__ & window.__WD_INITIAL_DATA__ here -->

@@ -171,6 +171,15 @@
     WDUI.refreshPatientNav();
   });
 
+  WDUI.starsHtml = function (score) {
+    score = Math.max(0, Math.min(5, Math.round(score || 0)));
+    var out = '<span class="wd-stars-ro" aria-label="' + score + ' من 5">';
+    for (var i = 1; i <= 5; i++) {
+      out += '<i class="bi ' + (i <= score ? 'bi-star-fill' : 'bi-star') + '"></i>';
+    }
+    return out + '</span>';
+  };
+
   window.WDUI = WDUI;
 })(window, jQuery);
 

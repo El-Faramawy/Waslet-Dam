@@ -27,18 +27,23 @@
     { group: 'السجلات والتسعير' },
     { id: 'patients',  href: 'patients.html',  icon: 'bi-people-fill',                label: 'العملاء المسجلون' },
     { id: 'reports',   href: 'reports.html',   icon: 'bi-file-earmark-bar-graph-fill',label: 'التقارير المفصلة' },
-    { id: 'pricing',   href: 'pricing.html',   icon: 'bi-tags-fill',                  label: 'الأسعار وشروط المتبرعين' }
+    { id: 'pricing',   href: 'pricing.html',   icon: 'bi-tags-fill',                  label: 'الأسعار وشروط المتبرعين' },
+    { group: 'الدعم والمساعدة' },
+    { id: 'notifications', href: 'notifications.html', icon: 'bi-bell-fill',          label: 'الإشعارات', badgeId: 'sideNotifBadge' },
+    { id: 'contact',       href: 'contact.html',       icon: 'bi-headset',            label: 'تواصل معنا والدعم' }
   ];
 
   var PAGE_META = {
-    overview:  { title: 'الرئيسية والإحصائيات',       icon: 'bi-speedometer2' },
-    inventory: { title: 'إدارة الرصيد',               icon: 'bi-box-seam-fill' },
-    requests:  { title: 'الطلبات الجديدة',            icon: 'bi-broadcast' },
-    bookings:  { title: 'الحجوزات والطلبات الحالية',   icon: 'bi-calendar2-week-fill' },
-    patients:  { title: 'العملاء المسجلون',           icon: 'bi-people-fill' },
-    reports:   { title: 'التقارير المفصلة',           icon: 'bi-file-earmark-bar-graph-fill' },
-    pricing:   { title: 'الأسعار وشروط المتبرعين',    icon: 'bi-tags-fill' },
-    profile:   { title: 'بيانات البنك ونطاق الخدمة',   icon: 'bi-hospital-fill' }
+    overview:      { title: 'الرئيسية والإحصائيات',       icon: 'bi-speedometer2' },
+    inventory:     { title: 'إدارة الرصيد',               icon: 'bi-box-seam-fill' },
+    requests:      { title: 'الطلبات الجديدة',            icon: 'bi-broadcast' },
+    bookings:      { title: 'الحجوزات والطلبات الحالية',   icon: 'bi-calendar2-week-fill' },
+    patients:      { title: 'العملاء المسجلون',           icon: 'bi-people-fill' },
+    reports:       { title: 'التقارير المفصلة',           icon: 'bi-file-earmark-bar-graph-fill' },
+    pricing:       { title: 'الأسعار وشروط المتبرعين',    icon: 'bi-tags-fill' },
+    profile:       { title: 'بيانات البنك ونطاق الخدمة',   icon: 'bi-hospital-fill' },
+    notifications: { title: 'جميع الإشعارات',             icon: 'bi-bell-fill' },
+    contact:       { title: 'تواصل معنا والدعم',          icon: 'bi-headset' }
   };
 
   var pageId = document.body.getAttribute('data-page') || 'overview';
@@ -124,6 +129,9 @@
                 '<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small fw-bold" id="markNotifsReadBtn">تحديد الكل كمقروء</button>' +
               '</div>' +
               '<div id="notifList"></div>' +
+              '<div class="border-top mt-1 pt-2 px-2 pb-1 text-center">' +
+                '<a href="notifications.html" class="btn btn-sm btn-wd-light w-100 fw-bold">عرض كل الإشعارات <i class="bi bi-arrow-left ms-1"></i></a>' +
+              '</div>' +
             '</div>' +
           '</div>' +
           '<div class="dropdown">' +
@@ -182,9 +190,11 @@
   function renderBadges() {
     var newReqs = WD.requestsForBank(bank).filter(function (x) { return x.state === 'new'; }).length;
     var pendingBooks = WD.getBookings(bank.id).filter(function (b) { return b.status === 'pending'; }).length;
+    var unread = WD.unreadCount('bank:' + bank.id);
     var totalAlerts = newReqs + pendingBooks;
     $('#sideReqBadge').text(newReqs).toggleClass('d-none', newReqs === 0);
     $('#sideBookBadge').text(pendingBooks).toggleClass('d-none', pendingBooks === 0);
+    $('#sideNotifBadge').text(unread).toggleClass('d-none', unread === 0);
     $('#menuBadge').text(totalAlerts).toggleClass('d-none', totalAlerts === 0);
     $('#sectionBarBadge').text(totalAlerts).toggleClass('d-none', totalAlerts === 0);
   }
@@ -192,8 +202,9 @@
   function renderNotifs() {
     var to = 'bank:' + bank.id;
     var unread = WD.unreadCount(to);
-    var list = WD.getNotifs(to).slice(0, 20);
+    var list = WD.getNotifs(to).slice(0, 8);
     $('#notifBadge').text(unread).toggleClass('d-none', unread === 0);
+    $('#sideNotifBadge').text(unread).toggleClass('d-none', unread === 0);
 
     if (!list.length) {
       $('#notifList').html('<div class="text-center text-muted small py-4"><i class="bi bi-bell-slash fs-4 d-block mb-1 opacity-50"></i>لا توجد إشعارات حالياً</div>');
@@ -205,13 +216,16 @@
       new_booking: 'bi-calendar2-plus',
       selected: 'bi-check2-circle',
       not_selected: 'bi-x-circle',
-      cancelled: 'bi-x-circle'
+      cancelled: 'bi-x-circle',
+      booking_done: 'bi-star-half',
+      contact_ack: 'bi-headset'
     };
 
     $('#notifList').html(list.map(function (n) {
       var ic = iconMap[n.type] || 'bi-info-circle';
-      var hrefTarget = (n.type === 'new_request') ? 'requests.html' : 'bookings.html';
-      return '<a href="' + hrefTarget + '" class="wd-notif-item ' + (n.read ? '' : 'unread') + '">' +
+      var hrefTarget = (n.type === 'new_request') ? 'requests.html'
+        : (n.type === 'contact_ack' ? 'contact.html' : 'bookings.html');
+      return '<a href="' + hrefTarget + '" class="wd-notif-item js-notif-dropdown-item ' + (n.read ? '' : 'unread') + '" data-nid="' + WD.esc(n.id) + '">' +
         '<span class="ic ' + WD.esc(n.type || '') + '"><i class="bi ' + ic + '"></i></span>' +
         '<div class="flex-grow-1 min-w-0">' +
           '<b>' + WD.esc(n.title || '') + '</b>' +
@@ -252,15 +266,17 @@
       location.href = 'login.html';
     });
 
-    $(document).on('shown.bs.dropdown', '#notifDropdownWrap', function () {
-      WD.markNotifsRead('bank:' + bank.id);
-      $('#notifBadge').addClass('d-none').text('0');
+    $(document).on('click', '.js-notif-dropdown-item', function () {
+      var nid = $(this).data('nid');
+      if (nid) WD.markNotifRead(nid);
     });
 
     $(document).on('click', '#markNotifsReadBtn', function (e) {
       e.stopPropagation();
       WD.markNotifsRead('bank:' + bank.id);
       renderNotifs();
+      renderBadges();
+      refreshCallbacks.forEach(function (fn) { fn('notifs'); });
     });
 
     $(document).on('click', '#resetDemo', function () {

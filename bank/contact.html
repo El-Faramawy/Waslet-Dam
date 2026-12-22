@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تواصل معنا والدعم | لوحة بنك الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <meta name="csrf-token" content="">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/bank-dashboard.css">
+</head>
+<body data-page="contact">
+
+  <div class="wd-dash-shell">
+    <aside class="offcanvas-lg offcanvas-start wd-sidebar" tabindex="-1" id="dashSidebar" aria-label="القائمة الجانبية"></aside>
+
+    <div class="wd-dash-main">
+      <header class="wd-dash-topbar" id="dashTopbar"></header>
+
+      <main class="wd-dash-content">
+        <div class="wd-print-header d-none" id="wdPrintHeader"></div>
+        <button type="button" class="wd-section-bar d-lg-none mb-3" id="wdMobileBar" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar"></button>
+
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="d-flex flex-column gap-3">
+              <div class="wd-panel">
+                <h2 class="wd-panel-title mb-3"><i class="bi bi-headset text-wd ms-1"></i> قنوات الدعم الفني لبنوك الدم</h2>
+                <div class="d-flex flex-column gap-3">
+                  <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border">
+                    <span class="wd-notif-page-ic"><i class="bi bi-telephone-fill"></i></span>
+                    <div>
+                      <div class="small text-muted fw-bold">الخط الساخن للدعم (24/7)</div>
+                      <a href="tel:19999" class="fw-900 text-wd fs-5 text-decoration-none"><span class="ltr">19999</span></a>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border">
+                    <span class="wd-notif-page-ic selected"><i class="bi bi-whatsapp"></i></span>
+                    <div>
+                      <div class="small text-muted fw-bold">واتساب الشركاء والمستشفيات</div>
+                      <a href="https://wa.me/201000000000" target="_blank" class="fw-800 text-success text-decoration-none"><span class="ltr">+20 100 000 0000</span></a>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border">
+                    <span class="wd-notif-page-ic new_booking"><i class="bi bi-envelope-fill"></i></span>
+                    <div>
+                      <div class="small text-muted fw-bold">بريد إدارة المنصة</div>
+                      <a href="mailto:banks@wasletdam.eg" class="fw-800 text-primary text-decoration-none"><span class="ltr">banks@wasletdam.eg</span></a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wd-panel">
+                <h2 class="wd-panel-title mb-3"><i class="bi bi-clock-history text-wd ms-1"></i> سجل رسائل البنك المرسلة</h2>
+                <div id="bankTicketsList" class="d-flex flex-column gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="wd-panel">
+              <h2 class="wd-panel-title mb-1"><i class="bi bi-send-fill text-wd ms-1"></i> فتح تذكرة دعم أو التواصل مع الإدارة</h2>
+              <p class="small text-muted mb-4">أرسل استفسارك أو بلاغك الفني وسيصلك إشعار فور استلامه ومتابعته من فريق وصلة دم.</p>
+
+              <div class="alert alert-success rounded-4 d-none" id="bankContactSuccess">
+                <i class="bi bi-check-circle-fill ms-1"></i>
+                <b>تم إرسال تذكرة الدعم بنجاح!</b> رقم التذكرة: <span class="ltr fw-900" id="bankTicketId"></span>
+              </div>
+
+              <form id="bankContactForm" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="bcSubject">موضوع التذكرة</label>
+                    <select class="form-select" id="bcSubject" required>
+                      <option value="مشكلة تقنية في اللوحة">مشكلة تقنية في اللوحة</option>
+                      <option value="مراجعة تقييم عميل">مراجعة تقييم عميل</option>
+                      <option value="استفسار عن الطلبات أو التقارير">استفسار عن الطلبات أو التقارير</option>
+                      <option value="تعديل بيانات المستشفى الرسمية">تعديل بيانات المستشفى الرسمية</option>
+                      <option value="اقتراح تطوير">اقتراح تطوير</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="bcPriority">الأولوية</label>
+                    <select class="form-select" id="bcPriority">
+                      <option value="normal">عادية</option>
+                      <option value="high">عاجلة</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="bcMessage">التفاصيل</label>
+                    <textarea class="form-control" id="bcMessage" rows="6" required placeholder="اشرح المشكلة أو الاستفسار بالتفصيل (ويمكنك ذكر رقم الحجز إن وجد)..."></textarea>
+                  </div>
+                  <div class="col-12">
+                    <button type="submit" class="btn btn-wd px-5 py-2">
+                      <i class="bi bi-send-check-fill ms-1"></i> إرسال لإدارة المنصة
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/core/config.js"></script>
+  <script src="../assets/js/core/data.js"></script>
+  <script src="../assets/js/core/api.js"></script>
+  <script src="../assets/js/core/ui.js"></script>
+  <script src="../assets/js/bank/shell.js"></script>
+  <script src="../assets/js/core/animations.js"></script>
+  <script>
+    $(function () {
+      var bank = window.WDBankShell ? WDBankShell.getBank() : WD.currentBank();
+      if (!bank) return;
+
+      function renderTickets() {
+        var list = WD.getContactMessages(bank.id);
+        if (!list.length) {
+          $('#bankTicketsList').html('<div class="text-center text-muted small py-3">لم يتم إرسال تذاكر دعم بعد</div>');
+          return;
+        }
+        $('#bankTicketsList').html(list.map(function (t) {
+          return '<div class="p-3 rounded-4 border bg-light small">' +
+            '<div class="d-flex justify-content-between align-items-center mb-1">' +
+              '<b class="ltr text-wd">' + WD.esc(t.id) + '</b>' +
+              '<span class="wd-chip py-0 px-2 ' + (t.priority === 'high' ? 'red' : '') + '">' + (t.priority === 'high' ? 'عاجلة' : 'مستلمة') + '</span>' +
+            '</div>' +
+            '<div class="fw-bold mb-1">' + WD.esc(t.subject) + '</div>' +
+            '<div class="text-muted text-truncate">' + WD.esc(t.message) + '</div>' +
+            '<div class="small text-muted mt-1">' + WD.timeAgo(t.createdAt) + '</div>' +
+          '</div>';
+        }).join(''));
+      }
+
+      $('#bankContactForm').on('submit', function (e) {
+        e.preventDefault();
+        $(this).addClass('was-validated');
+        if (!this.checkValidity()) { wdToast('برجاء كتابة تفاصيل الرسالة', 'error'); return; }
+        var msg = WD.addContactMessage({
+          source: 'bank',
+          bankId: bank.id,
+          name: bank.name,
+          phone: bank.phone,
+          email: bank.email,
+          subject: $('#bcSubject').val(),
+          priority: $('#bcPriority').val(),
+          message: $.trim($('#bcMessage').val())
+        });
+        $('#bankTicketId').text(msg.id);
+        $('#bankContactSuccess').removeClass('d-none');
+        $('#bcMessage').val('');
+        $(this).removeClass('was-validated');
+        if (window.WDBankShell) WDBankShell.refreshChrome();
+        renderTickets();
+        wdToast('تم إرسال تذكرة الدعم ' + msg.id);
+      });
+
+      renderTickets();
+    });
+  </script>
+</body>
+</html>

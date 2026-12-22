@@ -28,22 +28,30 @@
         <div class="wd-print-header d-none" id="wdPrintHeader"></div>
         <button type="button" class="wd-section-bar d-lg-none mb-3" id="wdMobileBar" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar"></button>
 
-        <div class="row g-3 mb-4" id="patKpisRow"></div>
-
-        <div class="wd-panel">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-            <div>
-              <h2 class="wd-panel-title"><i class="bi bi-people-fill text-wd ms-1"></i> سجل العملاء المسجلين والأمراض المزمنة</h2>
-              <small class="text-muted">متابعة المرضى المسجلين المتعاملين مع بنك الدم وحالاتهم المزمنة ومسحوباتهم ومدفوعاتهم</small>
+        <!-- Period Filter Bar (Matching Home Overview style) -->
+        <div class="wd-panel mb-3 no-print">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="wd-filter-pills" id="patRangePills" role="group" aria-label="فلتر الفترة الزمنية">
+              <button type="button" class="btn js-pat-range" data-range="day">اليوم</button>
+              <button type="button" class="btn js-pat-range" data-range="week">أسبوع</button>
+              <button type="button" class="btn js-pat-range" data-range="month">شهر</button>
+              <button type="button" class="btn js-pat-range active" data-range="year">سنة</button>
+              <button type="button" class="btn js-pat-range" data-range="all">الكل</button>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-2 no-print">
-              <select class="form-select form-select-sm wd-filter-select" id="patRange" aria-label="الفترة الزمنية">
-                <option value="month">آخر شهر</option>
-                <option value="year" selected>آخر سنة</option>
-                <option value="all">كل الفترات</option>
-                <option value="week">آخر أسبوع</option>
-                <option value="day">اليوم</option>
-              </select>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="d-flex align-items-center gap-1">
+                <label class="small fw-bold text-muted" for="patFrom">من</label>
+                <input type="date" class="form-control form-control-sm" id="patFrom">
+              </div>
+              <div class="d-flex align-items-center gap-1">
+                <label class="small fw-bold text-muted" for="patTo">إلى</label>
+                <input type="date" class="form-control form-control-sm" id="patTo">
+              </div>
+            </div>
+          </div>
+          <hr class="my-3 opacity-50">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
               <select class="form-select form-select-sm wd-filter-select-wide" id="patType" aria-label="فلتر الفصيلة">
                 <option value="all">كل الفصائل</option>
               </select>
@@ -51,13 +59,24 @@
                 <option value="all">كل الحالات الصحية</option>
                 <option value="any_chronic">أصحاب الأمراض المزمنة فقط</option>
               </select>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-sm btn-success" id="patExportCsvBtn">
-                <i class="bi bi-file-earmark-spreadsheet-fill ms-1"></i> Excel
+                <i class="bi bi-file-earmark-spreadsheet-fill ms-1"></i> تصدير Excel
               </button>
               <button type="button" class="btn btn-sm btn-wd-outline" id="patPrintBtn">
                 <i class="bi bi-printer-fill ms-1"></i> طباعة
               </button>
             </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4" id="patKpisRow"></div>
+
+        <div class="wd-panel">
+          <div class="mb-3">
+            <h2 class="wd-panel-title"><i class="bi bi-people-fill text-wd ms-1"></i> سجل العملاء المسجلين والأمراض المزمنة</h2>
+            <small class="text-muted">متابعة المرضى المسجلين المتعاملين مع بنك الدم وحالاتهم المزمنة ومسحوباتهم ومدفوعاتهم وتقييماتهم</small>
           </div>
           <div id="patientsDT"></div>
         </div>

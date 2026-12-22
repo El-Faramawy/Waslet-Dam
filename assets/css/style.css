@@ -79,6 +79,60 @@ td.ltr, th.ltr { display: table-cell; }
 .form-check-input:checked { background-color: var(--wd-red); border-color: var(--wd-red); }
 .form-label { font-weight: 700; font-size: .92rem; }
 
+/* ---------- Mutual 24h Blind Ratings ---------- */
+.wd-star-picker {
+  display: inline-flex;
+  gap: .35rem;
+  direction: ltr;
+}
+.wd-star-btn {
+  background: transparent;
+  border: 0;
+  padding: .15rem;
+  font-size: 1.85rem;
+  line-height: 1;
+  color: #D1D5DB;
+  cursor: pointer;
+  transition: transform .15s, color .15s;
+}
+.wd-star-btn:hover { transform: scale(1.15); }
+.wd-star-btn.active { color: #F59E0B; }
+.wd-stars-ro {
+  display: inline-flex;
+  align-items: center;
+  gap: .1rem;
+  color: #F59E0B;
+  font-size: .92rem;
+}
+.wd-stars-ro .bi-star { color: #D1D5DB; }
+.wd-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .78rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: .2rem .65rem;
+  background: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+.wd-rating-lock {
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  border-radius: 12px;
+  padding: .55rem .75rem;
+  font-size: .8rem;
+  color: var(--wd-muted);
+}
+.wd-rating-revealed {
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 12px;
+  padding: .65rem .8rem;
+  font-size: .82rem;
+}
+
 /* ---------- Navbar ---------- */
 .wd-navbar {
   background: rgba(255, 255, 255, .86);

@@ -15,7 +15,7 @@
 
   var charts = { revOrders: null, byKind: null, byType: null, financials: null };
   var ovState = { range: 'month', from: '', to: '' };
-  var patState = { range: 'year', type: 'all', chronic: 'all' };
+  var patState = { range: 'year', from: '', to: '', type: 'all', chronic: 'all' };
   var repState = { range: 'month', from: '', to: '', kind: 'all', type: 'all', status: 'all', customerType: 'all', activeTab: 'financial' };
 
   var currentBankId = null;
@@ -355,7 +355,7 @@
     if (!currentBankId) return;
     if (!patientsDT) initPatientsDT();
 
-    var data = WD.getBankAnalytics(currentBankId, { range: patState.range });
+    var data = WD.getBankAnalytics(currentBankId, { range: patState.range, from: patState.from, to: patState.to });
     var list = data.allRegistered.filter(function (rec) {
       var p = rec.patient;
       if (patState.type !== 'all' && p.bloodType !== patState.type) return false;
@@ -700,12 +700,32 @@
         WD.CHRONIC.forEach(function (c) { $('#patChronic').append($('<option>').val(c.id).text(c.label)); });
       }
 
-      $('#patRange').on('change', function () { patState.range = this.value; renderPatients(); });
+      $('#patRangePills').on('click', '.js-pat-range', function () {
+        $('#patRangePills .js-pat-range').removeClass('active');
+        $(this).addClass('active');
+        patState.range = $(this).data('range');
+        patState.from = '';
+        patState.to = '';
+        $('#patFrom, #patTo').val('');
+        renderPatients();
+      });
+      $('#patFrom, #patTo').on('change', function () {
+        patState.from = $('#patFrom').val();
+        patState.to = $('#patTo').val();
+        if (patState.from || patState.to) {
+          patState.range = 'custom';
+          $('#patRangePills .js-pat-range').removeClass('active');
+        }
+        renderPatients();
+      });
       $('#patType').on('change', function () { patState.type = this.value; renderPatients(); });
       $('#patChronic').on('change', function () { patState.chronic = this.value; renderPatients(); });
       $('#patExportCsvBtn').on('click', exportPatientsCsv);
       $('#patPrintBtn').on('click', function () {
-        updatePrintLetterhead('سجل العملاء المسجلين والأمراض المزمنة', RANGE_LABEL[patState.range] || '');
+        var rTxt = patState.range === 'custom'
+          ? ('من ' + (patState.from || 'البداية') + ' إلى ' + (patState.to || 'الآن'))
+          : (RANGE_LABEL[patState.range] || '');
+        updatePrintLetterhead('سجل العملاء المسجلين والأمراض المزمنة', rTxt);
         window.print();
       });
 

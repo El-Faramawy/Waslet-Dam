@@ -472,7 +472,40 @@ $(function () {
     var bookFilter = 'all';
     var bookSource = 'all';
     var docsModal = new bootstrap.Modal('#docsModal');
+    var ratingModal = new bootstrap.Modal('#ratingModal');
+    var activeRatingCode = null;
     var bookingsTable = null;
+
+    function ratingCellHtml(b) {
+      var info = WD.getRatingInfo(b, 'bank');
+      if (!info.available) return '<span class="text-muted small">—</span>';
+
+      if (info.isRevealed) {
+        var parts = [];
+        if (info.otherRating) {
+          parts.push('<div><small class="fw-bold text-success">تقييم العميل:</small> ' + WDUI.starsHtml(info.otherRating.score) +
+            (info.otherRating.comment ? '<div class="small text-muted">' + WD.esc(info.otherRating.comment) + '</div>' : '') + '</div>');
+        } else {
+          parts.push('<div class="small text-muted">لم يرسل العميل تقييماً</div>');
+        }
+        if (info.myRating) {
+          parts.push('<div class="mt-1"><small class="fw-bold text-muted">تقييمك:</small> ' + WDUI.starsHtml(info.myRating.score) + '</div>');
+        }
+        return '<div class="wd-rating-revealed">' + parts.join('') + '</div>';
+      }
+
+      if (info.canRate) {
+        return '<button type="button" class="btn btn-sm btn-warning fw-bold js-open-rating" data-code="' + WD.esc(b.code) + '" data-patient="' + WD.esc(b.patient) + '">' +
+            '<i class="bi bi-star-fill ms-1"></i> قيّم العميل' +
+          '</button>' +
+          '<div class="small text-muted mt-1"><i class="bi bi-lock-fill ms-1"></i>متبقي ' + WD.esc(WD.formatTimeLeft(info.timeLeftMs)) + '</div>';
+      }
+
+      return '<div class="wd-rating-lock">' +
+        '<i class="bi bi-check-circle-fill text-success ms-1"></i> <b>تم إرسال تقييمك</b>' +
+        '<div class="mt-1"><i class="bi bi-clock-history ms-1"></i>يُكشف بعد ' + WD.esc(WD.formatTimeLeft(info.timeLeftMs)) + '</div>' +
+      '</div>';
+    }
 
     function bookingByCode(code) {
       return WD.getBookings(bank.id).filter(function (b) { return b.code === code; })[0] || null;
@@ -551,6 +584,10 @@ $(function () {
           key: 'status', label: 'الحالة', sortable: true,
           sortValue: function (b) { return b.status || ''; },
           render: function (b) { return '<span class="wd-status ' + b.status + '">' + (STATUS[b.status] || b.status) + '</span>'; }
+        },
+        {
+          key: 'rating', label: 'التقييم المتبادل',
+          render: ratingCellHtml
         },
         {
           key: 'actions', label: 'إجراءات', className: 'no-print', tdClass: 'no-print',
@@ -666,6 +703,40 @@ $(function () {
 
     $('#docsModalActions').on('click', '.js-modal-accept', function () { handleAccept($(this).data('code')); docsModal.hide(); });
     $('#docsModalActions').on('click', '.js-modal-done', function () { handleDone($(this).data('code')); docsModal.hide(); });
+
+    /* ---------- Bank -> Patient 24h Blind Rating Modal ---------- */
+    function setBankStars(n) {
+      $('#ratingScoreVal').val(n);
+      $('#bankStarPicker .wd-star-btn').each(function () {
+        $(this).toggleClass('active', (+$(this).data('val')) <= n);
+      });
+    }
+
+    $('#bookingsDT').on('click', '.js-open-rating', function () {
+      activeRatingCode = $(this).data('code');
+      var patName = $(this).data('patient') || '';
+      $('#ratingModalSub').text('الطلب ' + activeRatingCode + ' · العميل: ' + patName);
+      setBankStars(5);
+      $('#ratingComment').val('');
+      ratingModal.show();
+    });
+
+    $('#bankStarPicker').on('click', '.wd-star-btn', function () {
+      setBankStars(+$(this).data('val'));
+    });
+
+    $('#ratingForm').on('submit', function (e) {
+      e.preventDefault();
+      if (!activeRatingCode) return;
+      var score = parseInt($('#ratingScoreVal').val(), 10) || 0;
+      var comment = $.trim($('#ratingComment').val());
+      var res = WD.submitRating(activeRatingCode, 'bank', score, comment);
+      if (res.error) { wdToast(res.error, 'error'); return; }
+      logActivity('info', 'إرسال تقييم سري للعميل على الطلب ' + activeRatingCode);
+      wdToast('تم تسجيل تقييمك السري — سيظهر التقييم المتبادل بعد مرور 24 ساعة من إتمام الطلب');
+      ratingModal.hide();
+      renderBookings();
+    });
 
     renderBookings();
     if (window.WDBankShell) {

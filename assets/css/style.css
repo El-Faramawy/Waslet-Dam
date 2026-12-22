@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    وصلة دم | Waslet Dam — Main stylesheet (RTL)
    ========================================================= */
 :root {
@@ -35,6 +35,7 @@ a { color: var(--wd-red); }
 a:hover { color: var(--wd-red-dark); }
 ::selection { background: var(--wd-red); color: #fff; }
 .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+td.ltr, th.ltr { display: table-cell; }
 .text-wd { color: var(--wd-red) !important; }
 .bg-wd-soft { background: var(--wd-red-soft) !important; }
 .fw-800 { font-weight: 800 !important; }
@@ -842,6 +843,7 @@ a:hover { color: var(--wd-red-dark); }
   .wd-reveal { opacity: 1 !important; transform: none !important; }
 }
 @media print {
+  html, body, .table-responsive { overflow: visible !important; }
   .wd-navbar, .wd-book-hero, .no-print { display: none !important; }
   .wd-book-body { margin-top: 0; }
   .wd-confirm-card { box-shadow: none; border: 1px solid #ccc; }

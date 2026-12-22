@@ -1,6 +1,10 @@
 /* =========================================================
-   وصلة دم | Dashboard Overview Analytics, Charts & Detailed Reports
-   Uses Chart.js 4 + WD.getBankAnalytics(bankId, opts)
+   وصلة دم | Dashboard Overview Analytics, Dedicated Registered
+   Patients Page & Detailed Reports Center
+   - Uses Chart.js 4 + WDDataTable + WD.getBankAnalytics
+   - Zero td.ltr layout bugs (all LTR tokens wrapped in <span class="ltr">)
+   - Phone stacked cleanly below customer name across all tables
+   - Full A4 Landscape print support (Chart resize + print-all-rows)
    ========================================================= */
 (function (window, $) {
   'use strict';
@@ -11,10 +15,17 @@
 
   var charts = { revOrders: null, byKind: null, byType: null, financials: null };
   var ovState = { range: 'month', from: '', to: '' };
-  var repState = { range: 'month', from: '', to: '', kind: 'all', type: 'all', status: 'all', customerType: 'all', search: '', activeTab: 'financial' };
+  var patState = { range: 'year', type: 'all', chronic: 'all' };
+  var repState = { range: 'month', from: '', to: '', kind: 'all', type: 'all', status: 'all', customerType: 'all', activeTab: 'financial' };
+
   var currentBankId = null;
   var onNavigateSection = null;
   var lastReportData = null;
+  var lastPatientsList = [];
+
+  var patientsDT = null;
+  var repFinTxDT = null;
+  var repLogDT = null;
 
   function fmtDate(ts) {
     if (!ts) return '—';
@@ -26,6 +37,21 @@
     var d = new Date(ts);
     return d.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) + ' · ' +
            d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function customerCellHtml(name, phone) {
+    return '<div class="fw-800">' + WD.esc(name || '—') + '</div>' +
+           (phone ? '<div class="small text-muted"><span class="ltr">' + WD.esc(phone) + '</span></div>' : '');
+  }
+
+  function chronicBadges(patient) {
+    if (!patient || !patient.chronic || !patient.chronic.length) {
+      return '<span class="text-muted small">لا يوجد</span>';
+    }
+    return patient.chronic.map(function (cid) {
+      var lbl = (cid === 'other' && patient.chronicOther) ? patient.chronicOther : WD.chronicLabel(cid);
+      return '<span class="wd-chip py-0 px-2 small">' + WD.esc(lbl) + '</span>';
+    }).join(' ');
   }
 
   function destroyChart(key) {
@@ -43,21 +69,55 @@
     charts[key] = new window.Chart(el.getContext('2d'), config);
   }
 
-  function chronicBadges(patient) {
-    if (!patient || !patient.chronic || !patient.chronic.length) {
-      return '<span class="text-muted small">لا يوجد</span>';
+  function updatePrintLetterhead(title, rangeText) {
+    var bank = currentBankId ? WD.getBank(currentBankId) : null;
+    if (bank) {
+      $('#printBankName').text(bank.name);
+      $('#printBankMeta').text(bank.gov + ' — ' + bank.address + ' · ت: ' + bank.phone);
     }
-    return patient.chronic.map(function (cid) {
-      var lbl = (cid === 'other' && patient.chronicOther) ? patient.chronicOther : WD.chronicLabel(cid);
-      return '<span class="wd-chip py-0 px-2 small">' + WD.esc(lbl) + '</span>';
-    }).join(' ');
+    $('#printRepTitle').text(title);
+    $('#printRepMeta').text((rangeText ? 'الفترة: ' + rangeText + ' · ' : '') + 'تاريخ الطباعة: ' + fmtDateTime(Date.now()));
   }
 
   /* =========================================================
-     HOME OVERVIEW (KPIs + 4 Charts + Financials + Top 10)
+     1. HOME OVERVIEW (Net Revenue KPIs + Stock Alert + 4 Charts + Top 10)
      ========================================================= */
+  function renderStockoutAlert() {
+    var bank = currentBankId ? WD.getBank(currentBankId) : null;
+    var $alert = $('#ovStockAlert');
+    if (!bank) { $alert.addClass('d-none'); return; }
+
+    var zeroBlood = [], lowBlood = [];
+    WD.TYPES.forEach(function (t) {
+      var q = WD.stockOf(bank, 'blood', t);
+      if (q === 0) zeroBlood.push(t);
+      else if (q <= 2) lowBlood.push(t + ' (' + q + ')');
+    });
+
+    if (!zeroBlood.length && !lowBlood.length) {
+      $alert.addClass('d-none').empty();
+      return;
+    }
+
+    var parts = [];
+    if (zeroBlood.length) parts.push('فصائل دم نافدة تماماً: <b class="text-wd"><span class="ltr">' + zeroBlood.join(' , ') + '</span></b>');
+    if (lowBlood.length) parts.push('فصائل حرجة (≤ 2 كيس): <b><span class="ltr">' + lowBlood.join(' , ') + '</span></b>');
+
+    $alert.removeClass('d-none').html(
+      '<div class="wd-stock-alert">' +
+        '<div class="d-flex align-items-center gap-2 small">' +
+          '<i class="bi bi-exclamation-triangle-fill text-wd fs-5"></i>' +
+          '<div>' + parts.join(' · ') + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-sm btn-wd" id="ovAlertGoInvBtn"><i class="bi bi-box-seam ms-1"></i> تحديث الرصيد</button>' +
+      '</div>'
+    );
+  }
+
   function renderOverview() {
     if (!currentBankId) return;
+    renderStockoutAlert();
+
     var data = WD.getBankAnalytics(currentBankId, ovState);
     var k = data.kpis, f = data.financials;
 
@@ -66,14 +126,15 @@
       : (RANGE_LABEL[ovState.range] || '');
     $('#ovRangeLabel').text('الفترة: ' + rangeTxt);
 
-    $('#ovRevTotal').text(f.totalActive.toLocaleString('ar-EG'));
-    $('#ovRevCollectedSub').text('محصّل فعلياً: ' + f.collected.toLocaleString('ar-EG') + ' ج.م');
+    // Lead with Net Collected Revenue, show expected pipeline clearly underneath
+    $('#ovRevCollected').text(f.collected.toLocaleString('ar-EG'));
+    $('#ovRevExpectedSub').text('قيد التحصيل (متوقع): ' + f.expected.toLocaleString('ar-EG') + ' ج.م');
     $('#ovTotalBags').text(k.totalBags.toLocaleString('ar-EG'));
     $('#ovDeliveredBagsSub').text('تم تسليم: ' + k.deliveredBags + ' وحدة');
     $('#ovTotalOrders').text(k.totalOrders.toLocaleString('ar-EG'));
-    $('#ovCompletionSub').text('نسبة التسليم: ' + k.completionRate + '%');
+    $('#ovCompletionSub').text('نسبة التسليم: ' + k.completionRate + '% (' + k.doneOrders + ' مكتمل)');
     $('#ovRegCount').text(k.registeredPatientsCount.toLocaleString('ar-EG'));
-    $('#ovAvgOrderSub').text('متوسط الطلب: ' + k.avgOrderValue.toLocaleString('ar-EG') + ' ج.م');
+    $('#ovDonorsSub').text('متبرعون تعويضيون: ' + k.totalDonors + ' متبرع');
 
     // Financial mini-cards
     $('#ovFinCards').html(
@@ -166,22 +227,20 @@
       }
     });
 
-    // Top 10 Registered Users
+    // Top 10 Registered Users (8 properly aligned columns, phone stacked below name)
     var top10 = data.topRegistered;
     $('#top10Badge').text(top10.length + ' مستخدم مسجل');
     if (!top10.length) {
-      $('#topRegisteredBody').html('<tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-people fs-3 d-block mb-1 opacity-50"></i>لا يوجد مستخدمون مسجلون قاموا بالسحب خلال هذه الفترة</td></tr>');
+      $('#topRegisteredBody').html('<tr><td colspan="8" class="text-center text-muted py-4"><i class="bi bi-people fs-3 d-block mb-1 opacity-50"></i>لا يوجد مستخدمون مسجلون قاموا بالسحب خلال هذه الفترة</td></tr>');
     } else {
       $('#topRegisteredBody').html(top10.map(function (rec, idx) {
         var p = rec.patient;
         var rCls = idx === 0 ? 'r1' : (idx === 1 ? 'r2' : (idx === 2 ? 'r3' : ''));
         return '<tr>' +
           '<td><span class="wd-rank-badge ' + rCls + '">' + (idx + 1) + '</span></td>' +
-          '<td><div class="fw-800">' + WD.esc(p.name) + '</div><small class="text-muted ltr">' + WD.esc(p.phone) + '</small></td>' +
-          '<td><div class="d-flex flex-wrap align-items-center gap-1">' +
-            (p.bloodType ? '<span class="wd-chip red py-0 px-2 ltr">' + WD.esc(p.bloodType) + '</span>' : '') +
-            chronicBadges(p) +
-          '</div></td>' +
+          '<td>' + customerCellHtml(p.name, p.phone) + '</td>' +
+          '<td>' + (p.bloodType ? '<span class="wd-chip red py-0 px-2"><span class="ltr">' + WD.esc(p.bloodType) + '</span></span>' : '<span class="text-muted">—</span>') + '</td>' +
+          '<td><div class="d-flex flex-wrap gap-1">' + chronicBadges(p) + '</div></td>' +
           '<td><span class="fw-800">' + rec.orders + '</span> طلب</td>' +
           '<td><span class="fw-900 text-wd fs-6">' + rec.bags + '</span> وحدة</td>' +
           '<td><span class="fw-800 text-success">' + rec.totalSpent.toLocaleString('ar-EG') + ' ج.م</span></td>' +
@@ -192,19 +251,302 @@
   }
 
   /* =========================================================
-     DETAILED REPORTS (#sec-reports)
+     2. DEDICATED REGISTERED PATIENTS PAGE (#sec-patients + WDDataTable)
      ========================================================= */
+  function initPatientsDT() {
+    patientsDT = WDDataTable.create({
+      container: '#patientsDT',
+      searchPlaceholder: 'بحث باسم المريض أو الموبايل أو المرض المزمن...',
+      defaultSort: { key: 'bags', dir: 'desc' },
+      pageSize: 10,
+      emptyText: 'لا يوجد عملاء مسجلون مطابقون للفلتر الحالي',
+      searchMatch: function (rec, q) {
+        var p = rec.patient;
+        var ch = (p.chronic || []).map(function (c) { return WD.chronicLabel(c); }).join(' ');
+        return (p.name || '').toLowerCase().indexOf(q) !== -1 ||
+               (p.phone || '').indexOf(q) !== -1 ||
+               (p.bloodType || '').toLowerCase().indexOf(q) !== -1 ||
+               ch.toLowerCase().indexOf(q) !== -1;
+      },
+      columns: [
+        {
+          key: 'rank',
+          label: '#',
+          render: function (_, idx) {
+            var rCls = idx === 0 ? 'r1' : (idx === 1 ? 'r2' : (idx === 2 ? 'r3' : ''));
+            return '<span class="wd-rank-badge ' + rCls + '">' + (idx + 1) + '</span>';
+          }
+        },
+        {
+          key: 'name',
+          label: 'المريض المسجل',
+          sortable: true,
+          sortValue: function (rec) { return rec.patient.name || ''; },
+          render: function (rec) { return customerCellHtml(rec.patient.name, rec.patient.phone); }
+        },
+        {
+          key: 'bloodType',
+          label: 'الفصيلة',
+          sortable: true,
+          sortValue: function (rec) { return rec.patient.bloodType || ''; },
+          render: function (rec) {
+            var bt = rec.patient.bloodType;
+            return bt
+              ? '<span class="wd-chip red py-0 px-2"><span class="ltr">' + WD.esc(bt) + '</span></span>'
+              : '<span class="text-muted">—</span>';
+          }
+        },
+        {
+          key: 'chronic',
+          label: 'الأمراض المزمنة',
+          render: function (rec) { return '<div class="d-flex flex-wrap gap-1">' + chronicBadges(rec.patient) + '</div>'; }
+        },
+        {
+          key: 'kinds',
+          label: 'المشتقات المسحوبة',
+          render: function (rec) {
+            var keys = Object.keys(rec.kinds || {});
+            if (!keys.length) return '—';
+            return keys.map(function (k) {
+              return '<span class="wd-chip py-0 px-2 small">' + WD.esc(WD.kindShort(k)) + ' ×' + rec.kinds[k] + '</span>';
+            }).join(' ');
+          }
+        },
+        {
+          key: 'orders',
+          label: 'الطلبات',
+          sortable: true,
+          sortValue: function (rec) { return rec.orders || 0; },
+          render: function (rec) { return '<b>' + rec.orders + '</b>'; }
+        },
+        {
+          key: 'bags',
+          label: 'الوحدات',
+          sortable: true,
+          sortValue: function (rec) { return rec.bags || 0; },
+          render: function (rec) { return '<span class="fw-900 text-wd">' + rec.bags + '</span>'; }
+        },
+        {
+          key: 'totalSpent',
+          label: 'المدفوعات (ج.م)',
+          sortable: true,
+          sortValue: function (rec) { return rec.totalSpent || 0; },
+          render: function (rec) { return '<span class="fw-800 text-success">' + rec.totalSpent.toLocaleString('ar-EG') + '</span>'; }
+        },
+        {
+          key: 'donors',
+          label: 'المتبرعون',
+          sortable: true,
+          sortValue: function (rec) { return rec.donors || 0; },
+          render: function (rec) { return String(rec.donors || 0); }
+        },
+        {
+          key: 'lastAt',
+          label: 'آخر طلب',
+          sortable: true,
+          sortValue: function (rec) { return rec.lastAt || 0; },
+          render: function (rec) { return '<small class="text-muted">' + fmtDate(rec.lastAt) + '</small>'; }
+        }
+      ]
+    });
+  }
+
+  function renderPatients() {
+    if (!currentBankId) return;
+    if (!patientsDT) initPatientsDT();
+
+    var data = WD.getBankAnalytics(currentBankId, { range: patState.range });
+    var list = data.allRegistered.filter(function (rec) {
+      var p = rec.patient;
+      if (patState.type !== 'all' && p.bloodType !== patState.type) return false;
+      if (patState.chronic === 'any_chronic' && (!p.chronic || !p.chronic.length)) return false;
+      if (patState.chronic !== 'all' && patState.chronic !== 'any_chronic') {
+        if (!p.chronic || p.chronic.indexOf(patState.chronic) === -1) return false;
+      }
+      return true;
+    });
+    lastPatientsList = list;
+
+    var chronicCount = list.filter(function (r) { return r.patient.chronic && r.patient.chronic.length; }).length;
+    var totalUnits = list.reduce(function (s, r) { return s + r.bags; }, 0);
+    var totalPaid = list.reduce(function (s, r) { return s + r.totalSpent; }, 0);
+
+    $('#patKpisRow').html(
+      '<div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic"><i class="bi bi-people-fill"></i></div><div><div class="v">' + list.length + '</div><div class="l">عملاء مسجلون متعاملون</div></div></div></div>' +
+      '<div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#FFF4E0;color:#E08A00"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="v">' + chronicCount + '</div><div class="l">مرضى حالات مزمنة</div></div></div></div>' +
+      '<div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#E8F1FB;color:#1976D2"><i class="bi bi-droplet-fill"></i></div><div><div class="v">' + totalUnits + '</div><div class="l">إجمالي الوحدات المسحوبة</div></div></div></div>' +
+      '<div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#E7F6EE;color:#1B8A5A"><i class="bi bi-cash-coin"></i></div><div><div class="v">' + totalPaid.toLocaleString('ar-EG') + '</div><div class="l">إجمالي المدفوعات (ج.م)</div></div></div></div>'
+    );
+
+    patientsDT.setData(list);
+  }
+
+  /* =========================================================
+     3. DETAILED REPORTS CENTER (#sec-reports + WDDataTables)
+     ========================================================= */
+  function initReportsDTs() {
+    repFinTxDT = WDDataTable.create({
+      container: '#repFinTxDT',
+      searchPlaceholder: 'بحث بالكود أو اسم العميل أو الموبايل...',
+      defaultSort: { key: 'createdAt', dir: 'desc' },
+      pageSize: 10,
+      emptyText: 'لا توجد معاملات مالية مطابقة للفلتر الحالي',
+      searchMatch: function (b, q) {
+        return (b.code || '').toLowerCase().indexOf(q) !== -1 ||
+               (b.patient || '').toLowerCase().indexOf(q) !== -1 ||
+               (b.phone || '').indexOf(q) !== -1;
+      },
+      columns: [
+        {
+          key: 'code',
+          label: 'الكود',
+          sortable: true,
+          sortValue: function (b) { return b.code || ''; },
+          render: function (b) { return '<span class="ltr fw-bold small">' + WD.esc(b.code) + '</span>'; }
+        },
+        {
+          key: 'createdAt',
+          label: 'التاريخ',
+          sortable: true,
+          sortValue: function (b) { return b.createdAt || 0; },
+          render: function (b) { return '<small>' + fmtDateTime(b.createdAt) + '</small>'; }
+        },
+        {
+          key: 'patient',
+          label: 'العميل',
+          sortable: true,
+          sortValue: function (b) { return b.patient || ''; },
+          render: function (b) { return customerCellHtml(b.patient, b.phone); }
+        },
+        {
+          key: 'items',
+          label: 'المشتقات',
+          render: function (b) {
+            var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
+            return '<span class="small">' + WD.esc(WD.itemsText(items)) + '</span>';
+          }
+        },
+        {
+          key: 'method',
+          label: 'طريقة السداد / المتبرعون',
+          render: function (b) {
+            return '<span class="small">' + WD.esc(b.tierTitle || '—') + (b.donorsRequired ? ' (' + b.donorsRequired + ' متبرع)' : '') + '</span>';
+          }
+        },
+        {
+          key: 'total',
+          label: 'المبلغ (ج.م)',
+          sortable: true,
+          sortValue: function (b) { return parseInt(b.total, 10) || 0; },
+          render: function (b) { return '<span class="fw-800 text-wd">' + (b.total || 0).toLocaleString('ar-EG') + '</span>'; }
+        },
+        {
+          key: 'status',
+          label: 'الحالة',
+          sortable: true,
+          sortValue: function (b) { return b.status || ''; },
+          render: function (b) { return '<span class="wd-status ' + b.status + '">' + WD.esc(STATUS_AR[b.status] || b.status) + '</span>'; }
+        }
+      ]
+    });
+
+    repLogDT = WDDataTable.create({
+      container: '#repLogDT',
+      searchPlaceholder: 'بحث بالاسم أو الكود أو الموبايل أو المشتق...',
+      defaultSort: { key: 'createdAt', dir: 'desc' },
+      pageSize: 10,
+      emptyText: 'لا توجد عمليات مطابقة للفلتر الحالي',
+      searchMatch: function (b, q) {
+        var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
+        return (b.code || '').toLowerCase().indexOf(q) !== -1 ||
+               (b.patient || '').toLowerCase().indexOf(q) !== -1 ||
+               (b.phone || '').indexOf(q) !== -1 ||
+               WD.itemsText(items).toLowerCase().indexOf(q) !== -1;
+      },
+      columns: [
+        {
+          key: 'code',
+          label: 'الكود',
+          sortable: true,
+          sortValue: function (b) { return b.code || ''; },
+          render: function (b) { return '<span class="ltr fw-bold small">' + WD.esc(b.code) + '</span>'; }
+        },
+        {
+          key: 'createdAt',
+          label: 'التاريخ',
+          sortable: true,
+          sortValue: function (b) { return b.createdAt || 0; },
+          render: function (b) { return '<small>' + fmtDateTime(b.createdAt) + '</small>'; }
+        },
+        {
+          key: 'patient',
+          label: 'العميل',
+          sortable: true,
+          sortValue: function (b) { return b.patient || ''; },
+          render: function (b) { return customerCellHtml(b.patient, b.phone); }
+        },
+        {
+          key: 'source',
+          label: 'المصدر',
+          sortable: true,
+          sortValue: function (b) { return b.source || 'direct'; },
+          render: function (b) {
+            var src = b.source === 'request' ? 'طلب موحّد' : 'حجز مباشر';
+            return '<span class="wd-chip py-0 px-2 small">' + src + '</span>';
+          }
+        },
+        {
+          key: 'items',
+          label: 'المشتقات',
+          render: function (b) {
+            var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
+            return '<span class="small">' + WD.esc(WD.itemsText(items)) + '</span>';
+          }
+        },
+        {
+          key: 'bags',
+          label: 'الوحدات',
+          sortable: true,
+          sortValue: function (b) { return parseInt(b.bags, 10) || 0; },
+          render: function (b) { return '<b>' + (b.bags || 0) + '</b>'; }
+        },
+        {
+          key: 'total',
+          label: 'الإجمالي (ج.م)',
+          sortable: true,
+          sortValue: function (b) { return parseInt(b.total, 10) || 0; },
+          render: function (b) { return '<span class="fw-800 text-wd">' + (b.total || 0).toLocaleString('ar-EG') + '</span>'; }
+        },
+        {
+          key: 'donors',
+          label: 'المتبرعون',
+          sortable: true,
+          sortValue: function (b) { return parseInt(b.donorsRequired, 10) || 0; },
+          render: function (b) { return String(b.donorsRequired || 0); }
+        },
+        {
+          key: 'status',
+          label: 'الحالة',
+          sortable: true,
+          sortValue: function (b) { return b.status || ''; },
+          render: function (b) { return '<span class="wd-status ' + b.status + '">' + WD.esc(STATUS_AR[b.status] || b.status) + '</span>'; }
+        }
+      ]
+    });
+  }
+
   function renderReports() {
     if (!currentBankId) return;
-    var bank = WD.getBank(currentBankId);
+    if (!repFinTxDT || !repLogDT) initReportsDTs();
+
     var data = WD.getBankAnalytics(currentBankId, repState);
     lastReportData = data;
-    var f = data.financials, k = data.kpis;
+    var f = data.financials;
 
-    // Printable header
-    $('#printRepTitle').text('التقرير المفصل — ' + (bank ? bank.name : 'بنك الدم'));
-    var rTxt = repState.range === 'custom' ? ('من ' + (repState.from || '—') + ' إلى ' + (repState.to || '—')) : (RANGE_LABEL[repState.range] || '');
-    $('#printRepMeta').text('الفترة: ' + rTxt + ' · تاريخ الطباعة: ' + fmtDateTime(Date.now()));
+    var rTxt = repState.range === 'custom'
+      ? ('من ' + (repState.from || '—') + ' إلى ' + (repState.to || '—'))
+      : (RANGE_LABEL[repState.range] || '');
+    updatePrintLetterhead('التقرير المفصل لبنك الدم', rTxt);
 
     // Tab 1: Financial Report
     $('#repFinSummary').html(
@@ -226,22 +568,7 @@
       '</tr>';
     }).join(''));
 
-    if (!data.bookings.length) {
-      $('#repFinTxBody').html('<tr><td colspan="7" class="text-center text-muted py-4">لا توجد معاملات مطابقة للفلتر الحالي</td></tr>');
-    } else {
-      $('#repFinTxBody').html(data.bookings.map(function (b) {
-        var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
-        return '<tr>' +
-          '<td class="ltr fw-bold small">' + WD.esc(b.code) + '</td>' +
-          '<td class="small">' + fmtDateTime(b.createdAt) + '</td>' +
-          '<td><b>' + WD.esc(b.patient) + '</b></td>' +
-          '<td class="small">' + WD.esc(WD.itemsText(items)) + '</td>' +
-          '<td class="small">' + WD.esc(b.tierTitle || '—') + (b.donorsRequired ? ' (' + b.donorsRequired + ' متبرع)' : '') + '</td>' +
-          '<td class="fw-800 text-wd">' + (b.total || 0).toLocaleString('ar-EG') + '</td>' +
-          '<td><span class="wd-status ' + b.status + '">' + WD.esc(STATUS_AR[b.status] || b.status) + '</span></td>' +
-        '</tr>';
-      }).join(''));
-    }
+    repFinTxDT.setData(data.bookings);
 
     // Tab 2: Products & Blood Types
     $('#repProductsBody').html(data.byKind.map(function (row) {
@@ -263,59 +590,8 @@
       '</tr>';
     }).join(''));
 
-    // Tab 3: All Registered Patients
-    if (!data.allRegistered.length) {
-      $('#repPatientsBody').html('<tr><td colspan="10" class="text-center text-muted py-4">لا يوجد عملاء مسجلون مطابقون للفلتر الحالي</td></tr>');
-    } else {
-      $('#repPatientsBody').html(data.allRegistered.map(function (rec, idx) {
-        var p = rec.patient;
-        return '<tr>' +
-          '<td><b>' + (idx + 1) + '</b></td>' +
-          '<td class="fw-800">' + WD.esc(p.name) + '</td>' +
-          '<td class="ltr small">' + WD.esc(p.phone) + '</td>' +
-          '<td class="ltr fw-bold text-wd">' + WD.esc(p.bloodType || '—') + '</td>' +
-          '<td>' + chronicBadges(p) + '</td>' +
-          '<td>' + rec.orders + '</td>' +
-          '<td class="fw-800 text-wd">' + rec.bags + '</td>' +
-          '<td class="fw-800 text-success">' + rec.totalSpent.toLocaleString('ar-EG') + '</td>' +
-          '<td>' + rec.donors + '</td>' +
-          '<td class="small">' + fmtDate(rec.lastAt) + '</td>' +
-        '</tr>';
-      }).join(''));
-    }
-
-    // Tab 4: Full Operations Log (with search)
-    renderReportLog();
-  }
-
-  function renderReportLog() {
-    if (!lastReportData) return;
-    var q = $.trim(repState.search || '').toLowerCase();
-    var list = lastReportData.bookings.filter(function (b) {
-      if (!q) return true;
-      return (b.code || '').toLowerCase().indexOf(q) !== -1 ||
-             (b.patient || '').toLowerCase().indexOf(q) !== -1 ||
-             (b.phone || '').indexOf(q) !== -1;
-    });
-    if (!list.length) {
-      $('#repLogBody').html('<tr><td colspan="9" class="text-center text-muted py-4">لا توجد عمليات مطابقة</td></tr>');
-      return;
-    }
-    $('#repLogBody').html(list.map(function (b) {
-      var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
-      var src = b.source === 'request' ? 'طلب موحّد' : 'حجز مباشر';
-      return '<tr>' +
-        '<td class="ltr fw-bold small">' + WD.esc(b.code) + '</td>' +
-        '<td class="small">' + fmtDateTime(b.createdAt) + '</td>' +
-        '<td><b>' + WD.esc(b.patient) + '</b><div class="small text-muted ltr">' + WD.esc(b.phone) + '</div></td>' +
-        '<td><span class="wd-chip py-0 px-2 small">' + src + '</span></td>' +
-        '<td class="small">' + WD.esc(WD.itemsText(items)) + '</td>' +
-        '<td class="fw-bold">' + (b.bags || 0) + '</td>' +
-        '<td class="fw-800 text-wd">' + (b.total || 0).toLocaleString('ar-EG') + '</td>' +
-        '<td>' + (b.donorsRequired || 0) + '</td>' +
-        '<td><span class="wd-status ' + b.status + '">' + WD.esc(STATUS_AR[b.status] || b.status) + '</span></td>' +
-      '</tr>';
-    }).join(''));
+    // Tab 3: Full Operations Log
+    repLogDT.setData(data.bookings);
   }
 
   /* ---------- Export CSV (UTF-8 BOM for Arabic Excel) ---------- */
@@ -323,43 +599,59 @@
     var s = String(v == null ? '' : v).replace(/"/g, '""');
     return '"' + s + '"';
   }
+  function downloadCsv(filename, rows) {
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    wdToast('تم تصدير الملف بصيغة Excel (CSV) بنجاح');
+  }
+
+  function exportPatientsCsv() {
+    var list = patientsDT ? patientsDT.getFilteredRows() : lastPatientsList;
+    var rows = [['الترتيب', 'الاسم', 'الموبايل', 'الفصيلة', 'الأمراض المزمنة', 'عدد الطلبات', 'الوحدات', 'المدفوعات (ج.م)', 'المتبرعون', 'آخر طلب']];
+    list.forEach(function (rec, idx) {
+      var p = rec.patient;
+      var ch = (p.chronic || []).map(function (c) { return WD.chronicLabel(c); }).join(' / ');
+      rows.push([idx + 1, p.name, p.phone, p.bloodType || '', ch || 'لا يوجد', rec.orders, rec.bags, rec.totalSpent, rec.donors, fmtDate(rec.lastAt)]);
+    });
+    downloadCsv('waslet-dam-patients-' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+  }
 
   function exportCurrentReportCsv() {
     if (!lastReportData) return;
     var rows = [];
     var tab = repState.activeTab;
 
-    if (tab === 'patients') {
-      rows.push(['الترتيب', 'الاسم', 'الموبايل', 'الفصيلة', 'الأمراض المزمنة', 'عدد الطلبات', 'الوحدات', 'المدفوعات (ج.م)', 'المتبرعون', 'آخر طلب']);
-      lastReportData.allRegistered.forEach(function (rec, idx) {
-        var p = rec.patient;
-        var ch = (p.chronic || []).map(function (c) { return WD.chronicLabel(c); }).join(' / ');
-        rows.push([idx + 1, p.name, p.phone, p.bloodType || '', ch || 'لا يوجد', rec.orders, rec.bags, rec.totalSpent, rec.donors, fmtDate(rec.lastAt)]);
-      });
-    } else if (tab === 'products') {
+    if (tab === 'products') {
+      rows.push(['أولاً: حركة المشتقات الدموية', '', '', '', '']);
       rows.push(['المشتق', 'الرصيد الحالي', 'الوحدات المسحوبة', 'عدد الطلبات', 'الإيراد (ج.م)']);
       lastReportData.byKind.forEach(function (r) {
         rows.push([WD.kindLabel(r.kind), r.stock, r.bags, r.orders, r.revenue]);
       });
+      rows.push(['', '', '', '', '']);
+      rows.push(['ثانياً: حركة الفصائل الثمانية', '', '', '', '']);
+      rows.push(['الفصيلة', 'عدد الطلبات', 'الوحدات المسحوبة', 'الإيراد (ج.م)', '']);
+      lastReportData.byType.forEach(function (r) {
+        rows.push([r.type, r.orders, r.bags, r.revenue, '']);
+      });
     } else {
+      var srcRows = (tab === 'log' && repLogDT) ? repLogDT.getFilteredRows()
+                  : ((tab === 'financial' && repFinTxDT) ? repFinTxDT.getFilteredRows() : lastReportData.bookings);
       rows.push(['الكود', 'التاريخ', 'العميل', 'الموبايل', 'المصدر', 'المشتقات', 'الوحدات', 'الإجمالي (ج.م)', 'المتبرعون', 'الحالة']);
-      lastReportData.bookings.forEach(function (b) {
+      srcRows.forEach(function (b) {
         var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
         rows.push([b.code, fmtDateTime(b.createdAt), b.patient, b.phone, b.source === 'request' ? 'طلب موحّد' : 'حجز مباشر', WD.itemsText(items), b.bags || 0, b.total || 0, b.donorsRequired || 0, STATUS_AR[b.status] || b.status]);
       });
     }
 
-    var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'waslet-dam-report-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    wdToast('تم تصدير التقرير بصيغة Excel (CSV) بنجاح');
+    downloadCsv('waslet-dam-report-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv', rows);
   }
 
   /* ---------- Init & Event Binding ---------- */
@@ -367,15 +659,21 @@
     currentBankId = bankId;
     onNavigateSection = navigateFn;
 
-    // Populate report dropdowns once
+    // Populate dropdowns (NO dir="ltr" on <select> so Arabic "الكل" aligns right!)
     if ($('#repKind option').length <= 1) {
       WD.PRODUCTS.forEach(function (p) { $('#repKind').append($('<option>').val(p.id).text(p.label)); });
     }
     if ($('#repType option').length <= 1) {
-      WD.TYPES.forEach(function (t) { $('#repType').append($('<option>').val(t).text(t)); });
+      WD.TYPES.forEach(function (t) { $('#repType').append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
+    }
+    if ($('#patType option').length <= 1) {
+      WD.TYPES.forEach(function (t) { $('#patType').append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
+    }
+    if ($('#patChronic option').length <= 2) {
+      WD.CHRONIC.forEach(function (c) { $('#patChronic').append($('<option>').val(c.id).text(c.label)); });
     }
 
-    // Overview filter events
+    // Overview filter & drill-down events
     $('#ovRangePills').on('click', '.js-ov-range', function () {
       $('#ovRangePills .js-ov-range').removeClass('active');
       $(this).addClass('active');
@@ -396,7 +694,10 @@
       renderOverview();
     });
 
-    $('#ovOpenReportsBtn').on('click', function () {
+    $('#ovStockAlert').on('click', '#ovAlertGoInvBtn', function () {
+      if (onNavigateSection) onNavigateSection('inventory', true);
+    });
+    $('#ovGoFinReportsBtn').on('click', function () {
       repState.range = ovState.range;
       repState.from = ovState.from;
       repState.to = ovState.to;
@@ -405,6 +706,20 @@
       $('#repTo').val(repState.to);
       if (onNavigateSection) onNavigateSection('reports', true);
       renderReports();
+    });
+    $('#ovGoPatientsBtn').on('click', function () {
+      if (onNavigateSection) onNavigateSection('patients', true);
+      renderPatients();
+    });
+
+    // Dedicated Patients page filters
+    $('#patRange').on('change', function () { patState.range = this.value; renderPatients(); });
+    $('#patType').on('change', function () { patState.type = this.value; renderPatients(); });
+    $('#patChronic').on('change', function () { patState.chronic = this.value; renderPatients(); });
+    $('#patExportCsvBtn').on('click', exportPatientsCsv);
+    $('#patPrintBtn').on('click', function () {
+      updatePrintLetterhead('سجل العملاء المسجلين والأمراض المزمنة', RANGE_LABEL[patState.range] || '');
+      window.print();
     });
 
     // Reports filter events
@@ -423,19 +738,33 @@
     $('#repType').on('change', function () { repState.type = this.value; renderReports(); });
     $('#repStatus').on('change', function () { repState.status = this.value; renderReports(); });
     $('#repCustomer').on('change', function () { repState.customerType = this.value; renderReports(); });
-    $('#repLogSearch').on('input', function () { repState.search = this.value; renderReportLog(); });
     $('#reportSubTabs').on('shown.bs.tab', 'button[data-rep]', function () {
       repState.activeTab = $(this).data('rep');
     });
 
     $('#repExportCsvBtn').on('click', exportCurrentReportCsv);
-    $('#repPrintBtn').on('click', function () { window.print(); });
+    $('#repPrintBtn').on('click', function () {
+      var tabTitles = { financial: 'التقرير المالي التفصيلي', products: 'تقرير حركة المشتقات والفصائل', log: 'سجل العمليات الشامل' };
+      var rTxt = repState.range === 'custom' ? ('من ' + (repState.from || '—') + ' إلى ' + (repState.to || '—')) : (RANGE_LABEL[repState.range] || '');
+      updatePrintLetterhead(tabTitles[repState.activeTab] || 'التقرير المفصل', rTxt);
+      window.print();
+    });
+
+    // Resize Chart.js canvases cleanly before printing
+    window.addEventListener('beforeprint', function () {
+      Object.keys(charts).forEach(function (k) {
+        if (charts[k] && typeof charts[k].resize === 'function') {
+          try { charts[k].resize(); } catch (e) {}
+        }
+      });
+    });
   }
 
   window.WDDashAnalytics = {
     init: init,
     renderOverview: renderOverview,
+    renderPatients: renderPatients,
     renderReports: renderReports,
-    refresh: function () { renderOverview(); renderReports(); }
+    refresh: function () { renderOverview(); renderPatients(); renderReports(); }
   };
 })(window, jQuery);

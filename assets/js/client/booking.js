@@ -136,7 +136,7 @@ $(function () {
         return availableTypesForKind(k, r.uid).length === 0;
       });
       var typeOptions = availTypes.map(function (t) {
-        return '<option value="' + t + '"' + (t === r.type ? ' selected' : '') + '>' + t + ' (متاح: ' + stockOf(r.kind, t) + ')</option>';
+        return '<option value="' + t + '"' + (t === r.type ? ' selected' : '') + '>\u200E' + t + '\u200E (متاح: ' + stockOf(r.kind, t) + ')</option>';
       }).join('');
 
       var tiersHtml = info.tiers.map(function (t) {
@@ -177,7 +177,7 @@ $(function () {
           '</div>' +
           '<div class="col-sm-3">' +
             '<label class="form-label small mb-1">الفصيلة المتوفرة</label>' +
-            '<select class="form-select js-row-type" dir="ltr">' + typeOptions + '</select>' +
+            '<select class="form-select js-row-type">' + typeOptions + '</select>' +
           '</div>' +
           '<div class="col-sm-4">' +
             '<label class="form-label small mb-1 d-flex justify-content-between"><span>عدد ال' + WD.esc(prod.unit) + '</span><span class="text-muted">المتاح: ' + maxStock + '</span></label>' +

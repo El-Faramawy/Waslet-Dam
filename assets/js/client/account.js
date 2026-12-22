@@ -16,7 +16,7 @@ $(function () {
   var initializingDocs = false;
 
   function fillBloodSelect($sel) {
-    WD.TYPES.forEach(function (t) { $sel.append($('<option>').val(t).text(t)); });
+    WD.TYPES.forEach(function (t) { $sel.append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
   }
   function fillGovSelect($sel) {
     WD.GOV_INFO.forEach(function (g) { $sel.append($('<option>').val(g.name).text(WD.govLabel(g.name))); });

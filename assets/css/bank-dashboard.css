@@ -88,7 +88,6 @@
 }
 .wd-side-link.active > i { color: #fff; }
 .wd-side-link.active .badge { background: #fff !important; color: var(--wd-red); }
-.wd-side-link.text-danger > i { color: var(--wd-red-2); }
 
 /* Mobile current-section bar */
 .wd-section-bar {
@@ -143,6 +142,15 @@
   box-shadow: 0 6px 14px rgba(198,40,40,.22);
 }
 
+.wd-stock-alert {
+  background: linear-gradient(135deg, #FFF8EB, #FFF1F1);
+  border: 1px solid rgba(224, 138, 0, .35);
+  border-inline-start: 5px solid var(--wd-red);
+  border-radius: 16px;
+  padding: .75rem 1rem;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+}
+
 .wd-chart-box { position: relative; height: 290px; width: 100%; }
 .wd-chart-box.wd-chart-sm { height: 245px; }
 .wd-chart-box.wd-chart-xs { height: 175px; }
@@ -162,9 +170,93 @@
 .wd-rank-badge.r2 { background: linear-gradient(135deg, #94A3B8, #64748B); color: #fff; }
 .wd-rank-badge.r3 { background: linear-gradient(135deg, #D97757, #B45309); color: #fff; }
 
+/* Reusable WDDataTable Styles */
+.wd-dt-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: .75rem; margin-bottom: .9rem;
+}
+.wd-dt-search {
+  position: relative; flex: 1 1 240px; max-width: 340px;
+}
+.wd-dt-search > i {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  inset-inline-start: .8rem; color: var(--wd-muted); pointer-events: none; font-size: .88rem;
+}
+.wd-dt-search input {
+  padding-inline-start: 2.2rem; border-radius: 12px;
+}
+th.wd-dt-sort {
+  cursor: pointer; user-select: none; transition: color .15s, background .15s;
+}
+th.wd-dt-sort:hover { color: var(--wd-red); background: var(--wd-red-softer); }
+th.wd-dt-sort .wd-sort-ic { font-size: .78rem; opacity: .45; margin-inline-start: .2rem; }
+th.wd-dt-sort.is-sorted { color: var(--wd-red); }
+th.wd-dt-sort.is-sorted .wd-sort-ic { opacity: 1; color: var(--wd-red); }
+
+.wd-dt-foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: .65rem; padding-top: .85rem; margin-top: .65rem; border-top: 1px solid var(--wd-border);
+}
+.wd-dt-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.wd-dt-pages .btn { min-width: 34px; padding: .28rem .6rem; border-radius: 10px; font-size: .82rem; }
+
+/* Official A4 Landscape Hospital Print Stylesheet (Zero Clipping / Zero Scrollbars) */
+@page { size: A4 landscape; margin: 10mm; }
 @media print {
-  .wd-sidebar, .wd-dash-topbar, .wd-section-bar, .no-print { display: none !important; }
-  .wd-dash-shell { display: block; background: #fff; }
-  .wd-dash-content { padding: 0 !important; }
-  .wd-panel { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+  html, body {
+    overflow: visible !important;
+    background: #fff !important;
+    height: auto !important;
+    font-size: 11px;
+  }
+  .wd-sidebar, .wd-dash-topbar, .wd-section-bar, .no-print, .wd-toast-wrap, .modal {
+    display: none !important;
+  }
+  .wd-dash-shell, .wd-dash-main, .wd-dash-content {
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .wd-print-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--wd-red);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+  }
+  .wd-panel {
+    box-shadow: none !important;
+    border: 1px solid #d0d5dd !important;
+    border-radius: 10px !important;
+    padding: .65rem !important;
+    margin-bottom: .75rem !important;
+    break-inside: auto !important;
+  }
+  .table-responsive {
+    overflow: visible !important;
+  }
+  .table-wd {
+    width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+  }
+  .table-wd thead { display: table-header-group; }
+  .table-wd tr { break-inside: avoid; page-break-inside: avoid; }
+  .table-wd thead th, .table-wd td {
+    white-space: normal !important;
+    word-break: break-word;
+    font-size: 10.5px !important;
+    padding: 5px 6px !important;
+    border-bottom: 1px solid #e4e7ec !important;
+    vertical-align: top;
+  }
+  .wd-status, .wd-chip, .badge, .wd-rank-badge {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .wd-chart-box { height: 210px !important; break-inside: avoid; }
+  .wd-chart-box canvas { max-width: 100% !important; }
 }

@@ -107,7 +107,7 @@ $(function () {
         var kindOpts = WDUI.productOptions(r.kind);
         var typeOpts = WD.TYPES.map(function (t) {
           var used = isPairUsed(r.kind, t, r.uid);
-          return '<option value="' + t + '"' + (t === r.type ? ' selected' : '') + (used ? ' disabled' : '') + '>' + t + '</option>';
+          return '<option value="' + t + '"' + (t === r.type ? ' selected' : '') + (used ? ' disabled' : '') + '>\u200E' + t + '\u200E</option>';
         }).join('');
 
         return '<div class="wd-order-row" data-uid="' + r.uid + '">' +
@@ -124,7 +124,7 @@ $(function () {
             '</div>' +
             '<div class="col-sm-3">' +
               '<label class="form-label small mb-1">الفصيلة</label>' +
-              '<select class="form-select js-row-type" dir="ltr">' + typeOpts + '</select>' +
+              '<select class="form-select js-row-type">' + typeOpts + '</select>' +
             '</div>' +
             '<div class="col-sm-4">' +
               '<label class="form-label small mb-1">عدد ال' + WD.esc(prod.unit) + '</label>' +

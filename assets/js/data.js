@@ -451,21 +451,70 @@
       stock: { blood: s([4, 0, 3, 0, 1, 0, 5, 1]), plasma: s([1, 0, 1, 0, 0, 0, 2, 0]) }, updatedAt: now - 120 * MIN }
   ];
 
+  var DAY = 24 * 60 * MIN;
+  var SEED_PATIENTS = [
+    { id: 'p1', name: 'أحمد محمود', phone: '01000000000', password: '123456', nationalId: '', bloodType: 'B+', gov: 'القاهرة', address: 'مدينة نصر', hospital: 'مستشفى القصر العيني — أمراض الدم', chronic: ['thalassemia'], chronicOther: '', needs: ['blood'], idDoc: null, reportDoc: null, createdAt: now - 180 * DAY },
+    { id: 'p2', name: 'سارة إبراهيم', phone: '01198765432', password: '123456', nationalId: '', bloodType: 'A+', gov: 'القاهرة', address: 'المنيل', hospital: 'القصر العيني — وحدة الكلى', chronic: ['ckd'], chronicOther: '', needs: ['blood', 'plasma'], idDoc: null, reportDoc: null, createdAt: now - 160 * DAY },
+    { id: 'p3', name: 'كريم عبد الرحمن', phone: '01022334455', password: '123456', nationalId: '', bloodType: 'O+', gov: 'القاهرة', address: 'المعادي', hospital: 'معهد الأورام القومي', chronic: ['cancer'], chronicOther: '', needs: ['plt_sd6', 'blood'], idDoc: null, reportDoc: null, createdAt: now - 150 * DAY },
+    { id: 'p4', name: 'مريم حسن', phone: '01144556677', password: '123456', nationalId: '', bloodType: 'A-', gov: 'الجيزة', address: 'الدقي', hospital: 'القصر العيني — الهيموفيليا', chronic: ['hemophilia'], chronicOther: '', needs: ['cryo', 'plasma'], idDoc: null, reportDoc: null, createdAt: now - 140 * DAY },
+    { id: 'p5', name: 'عمر طارق', phone: '01277889900', password: '123456', nationalId: '', bloodType: 'O+', gov: 'القاهرة', address: 'مصر الجديدة', hospital: 'مستشفى الدمرداش', chronic: ['thalassemia'], chronicOther: '', needs: ['blood'], idDoc: null, reportDoc: null, createdAt: now - 130 * DAY },
+    { id: 'p6', name: 'نورهان عادل', phone: '01555667788', password: '123456', nationalId: '', bloodType: 'AB+', gov: 'الجيزة', address: 'المهندسين', hospital: 'معهد الأورام', chronic: ['itp'], chronicOther: '', needs: ['plt_sd12', 'plt_md'], idDoc: null, reportDoc: null, createdAt: now - 120 * DAY },
+    { id: 'p7', name: 'مصطفى سعيد', phone: '01066778899', password: '123456', nationalId: '', bloodType: 'B-', gov: 'القاهرة', address: 'حلوان', hospital: 'القصر العيني — الكبد', chronic: ['liver'], chronicOther: '', needs: ['plasma', 'cryo'], idDoc: null, reportDoc: null, createdAt: now - 110 * DAY },
+    { id: 'p8', name: 'هدير محمد', phone: '01188990011', password: '123456', nationalId: '', bloodType: 'A+', gov: 'القاهرة', address: 'شبرا', hospital: 'مستشفى القصر العيني', chronic: ['sickle'], chronicOther: '', needs: ['blood'], idDoc: null, reportDoc: null, createdAt: now - 100 * DAY },
+    { id: 'p9', name: 'يوسف أشرف', phone: '01233445566', password: '123456', nationalId: '', bloodType: 'O-', gov: 'الجيزة', address: 'الهرم', hospital: 'القصر العيني — النخاع', chronic: ['aplastic'], chronicOther: '', needs: ['blood', 'plt_sd6'], idDoc: null, reportDoc: null, createdAt: now - 95 * DAY },
+    { id: 'p10', name: 'دينا شريف', phone: '01099001122', password: '123456', nationalId: '', bloodType: 'B+', gov: 'القاهرة', address: 'الزمالك', hospital: 'القصر العيني — أمراض الدم', chronic: ['thalassemia'], chronicOther: '', needs: ['blood'], idDoc: null, reportDoc: null, createdAt: now - 90 * DAY },
+    { id: 'p11', name: 'خالد وليد', phone: '01122113344', password: '123456', nationalId: '', bloodType: 'O+', gov: 'القاهرة', address: 'العباسية', hospital: 'القصر العيني', chronic: ['ckd'], chronicOther: '', needs: ['blood', 'plasma'], idDoc: null, reportDoc: null, createdAt: now - 80 * DAY },
+    { id: 'p12', name: 'إيمان جمال', phone: '01511223344', password: '123456', nationalId: '', bloodType: 'A+', gov: 'الجيزة', address: 'العجوزة', hospital: 'مستشفى العجوزة', chronic: ['hemophilia'], chronicOther: '', needs: ['cryo'], idDoc: null, reportDoc: null, createdAt: now - 70 * DAY }
+  ];
+
+  function mkBk(code, bankId, pId, name, phone, items, opt, tierTitle, donors, scope, total, status, ageMs, source) {
+    var bags = items.reduce(function (acc, it) { return acc + it.bags; }, 0);
+    return {
+      code: code, bankId: bankId, patientId: pId || null, patient: name, phone: phone,
+      items: items, kind: items[0].kind, type: items[0].type, bags: bags,
+      option: opt, tierTitle: tierTitle, donorsRequired: donors, donorScope: scope,
+      total: total, status: status, createdAt: now - ageMs, source: source || 'direct'
+    };
+  }
+
   var SEED_BOOKINGS = [
-    { code: 'WD-48217', bankId: 'b1', patient: 'محمود عبد الله', phone: '01012345678', kind: 'blood', type: 'O+', bags: 2, option: 'paid', total: 700, status: 'pending', createdAt: now - 25 * MIN },
-    { code: 'WD-48190', bankId: 'b1', patient: 'سارة إبراهيم', phone: '01198765432', kind: 'plasma', type: 'A+', bags: 1, option: 'donor', total: 0, status: 'done', createdAt: now - 180 * MIN },
-    { code: 'WD-48102', bankId: 'b2', patient: 'أحمد خالد', phone: '01234567890', kind: 'blood', type: 'B+', bags: 1, option: 'paid', total: 300, status: 'pending', createdAt: now - 60 * MIN }
+    // Today (b1)
+    mkBk('WD-48217', 'b1', null, 'محمود عبد الله', '01012345678', [{ kind: 'blood', type: 'O+', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1000, subtotal: 2000, donorsRequired: 4, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 4, 'نفس الفصيلة', 2000, 'pending', 25 * MIN, 'direct'),
+    mkBk('WD-48190', 'b1', 'p2', 'سارة إبراهيم', '01198765432', [{ kind: 'plasma', type: 'A+', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 450, subtotal: 900, donorsRequired: 2, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 2, 'نفس الفصيلة', 900, 'done', 95 * MIN, 'direct'),
+    mkBk('WD-48175', 'b1', 'p1', 'أحمد محمود', '01000000000', [{ kind: 'blood', type: 'B+', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1000, subtotal: 2000, donorsRequired: 4, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 4, 'نفس الفصيلة', 2000, 'done', 3 * 60 * MIN, 'request'),
+    mkBk('WD-48160', 'b1', 'p3', 'كريم عبد الرحمن', '01022334455', [{ kind: 'plt_sd6', type: 'O+', bags: 2, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 3600, subtotal: 7200, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 7200, 'accepted', 4 * 60 * MIN, 'request'),
+    // This week (b1)
+    mkBk('WD-47910', 'b1', 'p1', 'أحمد محمود', '01000000000', [{ kind: 'blood', type: 'B+', bags: 3, tierId: 'any_donor', tierTitle: 'رسوم مخفضة + متبرعين (أي فصيلة / عام)', unitPrice: 1000, subtotal: 3000, donorsRequired: 12, donorScope: 'any' }], 'any_donor', 'رسوم مخفضة + متبرعين (أي فصيلة / عام)', 12, 'أي فصيلة / عام', 3000, 'done', 2 * DAY, 'direct'),
+    mkBk('WD-47840', 'b1', 'p4', 'مريم حسن', '01144556677', [{ kind: 'cryo', type: 'A-', bags: 4, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 1700, subtotal: 6800, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 6800, 'done', 3 * DAY, 'direct'),
+    mkBk('WD-47780', 'b1', 'p5', 'عمر طارق', '01277889900', [{ kind: 'blood', type: 'O+', bags: 2, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 5000, subtotal: 10000, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 10000, 'done', 4 * DAY, 'request'),
+    mkBk('WD-47712', 'b1', 'p6', 'نورهان عادل', '01555667788', [{ kind: 'plt_sd12', type: 'AB+', bags: 1, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 5800, subtotal: 5800, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 5800, 'done', 5 * DAY, 'direct'),
+    mkBk('WD-47655', 'b1', null, 'طارق فتحي', '01033441122', [{ kind: 'blood', type: 'A+', bags: 1, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 5000, subtotal: 5000, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 5000, 'cancelled', 5 * DAY + 120 * MIN, 'direct'),
+    // This month (b1)
+    mkBk('WD-47210', 'b1', 'p3', 'كريم عبد الرحمن', '01022334455', [{ kind: 'blood', type: 'O+', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1000, subtotal: 2000, donorsRequired: 4, donorScope: 'same' }, { kind: 'plt_sd6', type: 'O+', bags: 2, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 3600, subtotal: 7200, donorsRequired: 0, donorScope: 'none' }], 'mixed', 'خيارات مخصصة لكل مشتق', 4, '4 متبرعين من نفس فصيلة O+', 9200, 'done', 9 * DAY, 'request'),
+    mkBk('WD-47120', 'b1', 'p7', 'مصطفى سعيد', '01066778899', [{ kind: 'plasma', type: 'B-', bags: 3, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 1500, subtotal: 4500, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 4500, 'done', 11 * DAY, 'direct'),
+    mkBk('WD-47030', 'b1', 'p8', 'هدير محمد', '01188990011', [{ kind: 'blood', type: 'A+', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1000, subtotal: 2000, donorsRequired: 4, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 4, 'نفس الفصيلة', 2000, 'done', 14 * DAY, 'direct'),
+    mkBk('WD-46940', 'b1', 'p9', 'يوسف أشرف', '01233445566', [{ kind: 'blood', type: 'O-', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1100, subtotal: 2200, donorsRequired: 4, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 4, 'نفس الفصيلة', 2200, 'done', 16 * DAY, 'request'),
+    mkBk('WD-46880', 'b1', 'p10', 'دينا شريف', '01099001122', [{ kind: 'blood', type: 'B+', bags: 2, tierId: 'any_donor', tierTitle: 'رسوم مخفضة + متبرعين (أي فصيلة / عام)', unitPrice: 1000, subtotal: 2000, donorsRequired: 8, donorScope: 'any' }], 'any_donor', 'رسوم مخفضة + متبرعين (أي فصيلة / عام)', 8, 'أي فصيلة / عام', 2000, 'done', 19 * DAY, 'direct'),
+    mkBk('WD-46790', 'b1', 'p11', 'خالد وليد', '01122113344', [{ kind: 'blood', type: 'O+', bags: 1, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1000, subtotal: 1000, donorsRequired: 2, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 2, 'نفس الفصيلة', 1000, 'done', 22 * DAY, 'direct'),
+    mkBk('WD-46710', 'b1', 'p12', 'إيمان جمال', '01511223344', [{ kind: 'cryo', type: 'A+', bags: 3, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 600, subtotal: 1800, donorsRequired: 3, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 3, 'نفس الفصيلة', 1800, 'done', 25 * DAY, 'direct'),
+    mkBk('WD-46650', 'b1', 'p2', 'سارة إبراهيم', '01198765432', [{ kind: 'blood', type: 'A+', bags: 2, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 5000, subtotal: 10000, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 10000, 'done', 27 * DAY, 'direct'),
+    // Earlier this year (b1)
+    mkBk('WD-45100', 'b1', 'p1', 'أحمد محمود', '01000000000', [{ kind: 'blood', type: 'B+', bags: 4, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 1000, subtotal: 4000, donorsRequired: 8, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 8, 'نفس الفصيلة', 4000, 'done', 45 * DAY, 'direct'),
+    mkBk('WD-44820', 'b1', 'p4', 'مريم حسن', '01144556677', [{ kind: 'cryo', type: 'A-', bags: 5, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 700, subtotal: 3500, donorsRequired: 5, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 5, 'نفس الفصيلة', 3500, 'done', 62 * DAY, 'direct'),
+    mkBk('WD-44210', 'b1', 'p5', 'عمر طارق', '01277889900', [{ kind: 'blood', type: 'O+', bags: 3, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 5000, subtotal: 15000, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 15000, 'done', 92 * DAY, 'request'),
+    mkBk('WD-43900', 'b1', 'p6', 'نورهان عادل', '01555667788', [{ kind: 'plt_md', type: 'AB+', bags: 4, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 900, subtotal: 3600, donorsRequired: 4, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 4, 'نفس الفصيلة', 3600, 'done', 120 * DAY, 'direct'),
+    mkBk('WD-43400', 'b1', 'p8', 'هدير محمد', '01188990011', [{ kind: 'blood', type: 'A+', bags: 3, tierId: 'any_donor', tierTitle: 'رسوم مخفضة + متبرعين (أي فصيلة / عام)', unitPrice: 1000, subtotal: 3000, donorsRequired: 12, donorScope: 'any' }], 'any_donor', 'رسوم مخفضة + متبرعين (أي فصيلة / عام)', 12, 'أي فصيلة / عام', 3000, 'done', 155 * DAY, 'direct'),
+    mkBk('WD-42950', 'b1', 'p7', 'مصطفى سعيد', '01066778899', [{ kind: 'plasma', type: 'B-', bags: 4, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 1500, subtotal: 6000, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 6000, 'done', 200 * DAY, 'direct'),
+    // Bank b2 (NBTS)
+    mkBk('WD-48102', 'b2', 'p1', 'أحمد محمود', '01000000000', [{ kind: 'blood', type: 'B+', bags: 2, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 800, subtotal: 1600, donorsRequired: 4, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 4, 'نفس الفصيلة', 1600, 'pending', 60 * MIN, 'direct'),
+    mkBk('WD-47995', 'b2', 'p9', 'يوسف أشرف', '01233445566', [{ kind: 'plt_sd6', type: 'O-', bags: 2, tierId: 'no_donor', tierTitle: 'دفع كامل بدون متبرعين', unitPrice: 3700, subtotal: 7400, donorsRequired: 0, donorScope: 'none' }], 'no_donor', 'دفع كامل بدون متبرعين', 0, 'بدون متبرعين', 7400, 'done', 2 * DAY, 'request'),
+    mkBk('WD-47510', 'b2', 'p4', 'مريم حسن', '01144556677', [{ kind: 'cryo', type: 'A-', bags: 3, tierId: 'same_donor', tierTitle: 'رسوم مخفضة + متبرعين (نفس الفصيلة)', unitPrice: 700, subtotal: 2100, donorsRequired: 3, donorScope: 'same' }], 'same_donor', 'رسوم مخفضة + متبرعين (نفس الفصيلة)', 3, 'نفس الفصيلة', 2100, 'done', 10 * DAY, 'direct')
   ];
 
   var SEED_REQUESTS = [
     { id: 'REQ-30418', createdAt: now - 7 * MIN, status: 'open', patientId: null, patient: 'منى السيد', phone: '01098765432', hospital: 'مستشفى الحسين الجامعي — الرعاية المركزة',
       gov: 'القاهرة', loc: { lat: 30.0480, lng: 31.2620, label: 'الحسين، القاهرة', source: 'gps' }, urgency: 'urgent',
       items: [{ kind: 'blood', type: 'A+', bags: 2 }], docs: null, offers: [], declinedBy: [], notifiedBankIds: [] }
-  ];
-
-  var SEED_PATIENTS = [
-    { id: 'p1', name: 'أحمد محمود', phone: '01000000000', password: '123456', nationalId: '', bloodType: 'B+', gov: 'القاهرة', address: 'مدينة نصر',
-      hospital: 'مستشفى الدمرداش — وحدة أمراض الدم', chronic: ['thalassemia'], chronicOther: '', needs: ['blood'], idDoc: null, reportDoc: null, createdAt: now - 30 * 24 * 60 * MIN }
   ];
 
   /* ---------- storage helpers ---------- */
@@ -628,7 +677,14 @@
   /* ---------- bookings ---------- */
   function getBookings(bankId) {
     var list = read(BOOK_KEY, null);
-    if (!list) { list = clone(SEED_BOOKINGS); write(BOOK_KEY, list); }
+    if (!list) {
+      list = clone(SEED_BOOKINGS);
+      write(BOOK_KEY, list);
+    } else if (list.length === 3 && list.every(function (b) { return ['WD-48217', 'WD-48190', 'WD-48102'].indexOf(b.code) !== -1; })) {
+      // Seamless upgrade from legacy 3-row demo seed so charts & reports have rich data
+      list = clone(SEED_BOOKINGS);
+      write(BOOK_KEY, list);
+    }
     if (bankId) list = list.filter(function (b) { return b.bankId === bankId; });
     return list.sort(function (a, b) { return b.createdAt - a.createdAt; });
   }
@@ -906,7 +962,13 @@
   function normPhone(p) { return String(p || '').replace(/\D/g, ''); }
   function getPatients() {
     var list = read(PATIENTS_KEY, null);
-    if (!list) { list = clone(SEED_PATIENTS); write(PATIENTS_KEY, list); }
+    if (!list) {
+      list = clone(SEED_PATIENTS);
+      write(PATIENTS_KEY, list);
+    } else if (list.length === 1 && list[0].id === 'p1') {
+      list = clone(SEED_PATIENTS);
+      write(PATIENTS_KEY, list);
+    }
     return list;
   }
   function savePatients(list) { write(PATIENTS_KEY, list); }
@@ -1002,6 +1064,227 @@
     });
   }
 
+  /* ---------- Bank Analytics & Reports Engine ---------- */
+  function resolveDateRange(range, fromStr, toStr) {
+    var nowDt = new Date();
+    var end = nowDt.getTime();
+    var start = 0;
+    if (range === 'day') {
+      start = new Date(nowDt.getFullYear(), nowDt.getMonth(), nowDt.getDate(), 0, 0, 0, 0).getTime();
+    } else if (range === 'week') {
+      start = end - 7 * DAY;
+    } else if (range === 'month') {
+      start = end - 30 * DAY;
+    } else if (range === 'year') {
+      start = end - 365 * DAY;
+    } else if (range === 'custom') {
+      if (fromStr) {
+        var fp = fromStr.split('-');
+        start = new Date(+fp[0], +fp[1] - 1, +fp[2], 0, 0, 0, 0).getTime();
+      }
+      if (toStr) {
+        var tp = toStr.split('-');
+        end = new Date(+tp[0], +tp[1] - 1, +tp[2], 23, 59, 59, 999).getTime();
+      }
+    }
+    return { start: start, end: end };
+  }
+
+  /**
+   * Compute full bank analytics for Overview & Detailed Reports.
+   * opts: { range: 'day'|'week'|'month'|'year'|'all'|'custom', from, to, kind, type, status, source, customerType }
+   */
+  function getBankAnalytics(bankId, opts) {
+    opts = opts || {};
+    var bank = getBank(bankId);
+    var bounds = resolveDateRange(opts.range || 'month', opts.from, opts.to);
+    var patients = getPatients();
+    var pById = {}, pByPhone = {};
+    patients.forEach(function (p) {
+      pById[p.id] = p;
+      if (p.phone) pByPhone[normPhone(p.phone)] = p;
+    });
+
+    function findRegisteredPatient(b) {
+      if (b.patientId && pById[b.patientId]) return pById[b.patientId];
+      var ph = normPhone(b.phone);
+      return ph && pByPhone[ph] ? pByPhone[ph] : null;
+    }
+
+    var allBookings = getBookings(bankId);
+    var filtered = allBookings.filter(function (b) {
+      if (bounds.start && b.createdAt < bounds.start) return false;
+      if (bounds.end && b.createdAt > bounds.end) return false;
+      if (opts.status && opts.status !== 'all' && b.status !== opts.status) return false;
+      if (opts.source && opts.source !== 'all') {
+        var src = b.source === 'request' ? 'request' : 'direct';
+        if (src !== opts.source) return false;
+      }
+      var regP = findRegisteredPatient(b);
+      if (opts.customerType === 'registered' && !regP) return false;
+      if (opts.customerType === 'guest' && regP) return false;
+
+      var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
+      if (opts.kind && opts.kind !== 'all' && !items.some(function (it) { return it.kind === opts.kind; })) return false;
+      if (opts.type && opts.type !== 'all' && !items.some(function (it) { return it.type === opts.type; })) return false;
+      return true;
+    });
+
+    // Financials & KPIs
+    var collectedRevenue = 0, expectedRevenue = 0, cancelledRevenue = 0;
+    var revenueNoDonor = 0, revenueWithDonor = 0;
+    var totalBags = 0, deliveredBags = 0, totalDonors = 0;
+    var statusCounts = { done: 0, accepted: 0, pending: 0, cancelled: 0 };
+    var byKind = {}, byType = {};
+    KIND_IDS.forEach(function (k) { byKind[k] = { kind: k, bags: 0, orders: 0, revenue: 0, stock: bank ? totals(bank, k) : 0 }; });
+    TYPES.forEach(function (t) { byType[t] = { type: t, bags: 0, orders: 0, revenue: 0 }; });
+
+    var regMap = {};
+
+    filtered.forEach(function (b) {
+      var st = b.status || 'pending';
+      statusCounts[st] = (statusCounts[st] || 0) + 1;
+      var amt = parseInt(b.total, 10) || 0;
+      var bags = parseInt(b.bags, 10) || 0;
+      var donors = parseInt(b.donorsRequired, 10) || 0;
+
+      if (st === 'done') {
+        collectedRevenue += amt;
+        deliveredBags += bags;
+      } else if (st === 'accepted' || st === 'pending') {
+        expectedRevenue += amt;
+      } else if (st === 'cancelled') {
+        cancelledRevenue += amt;
+      }
+
+      if (st !== 'cancelled') {
+        totalBags += bags;
+        totalDonors += donors;
+        if (donors > 0) revenueWithDonor += amt;
+        else revenueNoDonor += amt;
+      }
+
+      var items = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: bags, subtotal: amt }];
+      var seenK = {}, seenT = {};
+      items.forEach(function (it) {
+        if (opts.kind && opts.kind !== 'all' && it.kind !== opts.kind) return;
+        if (opts.type && opts.type !== 'all' && it.type !== opts.type) return;
+        var itBags = parseInt(it.bags, 10) || 0;
+        var itSub = it.subtotal != null ? (parseInt(it.subtotal, 10) || 0) : Math.round(amt * (itBags / Math.max(1, bags)));
+        if (st !== 'cancelled') {
+          if (byKind[it.kind]) {
+            byKind[it.kind].bags += itBags;
+            byKind[it.kind].revenue += itSub;
+            if (!seenK[it.kind]) { byKind[it.kind].orders++; seenK[it.kind] = true; }
+          }
+          if (byType[it.type]) {
+            byType[it.type].bags += itBags;
+            byType[it.type].revenue += itSub;
+            if (!seenT[it.type]) { byType[it.type].orders++; seenT[it.type] = true; }
+          }
+        }
+      });
+
+      // Registered patient aggregation (exclude cancelled from volume)
+      var regP = findRegisteredPatient(b);
+      if (regP && st !== 'cancelled') {
+        if (!regMap[regP.id]) {
+          regMap[regP.id] = {
+            patient: regP,
+            orders: 0,
+            bags: 0,
+            totalSpent: 0,
+            donors: 0,
+            lastAt: 0,
+            kinds: {}
+          };
+        }
+        var rec = regMap[regP.id];
+        rec.orders += 1;
+        rec.bags += bags;
+        rec.totalSpent += amt;
+        rec.donors += donors;
+        if (b.createdAt > rec.lastAt) rec.lastAt = b.createdAt;
+        items.forEach(function (it) { rec.kinds[it.kind] = (rec.kinds[it.kind] || 0) + (parseInt(it.bags, 10) || 0); });
+      }
+    });
+
+    var registeredRanked = Object.keys(regMap).map(function (id) { return regMap[id]; }).sort(function (a, b) {
+      return b.bags - a.bags || b.orders - a.orders || b.totalSpent - a.totalSpent;
+    });
+
+    // Time-series buckets
+    var bucketMode = 'day';
+    var spanDays = bounds.start ? Math.max(1, (bounds.end - bounds.start) / DAY) : 365;
+    if (opts.range === 'day' || spanDays <= 1.5) bucketMode = 'hour';
+    else if (opts.range === 'year' || opts.range === 'all' || spanDays > 65) bucketMode = 'month';
+
+    var bucketMap = {}, bucketOrder = [];
+    function pad2(n) { return n < 10 ? '0' + n : String(n); }
+    var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+    function bucketKeyAndLabel(ts) {
+      var d = new Date(ts);
+      if (bucketMode === 'hour') {
+        var h = d.getHours();
+        var k = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(h);
+        return { key: k, label: pad2(h) + ':00' };
+      }
+      if (bucketMode === 'month') {
+        var km = d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+        return { key: km, label: MONTHS_AR[d.getMonth()] + ' ' + d.getFullYear() };
+      }
+      var kd = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      return { key: kd, label: d.getDate() + ' ' + MONTHS_AR[d.getMonth()] };
+    }
+
+    filtered.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (b) {
+      if (b.status === 'cancelled') return;
+      var bk = bucketKeyAndLabel(b.createdAt);
+      if (!bucketMap[bk.key]) {
+        bucketMap[bk.key] = { key: bk.key, label: bk.label, revenue: 0, orders: 0, bags: 0 };
+        bucketOrder.push(bk.key);
+      }
+      bucketMap[bk.key].revenue += (parseInt(b.total, 10) || 0);
+      bucketMap[bk.key].orders += 1;
+      bucketMap[bk.key].bags += (parseInt(b.bags, 10) || 0);
+    });
+
+    var activeOrders = filtered.length - (statusCounts.cancelled || 0);
+    return {
+      range: opts.range || 'month',
+      bounds: bounds,
+      bookings: filtered,
+      kpis: {
+        totalOrders: filtered.length,
+        activeOrders: activeOrders,
+        doneOrders: statusCounts.done || 0,
+        pendingOrders: (statusCounts.pending || 0) + (statusCounts.accepted || 0),
+        cancelledOrders: statusCounts.cancelled || 0,
+        completionRate: filtered.length ? Math.round(((statusCounts.done || 0) / filtered.length) * 100) : 0,
+        totalBags: totalBags,
+        deliveredBags: deliveredBags,
+        totalDonors: totalDonors,
+        registeredPatientsCount: registeredRanked.length,
+        avgOrderValue: activeOrders ? Math.round((collectedRevenue + expectedRevenue) / activeOrders) : 0
+      },
+      financials: {
+        collected: collectedRevenue,
+        expected: expectedRevenue,
+        cancelled: cancelledRevenue,
+        totalActive: collectedRevenue + expectedRevenue,
+        noDonor: revenueNoDonor,
+        withDonor: revenueWithDonor
+      },
+      statusCounts: statusCounts,
+      byKind: KIND_IDS.map(function (k) { return byKind[k]; }),
+      byType: TYPES.map(function (t) { return byType[t]; }),
+      series: bucketOrder.map(function (k) { return bucketMap[k]; }),
+      topRegistered: registeredRanked.slice(0, 10),
+      allRegistered: registeredRanked
+    };
+  }
+
   function maskPhone(p) { p = String(p || ''); return p.length > 6 ? p.slice(0, 3) + '•••••' + p.slice(-3) : p; }
 
   window.WD = {
@@ -1024,7 +1307,7 @@
     bankCovers: bankCovers, bankHasStockFor: bankHasStockFor, eligibleBanks: eligibleBanks, requestLoc: requestLoc,
     // bookings
     getBookings: getBookings, getBooking: getBooking, addBooking: addBooking, setBookingStatus: setBookingStatus,
-    getPatientBookings: getPatientBookings,
+    getPatientBookings: getPatientBookings, getBankAnalytics: getBankAnalytics, resolveDateRange: resolveDateRange,
     // requests
     getRequests: getRequests, getRequest: getRequest, updateRequest: updateRequest, createRequest: createRequest,
     getMyRequests: getMyRequests, rememberRequest: rememberRequest, offerOf: offerOf,

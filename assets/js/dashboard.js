@@ -12,9 +12,9 @@ $(function () {
   var bank = WD.currentBank();
   if (!bank) { location.replace('login.html'); return; }
 
-  var SECTIONS = ['inventory', 'requests', 'bookings', 'pricing', 'profile'];
+  var SECTIONS = ['overview', 'inventory', 'requests', 'bookings', 'reports', 'pricing', 'profile'];
   var state = {
-    section: 'inventory',
+    section: 'overview',
     kind: 'blood',
     tiersKind: 'blood',
     rulesKind: 'blood',
@@ -69,7 +69,7 @@ $(function () {
      Unified Sidebar & Hash Routing
      ========================================================= */
   function showSection(sec, pushHash) {
-    if (SECTIONS.indexOf(sec) === -1) sec = 'inventory';
+    if (SECTIONS.indexOf(sec) === -1) sec = 'overview';
     state.section = sec;
 
     $('.wd-dash-section').addClass('d-none');
@@ -77,8 +77,8 @@ $(function () {
 
     $('#sidebarNav .wd-side-link').removeClass('active');
     var $link = $('#sidebarNav .wd-side-link[data-section="' + sec + '"]').addClass('active');
-    var title = $link.find('span').first().text() || 'إدارة الرصيد';
-    var iconHtml = $link.find('i').first().prop('outerHTML') || '<i class="bi bi-box-seam-fill"></i>';
+    var title = $link.find('span').first().text() || 'الرئيسية والإحصائيات';
+    var iconHtml = $link.find('i').first().prop('outerHTML') || '<i class="bi bi-speedometer2"></i>';
 
     $('#topbarSectionTitle').text(title);
     $('#sectionBarTitle').text(title);
@@ -87,6 +87,11 @@ $(function () {
     if (pushHash && location.hash !== '#' + sec) {
       if (history.replaceState) history.replaceState(null, '', '#' + sec);
       else location.hash = sec;
+    }
+
+    if (window.WDDashAnalytics) {
+      if (sec === 'overview') WDDashAnalytics.renderOverview();
+      else if (sec === 'reports') WDDashAnalytics.renderReports();
     }
 
     // Close mobile offcanvas drawer if open
@@ -599,6 +604,7 @@ $(function () {
     wdToast('تم قبول الطلب ' + b.code + ' وبانتظار حضور المريض للاستلام');
     renderBookings();
     renderStats();
+    if (window.WDDashAnalytics) WDDashAnalytics.refresh();
   }
 
   function handleDone(code) {
@@ -608,6 +614,7 @@ $(function () {
     wdToast('تم تأكيد تسليم الحجز ' + b.code);
     renderBookings();
     renderStats();
+    if (window.WDDashAnalytics) WDDashAnalytics.refresh();
   }
 
   function handleCancel(code) {
@@ -624,6 +631,7 @@ $(function () {
     renderRequests();
     renderStats();
     renderHeader();
+    if (window.WDDashAnalytics) WDDashAnalytics.refresh();
   }
 
   $('#bookFilter').on('change', function () { state.bookFilter = this.value; renderBookings(); });
@@ -1114,6 +1122,7 @@ $(function () {
     renderInventory();
     renderRequests();
     renderBookings();
+    if (window.WDDashAnalytics) WDDashAnalytics.refresh();
   });
 
   function renderAll() {
@@ -1129,10 +1138,12 @@ $(function () {
     renderPricingAndTerms();
     renderProfile();
     renderActivity();
+    if (window.WDDashAnalytics) WDDashAnalytics.refresh();
   }
 
   snapshotNotifs();
+  if (window.WDDashAnalytics) WDDashAnalytics.init(bank.id, showSection);
   renderAll();
   var initHash = (location.hash || '').replace('#', '');
-  showSection(SECTIONS.indexOf(initHash) !== -1 ? initHash : 'inventory', false);
+  showSection(SECTIONS.indexOf(initHash) !== -1 ? initHash : 'overview', false);
 });

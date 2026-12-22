@@ -36,7 +36,10 @@
       <div class="offcanvas-body p-3 d-flex flex-column">
         <div class="wd-sidebar-label">العمليات اليومية</div>
         <nav class="wd-sidebar-nav" id="sidebarNav" role="tablist">
-          <button type="button" class="wd-side-link active" id="nav-inventory" data-section="inventory" role="tab">
+          <button type="button" class="wd-side-link active" id="nav-overview" data-section="overview" role="tab">
+            <i class="bi bi-speedometer2"></i><span>الرئيسية والإحصائيات</span>
+          </button>
+          <button type="button" class="wd-side-link" id="nav-inventory" data-section="inventory" role="tab">
             <i class="bi bi-box-seam-fill"></i><span>إدارة الرصيد</span>
           </button>
           <button type="button" class="wd-side-link" id="nav-requests" data-section="requests" role="tab">
@@ -46,6 +49,9 @@
           <button type="button" class="wd-side-link" id="nav-bookings" data-section="bookings" role="tab">
             <i class="bi bi-calendar2-week-fill"></i><span>الطلبات الحالية والحجوزات</span>
             <span class="badge bg-danger rounded-pill d-none" id="sideBookBadge">0</span>
+          </button>
+          <button type="button" class="wd-side-link" id="nav-reports" data-section="reports" role="tab">
+            <i class="bi bi-file-earmark-bar-graph-fill"></i><span>التقارير المفصلة</span>
           </button>
 
           <div class="wd-sidebar-label mt-3">الإعدادات والشروط</div>
@@ -87,7 +93,7 @@
               <span class="wd-nav-badge d-none" id="menuBadge">0</span>
             </button>
             <div class="min-w-0">
-              <h1 class="h5 fw-900 m-0 text-truncate" id="topbarSectionTitle">إدارة الرصيد</h1>
+              <h1 class="h5 fw-900 m-0 text-truncate" id="topbarSectionTitle">الرئيسية والإحصائيات</h1>
               <div class="small text-muted text-truncate d-flex flex-wrap align-items-center gap-2">
                 <span id="bankName" class="fw-bold text-dark"></span>
                 <span class="d-none d-md-inline">· <i class="bi bi-bullseye text-wd"></i> <span id="bankCoverageTop"></span></span>
@@ -139,16 +145,157 @@
 
         <!-- Mobile: current section bar (opens sidebar) -->
         <button type="button" class="wd-section-bar d-lg-none mb-3" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar">
-          <span class="ic" id="sectionBarIcon"><i class="bi bi-box-seam-fill"></i></span>
+          <span class="ic" id="sectionBarIcon"><i class="bi bi-speedometer2"></i></span>
           <span class="flex-grow-1 text-start">
             <small>القسم الحالي</small>
-            <b id="sectionBarTitle">إدارة الرصيد</b>
+            <b id="sectionBarTitle">الرئيسية والإحصائيات</b>
           </span>
           <span class="wd-section-bar-hint"><span class="badge bg-danger rounded-pill d-none" id="sectionBarBadge">0</span> كل الأقسام <i class="bi bi-grid-3x3-gap-fill"></i></span>
         </button>
 
+        <!-- ================= SECTION 0: Home Overview & Analytics ================= -->
+        <section class="wd-dash-section" id="sec-overview">
+          <!-- Period Filter Bar -->
+          <div class="wd-panel mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div class="wd-filter-pills" id="ovRangePills" role="group" aria-label="فلتر الفترة الزمنية">
+                <button type="button" class="btn js-ov-range" data-range="day">اليوم</button>
+                <button type="button" class="btn js-ov-range" data-range="week">أسبوع</button>
+                <button type="button" class="btn js-ov-range active" data-range="month">شهر</button>
+                <button type="button" class="btn js-ov-range" data-range="year">سنة</button>
+                <button type="button" class="btn js-ov-range" data-range="all">الكل</button>
+              </div>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="d-flex align-items-center gap-1">
+                  <label class="small fw-bold text-muted" for="ovFrom">من</label>
+                  <input type="date" class="form-control form-control-sm" id="ovFrom">
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                  <label class="small fw-bold text-muted" for="ovTo">إلى</label>
+                  <input type="date" class="form-control form-control-sm" id="ovTo">
+                </div>
+                <button type="button" class="btn btn-sm btn-wd-outline" id="ovOpenReportsBtn">
+                  <i class="bi bi-file-earmark-bar-graph ms-1"></i> التقارير المفصلة
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overview Financial & Operational KPIs -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+              <div class="wd-stat">
+                <div class="ic" style="background:#E7F6EE;color:#1B8A5A"><i class="bi bi-cash-stack"></i></div>
+                <div class="min-w-0">
+                  <div class="v" id="ovRevTotal">0</div>
+                  <div class="l">الإيرادات النشطة (ج.م)</div>
+                  <small class="text-success fw-bold" id="ovRevCollectedSub"></small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="wd-stat">
+                <div class="ic"><i class="bi bi-droplet-fill"></i></div>
+                <div class="min-w-0">
+                  <div class="v" id="ovTotalBags">0</div>
+                  <div class="l">وحدات / أكياس مسحوبة</div>
+                  <small class="text-muted fw-semibold" id="ovDeliveredBagsSub"></small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="wd-stat">
+                <div class="ic" style="background:#E8F1FB;color:#1976D2"><i class="bi bi-receipt-cutoff"></i></div>
+                <div class="min-w-0">
+                  <div class="v" id="ovTotalOrders">0</div>
+                  <div class="l">إجمالي الطلبات</div>
+                  <small class="text-primary fw-bold" id="ovCompletionSub"></small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="wd-stat">
+                <div class="ic" style="background:#FFF4E0;color:#E08A00"><i class="bi bi-people-fill"></i></div>
+                <div class="min-w-0">
+                  <div class="v" id="ovRegCount">0</div>
+                  <div class="l">عملاء مسجلون نشطون</div>
+                  <small class="text-muted fw-semibold" id="ovAvgOrderSub"></small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row 1 -->
+          <div class="row g-4 mb-4">
+            <div class="col-xl-8">
+              <div class="wd-panel h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-graph-up-arrow text-wd ms-1"></i> منحنى الإيرادات والطلبات</h2>
+                    <small class="text-muted" id="ovRangeLabel">خلال آخر 30 يوم</small>
+                  </div>
+                </div>
+                <div class="wd-chart-box"><canvas id="chartRevOrders"></canvas></div>
+              </div>
+            </div>
+            <div class="col-xl-4">
+              <div class="wd-panel h-100">
+                <h2 class="wd-panel-title mb-1"><i class="bi bi-pie-chart-fill text-wd ms-1"></i> توزيع السحب حسب المشتق</h2>
+                <small class="text-muted d-block mb-3">الكمية المسحوبة لكل مشتق دموي</small>
+                <div class="wd-chart-box"><canvas id="chartByKind"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row 2: Blood Types & Financial Breakdown -->
+          <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+              <div class="wd-panel h-100">
+                <h2 class="wd-panel-title mb-1"><i class="bi bi-bar-chart-fill text-wd ms-1"></i> الطلبات حسب فصيلة الدم</h2>
+                <small class="text-muted d-block mb-3">إجمالي الوحدات المسحوبة لكل فصيلة خلال الفترة</small>
+                <div class="wd-chart-box wd-chart-sm"><canvas id="chartByType"></canvas></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="wd-panel h-100">
+                <h2 class="wd-panel-title mb-1"><i class="bi bi-wallet2 text-wd ms-1"></i> ملخص الماليات وطرق السداد</h2>
+                <small class="text-muted d-block mb-3">المحصّل فعلياً مقابل المتوقع والملغي</small>
+                <div class="row g-2 mb-3" id="ovFinCards"></div>
+                <div class="wd-chart-box wd-chart-xs"><canvas id="chartFinancials"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top 10 Registered Users -->
+          <div class="wd-panel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="wd-panel-title"><i class="bi bi-trophy-fill text-warning ms-1"></i> أعلى 10 مستخدمين مسجلين سحباً من البنك</h2>
+                <small class="text-muted">مرتبون حسب إجمالي الوحدات المسحوبة خلال الفترة المختارة (مع إظهار الحالة المزمنة والمدفوعات)</small>
+              </div>
+              <span class="wd-chip red" id="top10Badge">0 مستخدم</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-wd table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>المريض المسجل</th>
+                    <th>الفصيلة والحالة المزمنة</th>
+                    <th>عدد الطلبات</th>
+                    <th>الوحدات المسحوبة</th>
+                    <th>إجمالي المدفوعات</th>
+                    <th>آخر طلب</th>
+                  </tr>
+                </thead>
+                <tbody id="topRegisteredBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- ================= SECTION 1: Inventory & Overview ================= -->
-        <section class="wd-dash-section" id="sec-inventory">
+        <section class="wd-dash-section d-none" id="sec-inventory">
           <!-- KPI Stats -->
           <div class="row g-3 mb-4">
             <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic"><i class="bi bi-droplet-fill"></i></div><div><div class="v" id="sBlood">0</div><div class="l">إجمالي أكياس الدم</div></div></div></div>
@@ -243,6 +390,191 @@
                 </thead>
                 <tbody id="bookingsBody"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION 3.5: Detailed Reports ================= -->
+        <section class="wd-dash-section d-none" id="sec-reports">
+          <!-- Reports Filter & Export Bar -->
+          <div class="wd-panel mb-4 no-print">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="wd-panel-title"><i class="bi bi-file-earmark-bar-graph-fill text-wd ms-1"></i> مركز التقارير المفصلة</h2>
+                <small class="text-muted">فلترة شاملة للتقارير المالية، المشتقات، العملاء المسجلين، وسجل العمليات مع إمكانية التصدير لـ Excel والطباعة</small>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-success" id="repExportCsvBtn">
+                  <i class="bi bi-file-earmark-spreadsheet-fill ms-1"></i> تصدير Excel (CSV)
+                </button>
+                <button type="button" class="btn btn-sm btn-wd-outline" id="repPrintBtn">
+                  <i class="bi bi-printer-fill ms-1"></i> طباعة التقرير
+                </button>
+              </div>
+            </div>
+
+            <div class="row g-2 align-items-end">
+              <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="repRange">الفترة</label>
+                <select class="form-select form-select-sm" id="repRange">
+                  <option value="day">اليوم</option>
+                  <option value="week">آخر أسبوع</option>
+                  <option value="month" selected>آخر شهر</option>
+                  <option value="year">آخر سنة</option>
+                  <option value="all">الكل</option>
+                  <option value="custom">فترة مخصصة</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="repFrom">من تاريخ</label>
+                <input type="date" class="form-control form-control-sm" id="repFrom">
+              </div>
+              <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="repTo">إلى تاريخ</label>
+                <input type="date" class="form-control form-control-sm" id="repTo">
+              </div>
+              <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="repKind">المشتق</label>
+                <select class="form-select form-select-sm" id="repKind">
+                  <option value="all">كل المشتقات</option>
+                </select>
+              </div>
+              <div class="col-4 col-md-1">
+                <label class="form-label small mb-1" for="repType">الفصيلة</label>
+                <select class="form-select form-select-sm" id="repType" dir="ltr">
+                  <option value="all">الكل</option>
+                </select>
+              </div>
+              <div class="col-4 col-md-1">
+                <label class="form-label small mb-1" for="repStatus">الحالة</label>
+                <select class="form-select form-select-sm" id="repStatus">
+                  <option value="all">الكل</option>
+                  <option value="done">تم التسليم</option>
+                  <option value="accepted">مقبول</option>
+                  <option value="pending">انتظار</option>
+                  <option value="cancelled">ملغي</option>
+                </select>
+              </div>
+              <div class="col-4 col-md-2">
+                <label class="form-label small mb-1" for="repCustomer">العميل</label>
+                <select class="form-select form-select-sm" id="repCustomer">
+                  <option value="all">الكل</option>
+                  <option value="registered">مسجلون فقط</option>
+                  <option value="guest">ضيوف فقط</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Printable Report Header -->
+          <div class="d-none d-print-block mb-3 border-bottom pb-2">
+            <h3 class="fw-900 mb-1" id="printRepTitle">تقرير بنك الدم</h3>
+            <div class="small text-muted" id="printRepMeta"></div>
+          </div>
+
+          <!-- Report Sub-Tabs -->
+          <ul class="nav wd-subtabs mb-4 no-print" id="reportSubTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#rep-financial" data-rep="financial" type="button" role="tab">
+                <i class="bi bi-cash-coin"></i> التقرير المالي
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" data-bs-toggle="pill" data-bs-target="#rep-products" data-rep="products" type="button" role="tab">
+                <i class="bi bi-droplet-half"></i> المشتقات والفصائل
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" data-bs-toggle="pill" data-bs-target="#rep-patients" data-rep="patients" type="button" role="tab">
+                <i class="bi bi-people-fill"></i> العملاء المسجلون
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" data-bs-toggle="pill" data-bs-target="#rep-log" data-rep="log" type="button" role="tab">
+                <i class="bi bi-journal-text"></i> سجل العمليات الكامل
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- Report 1: Financial -->
+            <div class="tab-pane fade show active" id="rep-financial" role="tabpanel">
+              <div class="row g-3 mb-4" id="repFinSummary"></div>
+              <div class="wd-panel mb-4">
+                <h3 class="wd-panel-title mb-3"><i class="bi bi-pie-chart text-wd ms-1"></i> الإيرادات حسب المشتق الدموي</h3>
+                <div class="table-responsive">
+                  <table class="table table-wd align-middle mb-0">
+                    <thead><tr><th>المشتق</th><th>عدد الطلبات</th><th>الوحدات المسحوبة</th><th>إجمالي الإيراد (ج.م)</th><th>نسبة الإيراد</th></tr></thead>
+                    <tbody id="repFinByKindBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="wd-panel">
+                <h3 class="wd-panel-title mb-3"><i class="bi bi-receipt text-wd ms-1"></i> تفاصيل المعاملات المالية</h3>
+                <div class="table-responsive">
+                  <table class="table table-wd table-hover align-middle mb-0">
+                    <thead><tr><th>الكود</th><th>التاريخ</th><th>العميل</th><th>المشتقات</th><th>طريقة السداد / المتبرعون</th><th>المبلغ (ج.م)</th><th>الحالة</th></tr></thead>
+                    <tbody id="repFinTxBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Report 2: Products & Blood Types -->
+            <div class="tab-pane fade" id="rep-products" role="tabpanel">
+              <div class="row g-4">
+                <div class="col-lg-6">
+                  <div class="wd-panel h-100">
+                    <h3 class="wd-panel-title mb-3"><i class="bi bi-box-seam text-wd ms-1"></i> حركة المشتقات والرصيد الحالي</h3>
+                    <div class="table-responsive">
+                      <table class="table table-wd align-middle mb-0">
+                        <thead><tr><th>المشتق</th><th>الرصيد الحالي</th><th>المسحوب</th><th>الطلبات</th><th>الإيراد</th></tr></thead>
+                        <tbody id="repProductsBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-lg-6">
+                  <div class="wd-panel h-100">
+                    <h3 class="wd-panel-title mb-3"><i class="bi bi-droplet-fill text-wd ms-1"></i> حركة الفصائل الثمانية</h3>
+                    <div class="table-responsive">
+                      <table class="table table-wd align-middle mb-0">
+                        <thead><tr><th>الفصيلة</th><th>الطلبات</th><th>الوحدات المسحوبة</th><th>الإيراد (ج.م)</th></tr></thead>
+                        <tbody id="repTypesBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Report 3: Registered Patients -->
+            <div class="tab-pane fade" id="rep-patients" role="tabpanel">
+              <div class="wd-panel">
+                <h3 class="wd-panel-title mb-3"><i class="bi bi-person-check-fill text-wd ms-1"></i> تقرير العملاء المسجلين والأمراض المزمنة</h3>
+                <div class="table-responsive">
+                  <table class="table table-wd table-hover align-middle mb-0">
+                    <thead><tr><th>#</th><th>المريض</th><th>الموبايل</th><th>الفصيلة</th><th>الأمراض المزمنة</th><th>الطلبات</th><th>الوحدات</th><th>المدفوعات (ج.م)</th><th>المتبرعون</th><th>آخر طلب</th></tr></thead>
+                    <tbody id="repPatientsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Report 4: Full Operations Log -->
+            <div class="tab-pane fade" id="rep-log" role="tabpanel">
+              <div class="wd-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <h3 class="wd-panel-title"><i class="bi bi-journal-text text-wd ms-1"></i> سجل جميع العمليات والحجوزات</h3>
+                  <input type="search" class="form-control form-control-sm no-print" id="repLogSearch" placeholder="بحث بالاسم أو الكود أو الموبايل..." style="max-width:260px">
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-wd table-hover align-middle mb-0">
+                    <thead><tr><th>الكود</th><th>التاريخ</th><th>العميل</th><th>المصدر</th><th>المشتقات</th><th>الوحدات</th><th>الإجمالي (ج.م)</th><th>المتبرعون</th><th>الحالة</th></tr></thead>
+                    <tbody id="repLogBody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -635,8 +967,10 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/common.js"></script>
+  <script src="assets/js/dash-analytics.js"></script>
   <script src="assets/js/dashboard.js"></script>
   <script src="assets/js/animations.js"></script>
 </body>

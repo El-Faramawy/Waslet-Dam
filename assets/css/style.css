@@ -1177,3 +1177,47 @@ a:hover { color: var(--wd-red-dark); }
   border-radius: 14px; padding: .7rem .9rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem;
 }
+
+/* =========================================================
+   v4 — Dashboard Home Overview, Charts, Top 10 & Detailed Reports
+   ========================================================= */
+.wd-filter-pills {
+  display: inline-flex; flex-wrap: wrap; gap: .3rem;
+  background: var(--wd-bg); border: 1px solid var(--wd-border);
+  border-radius: 14px; padding: 4px;
+}
+.wd-filter-pills .btn {
+  border: 0; border-radius: 10px; padding: .42rem .9rem;
+  font-size: .85rem; font-weight: 800; color: var(--wd-muted); background: transparent;
+}
+.wd-filter-pills .btn:hover { color: var(--wd-red); background: rgba(198,40,40,.06); }
+.wd-filter-pills .btn.active {
+  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red)); color: #fff;
+  box-shadow: 0 6px 14px rgba(198,40,40,.22);
+}
+
+.wd-chart-box { position: relative; height: 290px; width: 100%; }
+.wd-chart-box.wd-chart-sm { height: 245px; }
+.wd-chart-box.wd-chart-xs { height: 175px; }
+
+.wd-fin-mini {
+  background: var(--wd-bg); border: 1px solid var(--wd-border);
+  border-radius: 14px; padding: .65rem .8rem; height: 100%;
+}
+.wd-fin-mini small { display: block; font-size: .74rem; color: var(--wd-muted); font-weight: 700; }
+.wd-fin-mini b { display: block; font-size: 1.05rem; font-weight: 900; margin-top: .15rem; }
+
+.wd-rank-badge {
+  width: 30px; height: 30px; border-radius: 10px; display: inline-grid; place-items: center;
+  font-weight: 900; font-size: .85rem; background: var(--wd-bg); color: var(--wd-ink);
+}
+.wd-rank-badge.r1 { background: linear-gradient(135deg, #F59E0B, #D97706); color: #fff; }
+.wd-rank-badge.r2 { background: linear-gradient(135deg, #94A3B8, #64748B); color: #fff; }
+.wd-rank-badge.r3 { background: linear-gradient(135deg, #D97757, #B45309); color: #fff; }
+
+@media print {
+  .wd-sidebar, .wd-dash-topbar, .wd-section-bar, .no-print { display: none !important; }
+  .wd-dash-shell { display: block; background: #fff; }
+  .wd-dash-content { padding: 0 !important; }
+  .wd-panel { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+}

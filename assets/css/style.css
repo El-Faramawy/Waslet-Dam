@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    وصلة دم | Waslet Dam — Main stylesheet (RTL)
    ========================================================= */
 :root {
@@ -997,136 +997,12 @@ a:hover { color: var(--wd-red-dark); }
   .wd-mode-switch { grid-template-columns: 1fr; }
   .wd-mode-card .tag { top: -9px; }
 }
-
 /* =========================================================
-   Dashboard — mobile sidebar navigation
+   Shared Utility & Per-Item Mixed-Order Pricing/Terms UI
+   (Bank Dashboard shell & analytics styles live in bank-dashboard.css)
    ========================================================= */
-.wd-menu-btn { position: relative; overflow: visible !important; }
-
-.wd-section-bar {
-  width: 100%; display: flex; align-items: center; gap: .75rem; text-align: start;
-  background: #fff; border: 1px solid var(--wd-border); border-radius: 18px;
-  padding: .7rem .85rem; box-shadow: var(--wd-shadow); color: var(--wd-ink);
-  transition: border-color .2s, box-shadow .2s;
-}
-.wd-section-bar:active { transform: scale(.99); }
-.wd-section-bar:hover { border-color: rgba(198,40,40,.35); }
-.wd-section-bar .ic {
-  width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red)); color: #fff; font-size: 1.2rem;
-}
-.wd-section-bar small { display: block; font-size: .72rem; color: var(--wd-muted); font-weight: 700; }
-.wd-section-bar b { display: block; font-weight: 800; font-size: 1rem; line-height: 1.3; }
-.wd-section-bar-hint {
-  display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0;
-  background: var(--wd-red-soft); color: var(--wd-red); font-weight: 800; font-size: .78rem;
-  padding: .4rem .7rem; border-radius: 999px;
-}
-
 .min-w-0 { min-width: 0 !important; }
-.wd-sidebar { width: 300px !important; max-width: 86vw; border: 0 !important; }
-.wd-sidebar-head {
-  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red-dark)); color: #fff;
-  padding: 1.15rem 1.1rem;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-.wd-sidebar-title {
-  font-size: .96rem;
-  line-height: 1.4;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-.wd-sidebar-logo { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); flex-shrink: 0; }
-.wd-sidebar-label { font-size: .72rem; font-weight: 800; color: var(--wd-muted); margin: 0 .4rem .45rem; letter-spacing: .02em; }
-.wd-sidebar-nav { display: flex; flex-direction: column; gap: .3rem; }
-.wd-side-link {
-  display: flex; align-items: center; gap: .7rem; width: 100%; text-align: start;
-  background: transparent; border: 0; border-radius: 13px; padding: .75rem .8rem;
-  font-weight: 700; font-size: .95rem; color: var(--wd-ink); text-decoration: none;
-  transition: background .15s, color .15s;
-}
-.wd-side-link > i { font-size: 1.15rem; color: var(--wd-red); width: 24px; text-align: center; flex-shrink: 0; }
-.wd-side-link > span:not(.badge) { flex-grow: 1; }
-.wd-side-link:hover { background: var(--wd-red-softer); color: var(--wd-red); }
-.wd-side-link.active {
-  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red)); color: #fff;
-  box-shadow: 0 8px 18px rgba(198,40,40,.25);
-}
-.wd-side-link.active > i { color: #fff; }
-.wd-side-link.active .badge { background: #fff !important; color: var(--wd-red); }
-.wd-side-link.text-danger > i { color: var(--wd-red-2); }
 
-/* =========================================================
-   v3 — Unified Dashboard App Shell (Desktop Sidebar + Mobile Drawer)
-   & Per-Item Mixed-Order Pricing/Terms UI
-   ========================================================= */
-.wd-dash-shell {
-  display: flex;
-  min-height: 100vh;
-  background: var(--wd-bg);
-}
-.wd-dash-shell .wd-sidebar {
-  background: #fff;
-  border-inline-end: 1px solid var(--wd-border) !important;
-  box-shadow: 0 8px 30px rgba(31,41,51,.05);
-}
-@media (min-width: 992px) {
-  .wd-dash-shell .wd-sidebar.offcanvas-lg {
-    width: 276px !important;
-    flex-shrink: 0;
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    z-index: 1020;
-    display: flex;
-    flex-direction: column;
-  }
-  .wd-dash-shell .wd-sidebar .offcanvas-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-}
-.wd-dash-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.wd-dash-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 1010;
-  background: rgba(255, 255, 255, .92);
-  backdrop-filter: saturate(180%) blur(14px);
-  border-bottom: 1px solid var(--wd-border);
-  padding: .75rem 1.25rem;
-}
-.wd-dash-content {
-  padding: 1.35rem 1.25rem 3rem;
-  flex: 1;
-}
-@media (max-width: 575.98px) {
-  .wd-dash-topbar { padding: .6rem .85rem; }
-  .wd-dash-content { padding: 1rem .85rem 2.5rem; }
-}
-.wd-subtabs {
-  display: inline-flex; flex-wrap: wrap; gap: .4rem;
-  background: #fff; border: 1px solid var(--wd-border); border-radius: 16px;
-  padding: .35rem; box-shadow: var(--wd-shadow);
-}
-.wd-subtabs .nav-link {
-  border-radius: 12px; color: var(--wd-ink); font-weight: 800; font-size: .9rem;
-  padding: .55rem 1rem; display: inline-flex; align-items: center; gap: .4rem;
-}
-.wd-subtabs .nav-link:hover { background: var(--wd-red-softer); color: var(--wd-red); }
-.wd-subtabs .nav-link.active {
-  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red)); color: #fff;
-  box-shadow: 0 6px 14px rgba(198,40,40,.22);
-}
-
-/* Per-Item Tier & Terms inside mixed orders (booking.html & request.html) */
 .wd-item-tiers-wrap {
   margin-top: .85rem;
   padding-top: .85rem;
@@ -1176,48 +1052,4 @@ a:hover { color: var(--wd-red-dark); }
   background: var(--wd-red-softer); border: 1px solid rgba(198,40,40,.22);
   border-radius: 14px; padding: .7rem .9rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem;
-}
-
-/* =========================================================
-   v4 — Dashboard Home Overview, Charts, Top 10 & Detailed Reports
-   ========================================================= */
-.wd-filter-pills {
-  display: inline-flex; flex-wrap: wrap; gap: .3rem;
-  background: var(--wd-bg); border: 1px solid var(--wd-border);
-  border-radius: 14px; padding: 4px;
-}
-.wd-filter-pills .btn {
-  border: 0; border-radius: 10px; padding: .42rem .9rem;
-  font-size: .85rem; font-weight: 800; color: var(--wd-muted); background: transparent;
-}
-.wd-filter-pills .btn:hover { color: var(--wd-red); background: rgba(198,40,40,.06); }
-.wd-filter-pills .btn.active {
-  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red)); color: #fff;
-  box-shadow: 0 6px 14px rgba(198,40,40,.22);
-}
-
-.wd-chart-box { position: relative; height: 290px; width: 100%; }
-.wd-chart-box.wd-chart-sm { height: 245px; }
-.wd-chart-box.wd-chart-xs { height: 175px; }
-
-.wd-fin-mini {
-  background: var(--wd-bg); border: 1px solid var(--wd-border);
-  border-radius: 14px; padding: .65rem .8rem; height: 100%;
-}
-.wd-fin-mini small { display: block; font-size: .74rem; color: var(--wd-muted); font-weight: 700; }
-.wd-fin-mini b { display: block; font-size: 1.05rem; font-weight: 900; margin-top: .15rem; }
-
-.wd-rank-badge {
-  width: 30px; height: 30px; border-radius: 10px; display: inline-grid; place-items: center;
-  font-weight: 900; font-size: .85rem; background: var(--wd-bg); color: var(--wd-ink);
-}
-.wd-rank-badge.r1 { background: linear-gradient(135deg, #F59E0B, #D97706); color: #fff; }
-.wd-rank-badge.r2 { background: linear-gradient(135deg, #94A3B8, #64748B); color: #fff; }
-.wd-rank-badge.r3 { background: linear-gradient(135deg, #D97757, #B45309); color: #fff; }
-
-@media print {
-  .wd-sidebar, .wd-dash-topbar, .wd-section-bar, .no-print { display: none !important; }
-  .wd-dash-shell { display: block; background: #fff; }
-  .wd-dash-content { padding: 0 !important; }
-  .wd-panel { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
 }

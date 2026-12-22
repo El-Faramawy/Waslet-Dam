@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>طلب لكل بنوك الدم | وصلة دم</title>
   <meta name="theme-color" content="#C62828">
+  <meta name="csrf-token" content="">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="apple-touch-icon" href="assets/img/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,7 +32,7 @@
           <i class="bi bi-arrow-right"></i> <span class="d-none d-sm-inline">العودة للبحث</span>
         </a>
         <a href="account.html" class="btn btn-wd-light d-inline-flex align-items-center gap-2 js-patient-nav"></a>
-        <a href="login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
+        <a href="bank/login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
           <i class="bi bi-hospital"></i> دخول بنوك الدم
         </a>
       </div>
@@ -320,9 +321,12 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="assets/js/data.js"></script>
-  <script src="assets/js/common.js"></script>
-  <script src="assets/js/request.js"></script>
-  <script src="assets/js/animations.js"></script>
+  <!-- Laravel Blade hook: inject window.__WD_CONFIG__ & window.__WD_INITIAL_DATA__ here -->
+  <script src="assets/js/core/config.js"></script>
+  <script src="assets/js/core/data.js"></script>
+  <script src="assets/js/core/api.js"></script>
+  <script src="assets/js/core/ui.js"></script>
+  <script src="assets/js/client/request.js"></script>
+  <script src="assets/js/core/animations.js"></script>
 </body>
 </html>

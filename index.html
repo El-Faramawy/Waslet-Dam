@@ -6,6 +6,7 @@
   <title>وصلة دم | ابحث عن فصيلة الدم أو البلازما في أقرب بنك دم</title>
   <meta name="description" content="وصلة دم - منصة تربط المرضى ببنوك الدم والمستشفيات لمعرفة توفر فصائل الدم والبلازما والحجز الفوري.">
   <meta name="theme-color" content="#C62828">
+  <meta name="csrf-token" content="">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="apple-touch-icon" href="assets/img/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,10 +32,10 @@
       <div class="d-flex align-items-center gap-2 order-lg-last">
         <a href="account.html" class="btn btn-wd-light d-none d-sm-inline-flex align-items-center gap-2 js-patient-nav"></a>
         <a href="account.html" class="btn btn-wd-light wd-icon-btn d-sm-none js-patient-nav" aria-label="حسابي"></a>
-        <a href="login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
+        <a href="bank/login.html" class="btn btn-wd-outline d-none d-sm-inline-flex align-items-center gap-2">
           <i class="bi bi-hospital"></i> دخول بنوك الدم
         </a>
-        <a href="login.html" class="btn btn-wd-outline wd-icon-btn d-sm-none" title="دخول بنوك الدم" aria-label="دخول بنوك الدم">
+        <a href="bank/login.html" class="btn btn-wd-outline wd-icon-btn d-sm-none" title="دخول بنوك الدم" aria-label="دخول بنوك الدم">
           <i class="bi bi-hospital"></i>
         </a>
         <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="القائمة">
@@ -280,7 +281,7 @@
             <p class="mb-0 opacity-75">انضم إلى «وصلة دم» وحدّث أرصدة الفصائل لحظياً ليصل إليك المرضى في الوقت المناسب.</p>
           </div>
           <div class="col-lg-4 text-lg-start">
-            <a href="login.html" class="btn btn-light btn-lg text-wd px-4"><i class="bi bi-box-arrow-in-left ms-1"></i> دخول بنوك الدم</a>
+            <a href="bank/login.html" class="btn btn-light btn-lg text-wd px-4"><i class="bi bi-box-arrow-in-left ms-1"></i> دخول بنوك الدم</a>
           </div>
         </div>
       </div>
@@ -303,7 +304,7 @@
           <ul class="list-unstyled small d-grid gap-2">
             <li><a href="#hero">ابحث عن دم</a></li>
             <li><a href="#how">كيف تعمل المنصة</a></li>
-            <li><a href="login.html">دخول بنوك الدم</a></li>
+            <li><a href="bank/login.html">دخول بنوك الدم</a></li>
           </ul>
         </div>
         <div class="col-6 col-lg-4">
@@ -325,9 +326,12 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="assets/js/data.js"></script>
-  <script src="assets/js/common.js"></script>
-  <script src="assets/js/main.js"></script>
-  <script src="assets/js/animations.js"></script>
+  <!-- Laravel Blade hook: inject window.__WD_CONFIG__ & window.__WD_INITIAL_DATA__ here -->
+  <script src="assets/js/core/config.js"></script>
+  <script src="assets/js/core/data.js"></script>
+  <script src="assets/js/core/api.js"></script>
+  <script src="assets/js/core/ui.js"></script>
+  <script src="assets/js/client/home.js"></script>
+  <script src="assets/js/core/animations.js"></script>
 </body>
 </html>

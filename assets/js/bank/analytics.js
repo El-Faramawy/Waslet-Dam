@@ -109,7 +109,7 @@
           '<i class="bi bi-exclamation-triangle-fill text-wd fs-5"></i>' +
           '<div>' + parts.join(' · ') + '</div>' +
         '</div>' +
-        '<button type="button" class="btn btn-sm btn-wd" id="ovAlertGoInvBtn"><i class="bi bi-box-seam ms-1"></i> تحديث الرصيد</button>' +
+        '<a href="inventory.html" class="btn btn-sm btn-wd"><i class="bi bi-box-seam ms-1"></i> تحديث الرصيد</a>' +
       '</div>'
     );
   }
@@ -654,110 +654,109 @@
     downloadCsv('waslet-dam-report-' + tab + '-' + new Date().toISOString().slice(0, 10) + '.csv', rows);
   }
 
-  /* ---------- Init & Event Binding ---------- */
-  function init(bankId, navigateFn) {
+  /* ---------- Init & Per-Page Event Binding ---------- */
+  function init(bankId, activePage) {
     currentBankId = bankId;
-    onNavigateSection = navigateFn;
+    var page = activePage || document.body.getAttribute('data-page') || 'overview';
 
-    // Populate dropdowns (NO dir="ltr" on <select> so Arabic "الكل" aligns right!)
-    if ($('#repKind option').length <= 1) {
-      WD.PRODUCTS.forEach(function (p) { $('#repKind').append($('<option>').val(p.id).text(p.label)); });
-    }
-    if ($('#repType option').length <= 1) {
-      WD.TYPES.forEach(function (t) { $('#repType').append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
-    }
-    if ($('#patType option').length <= 1) {
-      WD.TYPES.forEach(function (t) { $('#patType').append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
-    }
-    if ($('#patChronic option').length <= 2) {
-      WD.CHRONIC.forEach(function (c) { $('#patChronic').append($('<option>').val(c.id).text(c.label)); });
-    }
-
-    // Overview filter & drill-down events
-    $('#ovRangePills').on('click', '.js-ov-range', function () {
-      $('#ovRangePills .js-ov-range').removeClass('active');
-      $(this).addClass('active');
-      ovState.range = $(this).data('range');
-      ovState.from = '';
-      ovState.to = '';
-      $('#ovFrom, #ovTo').val('');
-      renderOverview();
-    });
-
-    $('#ovFrom, #ovTo').on('change', function () {
-      ovState.from = $('#ovFrom').val();
-      ovState.to = $('#ovTo').val();
-      if (ovState.from || ovState.to) {
-        ovState.range = 'custom';
+    if (page === 'overview') {
+      $('#ovRangePills').on('click', '.js-ov-range', function () {
         $('#ovRangePills .js-ov-range').removeClass('active');
-      }
-      renderOverview();
-    });
-
-    $('#ovStockAlert').on('click', '#ovAlertGoInvBtn', function () {
-      if (onNavigateSection) onNavigateSection('inventory', true);
-    });
-    $('#ovGoFinReportsBtn').on('click', function () {
-      repState.range = ovState.range;
-      repState.from = ovState.from;
-      repState.to = ovState.to;
-      $('#repRange').val(repState.range);
-      $('#repFrom').val(repState.from);
-      $('#repTo').val(repState.to);
-      if (onNavigateSection) onNavigateSection('reports', true);
-      renderReports();
-    });
-    $('#ovGoPatientsBtn').on('click', function () {
-      if (onNavigateSection) onNavigateSection('patients', true);
-      renderPatients();
-    });
-
-    // Dedicated Patients page filters
-    $('#patRange').on('change', function () { patState.range = this.value; renderPatients(); });
-    $('#patType').on('change', function () { patState.type = this.value; renderPatients(); });
-    $('#patChronic').on('change', function () { patState.chronic = this.value; renderPatients(); });
-    $('#patExportCsvBtn').on('click', exportPatientsCsv);
-    $('#patPrintBtn').on('click', function () {
-      updatePrintLetterhead('سجل العملاء المسجلين والأمراض المزمنة', RANGE_LABEL[patState.range] || '');
-      window.print();
-    });
-
-    // Reports filter events
-    $('#repRange').on('change', function () {
-      repState.range = this.value;
-      if (repState.range !== 'custom') { repState.from = ''; repState.to = ''; $('#repFrom, #repTo').val(''); }
-      renderReports();
-    });
-    $('#repFrom, #repTo').on('change', function () {
-      repState.from = $('#repFrom').val();
-      repState.to = $('#repTo').val();
-      if (repState.from || repState.to) { repState.range = 'custom'; $('#repRange').val('custom'); }
-      renderReports();
-    });
-    $('#repKind').on('change', function () { repState.kind = this.value; renderReports(); });
-    $('#repType').on('change', function () { repState.type = this.value; renderReports(); });
-    $('#repStatus').on('change', function () { repState.status = this.value; renderReports(); });
-    $('#repCustomer').on('change', function () { repState.customerType = this.value; renderReports(); });
-    $('#reportSubTabs').on('shown.bs.tab', 'button[data-rep]', function () {
-      repState.activeTab = $(this).data('rep');
-    });
-
-    $('#repExportCsvBtn').on('click', exportCurrentReportCsv);
-    $('#repPrintBtn').on('click', function () {
-      var tabTitles = { financial: 'التقرير المالي التفصيلي', products: 'تقرير حركة المشتقات والفصائل', log: 'سجل العمليات الشامل' };
-      var rTxt = repState.range === 'custom' ? ('من ' + (repState.from || '—') + ' إلى ' + (repState.to || '—')) : (RANGE_LABEL[repState.range] || '');
-      updatePrintLetterhead(tabTitles[repState.activeTab] || 'التقرير المفصل', rTxt);
-      window.print();
-    });
-
-    // Resize Chart.js canvases cleanly before printing
-    window.addEventListener('beforeprint', function () {
-      Object.keys(charts).forEach(function (k) {
-        if (charts[k] && typeof charts[k].resize === 'function') {
-          try { charts[k].resize(); } catch (e) {}
-        }
+        $(this).addClass('active');
+        ovState.range = $(this).data('range');
+        ovState.from = '';
+        ovState.to = '';
+        $('#ovFrom, #ovTo').val('');
+        renderOverview();
       });
-    });
+
+      $('#ovFrom, #ovTo').on('change', function () {
+        ovState.from = $('#ovFrom').val();
+        ovState.to = $('#ovTo').val();
+        if (ovState.from || ovState.to) {
+          ovState.range = 'custom';
+          $('#ovRangePills .js-ov-range').removeClass('active');
+        }
+        renderOverview();
+      });
+
+      window.addEventListener('beforeprint', function () {
+        Object.keys(charts).forEach(function (k) {
+          if (charts[k] && typeof charts[k].resize === 'function') {
+            try { charts[k].resize(); } catch (e) {}
+          }
+        });
+      });
+
+      renderOverview();
+      return;
+    }
+
+    if (page === 'patients') {
+      if ($('#patType option').length <= 1) {
+        WD.TYPES.forEach(function (t) { $('#patType').append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
+      }
+      if ($('#patChronic option').length <= 2) {
+        WD.CHRONIC.forEach(function (c) { $('#patChronic').append($('<option>').val(c.id).text(c.label)); });
+      }
+
+      $('#patRange').on('change', function () { patState.range = this.value; renderPatients(); });
+      $('#patType').on('change', function () { patState.type = this.value; renderPatients(); });
+      $('#patChronic').on('change', function () { patState.chronic = this.value; renderPatients(); });
+      $('#patExportCsvBtn').on('click', exportPatientsCsv);
+      $('#patPrintBtn').on('click', function () {
+        updatePrintLetterhead('سجل العملاء المسجلين والأمراض المزمنة', RANGE_LABEL[patState.range] || '');
+        window.print();
+      });
+
+      renderPatients();
+      return;
+    }
+
+    if (page === 'reports') {
+      if ($('#repKind option').length <= 1) {
+        WD.PRODUCTS.forEach(function (p) { $('#repKind').append($('<option>').val(p.id).text(p.label)); });
+      }
+      if ($('#repType option').length <= 1) {
+        WD.TYPES.forEach(function (t) { $('#repType').append($('<option>').val(t).text('\u200E' + t + '\u200E')); });
+      }
+
+      $('#repRange').on('change', function () {
+        repState.range = this.value;
+        if (repState.range !== 'custom') { repState.from = ''; repState.to = ''; $('#repFrom, #repTo').val(''); }
+        renderReports();
+      });
+      $('#repFrom, #repTo').on('change', function () {
+        repState.from = $('#repFrom').val();
+        repState.to = $('#repTo').val();
+        if (repState.from || repState.to) { repState.range = 'custom'; $('#repRange').val('custom'); }
+        renderReports();
+      });
+      $('#repKind').on('change', function () { repState.kind = this.value; renderReports(); });
+      $('#repType').on('change', function () { repState.type = this.value; renderReports(); });
+      $('#repStatus').on('change', function () { repState.status = this.value; renderReports(); });
+      $('#repCustomer').on('change', function () { repState.customerType = this.value; renderReports(); });
+      $('#reportSubTabs').on('shown.bs.tab', 'button[data-rep]', function () {
+        repState.activeTab = $(this).data('rep');
+      });
+
+      $('#repExportCsvBtn').on('click', exportCurrentReportCsv);
+      $('#repPrintBtn').on('click', function () {
+        var tabTitles = { financial: 'التقرير المالي التفصيلي', products: 'تقرير حركة المشتقات والفصائل', log: 'سجل العمليات الشامل' };
+        var rTxt = repState.range === 'custom' ? ('من ' + (repState.from || '—') + ' إلى ' + (repState.to || '—')) : (RANGE_LABEL[repState.range] || '');
+        updatePrintLetterhead(tabTitles[repState.activeTab] || 'التقرير المفصل', rTxt);
+        window.print();
+      });
+
+      renderReports();
+    }
+  }
+
+  function refreshActive() {
+    var page = document.body.getAttribute('data-page') || 'overview';
+    if (page === 'overview') renderOverview();
+    else if (page === 'patients') renderPatients();
+    else if (page === 'reports') renderReports();
   }
 
   window.WDDashAnalytics = {
@@ -765,6 +764,17 @@
     renderOverview: renderOverview,
     renderPatients: renderPatients,
     renderReports: renderReports,
-    refresh: function () { renderOverview(); renderPatients(); renderReports(); }
+    refresh: refreshActive
   };
+
+  $(function () {
+    var page = document.body.getAttribute('data-page');
+    if (['overview', 'patients', 'reports'].indexOf(page) === -1) return;
+    var bank = window.WDBankShell ? WDBankShell.getBank() : WD.currentBank();
+    if (!bank) return;
+    init(bank.id, page);
+    if (window.WDBankShell) {
+      WDBankShell.onRefresh(refreshActive);
+    }
+  });
 })(window, jQuery);

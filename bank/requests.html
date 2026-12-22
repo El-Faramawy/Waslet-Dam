@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>الطلبات الجديدة | لوحة بنك الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <meta name="csrf-token" content="">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/bank-dashboard.css">
+</head>
+<body data-page="requests">
+
+  <div class="wd-dash-shell">
+    <aside class="offcanvas-lg offcanvas-start wd-sidebar" tabindex="-1" id="dashSidebar" aria-label="القائمة الجانبية"></aside>
+
+    <div class="wd-dash-main">
+      <header class="wd-dash-topbar" id="dashTopbar"></header>
+
+      <main class="wd-dash-content">
+        <div class="wd-print-header d-none" id="wdPrintHeader"></div>
+        <button type="button" class="wd-section-bar d-lg-none mb-3" id="wdMobileBar" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar"></button>
+
+        <div class="wd-panel">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="wd-panel-title"><i class="bi bi-broadcast text-wd ms-1"></i> الطلبات الجديدة (بث المرضى القريبين)</h2>
+              <small class="text-muted">طلبات تطابق رصيدك ونطاق خدمتك — اقبل الطلب وأرسل شروط القبول لكل مشتق ليختار المريض الأنسب له</small>
+            </div>
+            <select class="form-select form-select-sm wd-filter-select-wide" id="reqFilter">
+              <option value="new">طلبات جديدة متاحة</option>
+              <option value="offered">عروض مرسلة بانتظار المريض</option>
+              <option value="selected">عروض قَبِلها المريض</option>
+              <option value="all">كل الطلبات</option>
+            </select>
+          </div>
+          <div class="row g-3" id="requestsGrid"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Document Preview Modal -->
+  <div class="modal fade" id="docsModal" tabindex="-1" aria-labelledby="docsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+      <div class="modal-content">
+        <div class="wd-modal-head d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="modal-title fw-800 mb-1" id="docsModalTitle">مستندات طلب الحجز</h5>
+            <div class="small opacity-75" id="docsModalSub"></div>
+          </div>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="fw-800 small mb-2"><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> جواب المستشفى / المستند الطبي</div>
+              <div class="wd-doc-frame">
+                <img id="previewLetterImg" src="" alt="جواب المستشفى">
+                <div class="p-2 small text-muted text-truncate" id="previewLetterName"></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="fw-800 small mb-2"><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</div>
+              <div class="wd-doc-frame">
+                <img id="previewIdImg" src="" alt="البطاقة الشخصية">
+                <div class="p-2 small text-muted text-truncate" id="previewIdName"></div>
+              </div>
+            </div>
+          </div>
+          <div class="p-3 rounded-4 bg-light small" id="docsModalOrderInfo"></div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4 pt-0 justify-content-between">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">إغلاق</button>
+          <div class="d-flex gap-2" id="docsModalActions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Offer / Accept Broadcast Request Modal -->
+  <div class="modal fade" id="offerModal" tabindex="-1" aria-labelledby="offerModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="wd-modal-head d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="modal-title fw-800 mb-1" id="offerModalTitle"><i class="bi bi-check2-circle ms-1"></i> قبول الطلب وإرسال شروط القبول</h5>
+            <div class="small opacity-75" id="offerModalSub"></div>
+          </div>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <form id="offerForm">
+          <div class="modal-body p-4">
+            <div class="p-3 rounded-4 bg-light small mb-3" id="offerReqSummary"></div>
+
+            <div class="fw-800 small mb-2">خيارات القبول والأسعار لكل بند في الطلب (اختر خياراً واحداً على الأقل لكل بند):</div>
+            <div class="d-flex flex-column gap-3 mb-3" id="offerItemsWrap"></div>
+
+            <div class="row g-3">
+              <div class="col-md-5">
+                <label class="form-label" for="offerEta">مدة تجهيز الطلب</label>
+                <select class="form-select" id="offerEta">
+                  <option value="0">جاهز للاستلام فوراً</option>
+                  <option value="30">خلال 30 دقيقة</option>
+                  <option value="60">خلال ساعة</option>
+                  <option value="120">خلال ساعتين</option>
+                </select>
+              </div>
+              <div class="col-md-7">
+                <label class="form-label" for="offerNote">ملاحظة إضافية للمريض (اختياري)</label>
+                <input type="text" class="form-control" id="offerNote" placeholder="مثال: التوجه لشباك الطوارئ الدور الأرضي">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-0 px-4 pb-4 pt-0">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+            <button type="submit" class="btn btn-wd px-4"><i class="bi bi-send-fill ms-1"></i> إرسال الموافقة للمريض</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Laravel Blade hook: inject window.__WD_CONFIG__ & window.__WD_INITIAL_DATA__ here -->
+  <script src="../assets/js/core/config.js"></script>
+  <script src="../assets/js/core/data.js"></script>
+  <script src="../assets/js/core/api.js"></script>
+  <script src="../assets/js/core/ui.js"></script>
+  <script src="../assets/js/bank/shell.js"></script>
+  <script src="../assets/js/bank/dashboard.js"></script>
+  <script src="../assets/js/core/animations.js"></script>
+</body>
+</html>

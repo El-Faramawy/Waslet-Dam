@@ -88,6 +88,21 @@
 }
 .wd-side-link.active > i { color: #fff; }
 .wd-side-link.active .badge { background: #fff !important; color: var(--wd-red); }
+.wd-side-logout-wrap {
+  margin-top: auto;
+  padding-top: .85rem;
+  border-top: 1px solid var(--wd-border);
+}
+.wd-side-link.wd-side-logout {
+  color: var(--wd-red);
+}
+.wd-side-link.wd-side-logout > i {
+  color: var(--wd-red);
+}
+.wd-side-link.wd-side-logout:hover {
+  background: #FDECEA;
+  color: var(--wd-red-dark);
+}
 
 /* Mobile current-section bar */
 .wd-section-bar {
@@ -199,6 +214,21 @@ th.wd-dt-sort.is-sorted .wd-sort-ic { opacity: 1; color: var(--wd-red); }
 }
 .wd-dt-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .wd-dt-pages .btn { min-width: 34px; padding: .28rem .6rem; border-radius: 10px; font-size: .82rem; }
+
+/* Comfortable RTL select widths (prevent text overlapping dropdown chevron) */
+.wd-dt-ps {
+  min-width: 96px !important;
+  width: 96px !important;
+  padding-inline-end: 2.15rem !important;
+}
+.wd-filter-select {
+  min-width: 126px;
+  padding-inline-end: 2.15rem !important;
+}
+.wd-filter-select-wide {
+  min-width: 152px;
+  padding-inline-end: 2.15rem !important;
+}
 
 /* Official A4 Landscape Hospital Print Stylesheet (Zero Clipping / Zero Scrollbars) */
 @page { size: A4 landscape; margin: 10mm; }

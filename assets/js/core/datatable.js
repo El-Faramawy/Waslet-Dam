@@ -50,7 +50,7 @@
           '<span class="wd-chip py-1 px-2 small js-dt-badge">0 سجل</span>' +
           '<div class="d-flex align-items-center gap-1">' +
             '<label class="small text-muted fw-bold text-nowrap" for="' + uid + '_ps">عرض</label>' +
-            '<select class="form-select form-select-sm js-dt-ps" id="' + uid + '_ps" style="width:auto">' +
+            '<select class="form-select form-select-sm js-dt-ps wd-dt-ps" id="' + uid + '_ps">' +
               '<option value="10"' + (state.pageSize === 10 ? ' selected' : '') + '>10</option>' +
               '<option value="25"' + (state.pageSize === 25 ? ' selected' : '') + '>25</option>' +
               '<option value="50"' + (state.pageSize === 50 ? ' selected' : '') + '>50</option>' +

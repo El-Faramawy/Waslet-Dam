@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>الأسعار وشروط المتبرعين | لوحة بنك الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <meta name="csrf-token" content="">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/bank-dashboard.css">
+</head>
+<body data-page="pricing">
+
+  <div class="wd-dash-shell">
+    <aside class="offcanvas-lg offcanvas-start wd-sidebar" tabindex="-1" id="dashSidebar" aria-label="القائمة الجانبية"></aside>
+
+    <div class="wd-dash-main">
+      <header class="wd-dash-topbar" id="dashTopbar"></header>
+
+      <main class="wd-dash-content">
+        <div class="wd-print-header d-none" id="wdPrintHeader"></div>
+        <button type="button" class="wd-section-bar d-lg-none mb-3" id="wdMobileBar" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar"></button>
+
+        <ul class="nav wd-subtabs mb-4" id="pricingSubTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#sub-tiers" type="button" role="tab">
+              <i class="bi bi-sliders"></i> خيارات الشراء والمتبرعين (لكل مشتق)
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#sub-rules" type="button" role="tab">
+              <i class="bi bi-shield-check"></i> شروط الفصائل والقوالب
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#sub-prices" type="button" role="tab">
+              <i class="bi bi-currency-exchange"></i> فروق أسعار الفصائل النادرة
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- Sub-tab 1: Per-Product Tiers & General Terms -->
+          <div class="tab-pane fade show active" id="sub-tiers" role="tabpanel">
+            <div class="wd-panel">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h2 class="wd-panel-title"><i class="bi bi-sliders text-wd ms-1"></i> خيارات الشراء والمتبرعين لكل مشتق</h2>
+                  <small class="text-muted">اختر المشتق (دم، بلازما، كرايو، صفائح...) وحدد أسعاره وشروط المتبرعين الخاصة به — تظهر مستقلة في الطلبات المختلطة</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-wd-light" id="addTierBtn">
+                  <i class="bi bi-plus-lg ms-1"></i> إضافة خيار لهذا المشتق
+                </button>
+              </div>
+
+              <div class="wd-kind-pills mb-3" id="tiersKindPills" role="radiogroup" aria-label="اختر المشتق"></div>
+
+              <form id="tiersTermsForm">
+                <div class="d-flex flex-column gap-3 mb-4" id="tiersEditor"></div>
+
+                <div class="mb-4">
+                  <label class="form-label" for="bankTermsText">
+                    <i class="bi bi-file-text-fill text-wd ms-1"></i> الشروط العامة لبنك الدم (الافتراضية)
+                  </label>
+                  <textarea class="form-control" id="bankTermsText" rows="3" placeholder="اكتب الشروط العامة التي تظهر للمريض..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-wd px-5 py-2">
+                  <i class="bi bi-check2-circle ms-1"></i> حفظ خيارات <span id="saveTiersKindLabel">الدم</span> والشروط العامة
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Sub-tab 2: Per-Type Rules & Reusable Presets -->
+          <div class="tab-pane fade" id="sub-rules" role="tabpanel">
+            <div class="row g-4">
+              <div class="col-12">
+                <div class="wd-panel">
+                  <div class="mb-3">
+                    <h2 class="wd-panel-title"><i class="bi bi-shield-check text-wd ms-1"></i> شروط وخيارات كل فصيلة على حدة</h2>
+                    <small class="text-muted">اختر لكل فصيلة الشروط المحفوظة مسبقاً وخيارات الشراء المسموحة، أو اكتب شرطاً خاصاً بها</small>
+                  </div>
+                  <div class="wd-kind-pills mb-3" id="rulesKindPills" role="radiogroup" aria-label="اختر المشتق"></div>
+
+                  <form id="typeRulesForm">
+                    <div class="table-responsive mb-3">
+                      <table class="table table-wd align-middle mb-0">
+                        <thead>
+                          <tr>
+                            <th>الفصيلة</th>
+                            <th style="min-width:250px">خيارات الشراء المسموحة</th>
+                            <th style="min-width:210px">قالب الشروط المحفوظ</th>
+                            <th style="min-width:220px">شرط خاص إضافي (اختياري)</th>
+                          </tr>
+                        </thead>
+                        <tbody id="typeRulesBody"></tbody>
+                      </table>
+                    </div>
+                    <div class="d-flex justify-content-end">
+                      <button type="submit" class="btn btn-wd px-4">
+                        <i class="bi bi-check2-circle ms-1"></i> حفظ شروط الفصائل
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <div class="wd-panel">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                      <h2 class="wd-panel-title"><i class="bi bi-bookmarks-fill text-wd ms-1"></i> مكتبة قوالب الشروط المحفوظة</h2>
+                      <small class="text-muted">أضف شروطاً جاهزة هنا لتختار منها بسرعة لأي فصيلة أو مشتق بالأعلى</small>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-wd-light" id="addPresetBtn">
+                      <i class="bi bi-plus-lg ms-1"></i> إضافة قالب شرط
+                    </button>
+                  </div>
+                  <form id="presetsForm">
+                    <div class="row g-3 mb-3" id="presetsEditor"></div>
+                    <button type="submit" class="btn btn-wd px-4">
+                      <i class="bi bi-save ms-1"></i> حفظ مكتبة قوالب الشروط
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-tab 3: Un-cramped Per-Product Rare Type Differentials -->
+          <div class="tab-pane fade" id="sub-prices" role="tabpanel">
+            <div class="wd-panel">
+              <div class="mb-3">
+                <h2 class="wd-panel-title"><i class="bi bi-currency-exchange text-wd ms-1"></i> فروق أسعار الفصائل النادرة (لكل مشتق)</h2>
+                <small class="text-muted">يُحسب الفرق عن السعر الأساسي الثابت (<b id="pricesBaseHint">0</b> ج.م) دون تغيير باقي الخانات أثناء الكتابة — ويتم تحديث المرجع الجديد بعد الضغط على حفظ</small>
+              </div>
+              <div class="wd-kind-pills mb-3" id="pricesKindPills" role="radiogroup" aria-label="اختر المشتق"></div>
+
+              <form id="typePricesForm">
+                <div class="table-responsive mb-3" style="max-width:680px">
+                  <table class="table table-wd align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>الفصيلة</th>
+                        <th>السعر المرجعي (ج.م)</th>
+                        <th>الزيادة المضافة على خيارات المشتق</th>
+                      </tr>
+                    </thead>
+                    <tbody id="typePricesBody"></tbody>
+                  </table>
+                </div>
+                <button type="submit" class="btn btn-wd px-5">
+                  <i class="bi bi-save ms-1"></i> حفظ فروق فصائل <span id="savePricesKindLabel">الدم</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Laravel Blade hook: inject window.__WD_CONFIG__ & window.__WD_INITIAL_DATA__ here -->
+  <script src="../assets/js/core/config.js"></script>
+  <script src="../assets/js/core/data.js"></script>
+  <script src="../assets/js/core/api.js"></script>
+  <script src="../assets/js/core/ui.js"></script>
+  <script src="../assets/js/bank/shell.js"></script>
+  <script src="../assets/js/bank/dashboard.js"></script>
+  <script src="../assets/js/core/animations.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>إدارة الرصيد | لوحة بنك الدم | وصلة دم</title>
+  <meta name="theme-color" content="#C62828">
+  <meta name="csrf-token" content="">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/bank-dashboard.css">
+</head>
+<body data-page="inventory">
+
+  <div class="wd-dash-shell">
+    <aside class="offcanvas-lg offcanvas-start wd-sidebar" tabindex="-1" id="dashSidebar" aria-label="القائمة الجانبية"></aside>
+
+    <div class="wd-dash-main">
+      <header class="wd-dash-topbar" id="dashTopbar"></header>
+
+      <main class="wd-dash-content">
+        <div class="wd-print-header d-none" id="wdPrintHeader"></div>
+        <button type="button" class="wd-section-bar d-lg-none mb-3" id="wdMobileBar" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar"></button>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic"><i class="bi bi-droplet-fill"></i></div><div><div class="v" id="sBlood">0</div><div class="l">إجمالي أكياس الدم</div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic"><i class="bi bi-moisture"></i></div><div><div class="v" id="sPlasma">0</div><div class="l">بلازما وكرايو وصفائح</div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#FFF4E0;color:#E08A00"><i class="bi bi-exclamation-triangle-fill"></i></div><div><div class="v" id="sLow">0</div><div class="l">فصائل منخفضة / نافدة</div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#E8F1FB;color:#1976D2"><i class="bi bi-calendar2-check-fill"></i></div><div><div class="v" id="sPending">0</div><div class="l">طلبات جديدة وحجوزات معلّقة</div></div></div></div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-xl-8">
+            <div class="wd-panel">
+              <div class="mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                  <div>
+                    <h2 class="wd-panel-title"><i class="bi bi-box-seam text-wd ms-1"></i> جدول إدارة الرصيد اللحظي</h2>
+                    <small class="text-muted">حدّث عدد الأكياس/الوحدات بالأزرار (+) و(−) أو بالكتابة المباشرة — يظهر التغيير فوراً للمرضى</small>
+                  </div>
+                  <button type="button" class="btn btn-wd btn-sm px-3 py-2 no-print" data-bs-toggle="modal" data-bs-target="#batchModal">
+                    <i class="bi bi-plus-circle-fill ms-1"></i> إضافة دفعة أكياس
+                  </button>
+                </div>
+                <div class="wd-kind-pills" id="invKindPills" role="radiogroup" aria-label="اختر المشتق"></div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-wd table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>الفصيلة</th>
+                      <th>حالة التوفر</th>
+                      <th>عدد الأكياس المتوفرة (تعديل سريع)</th>
+                      <th>نطاق أسعار الخيارات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventoryTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="wd-panel">
+              <h2 class="wd-panel-title mb-3"><i class="bi bi-activity text-wd ms-1"></i> سجل حركة الرصيد والعمليات</h2>
+              <ul class="wd-activity" id="activityList"></ul>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Batch Stock Modal -->
+  <div class="modal fade" id="batchModal" tabindex="-1" aria-labelledby="batchTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="wd-modal-head d-flex justify-content-between align-items-center">
+          <h5 class="modal-title fw-800 m-0" id="batchTitle"><i class="bi bi-plus-circle-fill ms-1"></i> تحديث الرصيد بدفعة</h5>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+        </div>
+        <form id="batchForm">
+          <div class="modal-body p-4">
+            <div class="row g-3">
+              <div class="col-12">
+                <div class="wd-segment">
+                  <input type="radio" class="btn-check" name="baction" id="bAdd" value="add" checked>
+                  <label class="btn py-2" for="bAdd"><i class="bi bi-plus-lg"></i> إضافة وارد</label>
+                  <input type="radio" class="btn-check" name="baction" id="bSub" value="sub">
+                  <label class="btn py-2" for="bSub"><i class="bi bi-dash-lg"></i> صرف / تالف</label>
+                </div>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="bKind">النوع / المشتق</label>
+                <select class="form-select" id="bKind"></select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="bType">الفصيلة</label>
+                <select class="form-select" id="bType"></select>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="bQty">عدد الأكياس / الوحدات</label>
+                <input type="number" class="form-control" id="bQty" min="1" max="200" value="5" required>
+              </div>
+              <div class="col-12"><div class="small text-muted" id="bPreview"></div></div>
+            </div>
+          </div>
+          <div class="modal-footer border-0 px-4 pb-4 pt-0">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+            <button type="submit" class="btn btn-wd px-4">تطبيق</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Laravel Blade hook: inject window.__WD_CONFIG__ & window.__WD_INITIAL_DATA__ here -->
+  <script src="../assets/js/core/config.js"></script>
+  <script src="../assets/js/core/data.js"></script>
+  <script src="../assets/js/core/api.js"></script>
+  <script src="../assets/js/core/ui.js"></script>
+  <script src="../assets/js/bank/shell.js"></script>
+  <script src="../assets/js/bank/dashboard.js"></script>
+  <script src="../assets/js/core/animations.js"></script>
+</body>
+</html>

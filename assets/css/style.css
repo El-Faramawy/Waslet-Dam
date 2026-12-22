@@ -1023,10 +1023,19 @@ a:hover { color: var(--wd-red-dark); }
   padding: .4rem .7rem; border-radius: 999px;
 }
 
+.min-w-0 { min-width: 0 !important; }
 .wd-sidebar { width: 300px !important; max-width: 86vw; border: 0 !important; }
 .wd-sidebar-head {
   background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red-dark)); color: #fff;
   padding: 1.15rem 1.1rem;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.wd-sidebar-title {
+  font-size: .96rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .wd-sidebar-logo { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); flex-shrink: 0; }
 .wd-sidebar-label { font-size: .72rem; font-weight: 800; color: var(--wd-muted); margin: 0 .4rem .45rem; letter-spacing: .02em; }
@@ -1070,9 +1079,12 @@ a:hover { color: var(--wd-red-dark); }
     top: 0;
     height: 100vh;
     z-index: 1020;
+    display: flex;
+    flex-direction: column;
   }
   .wd-dash-shell .wd-sidebar .offcanvas-body {
-    height: calc(100vh - 102px);
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
   }
 }

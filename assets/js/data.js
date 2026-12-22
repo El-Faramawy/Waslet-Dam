@@ -23,7 +23,7 @@
   var REQ_KEY = 'waslet_dam_requests_v1';
   var NOTIF_KEY = 'waslet_dam_notifs_v1';
   var MYREQ_KEY = 'waslet_dam_my_requests';
-  var SCHEMA = 2;
+  var SCHEMA = 3;
 
   var TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -118,9 +118,27 @@
     ];
   }
 
-  function getBankTiers(bank) {
-    if (bank && bank.tiers && bank.tiers.length) return bank.tiers;
-    return defaultTiers(5000, 1000, 4, 2);
+  function defaultProductTiers(kind, bloodTiers) {
+    if (kind === 'blood') return clone(bloodTiers && bloodTiers.length ? bloodTiers : defaultTiers(5000, 1000, 4, 2));
+    var presets = {
+      plasma:   [1400, 450, 2, 1],
+      cryo:     [1600, 600, 2, 1],
+      plt_sd6:  [3600, 1800, 2, 1],
+      plt_sd12: [5800, 3200, 2, 1],
+      plt_sd24: [9500, 5800, 2, 1],
+      plt_md:   [2200, 900, 2, 1]
+    };
+    var cfg = presets[kind] || [2000, 800, 2, 1];
+    return defaultTiers(cfg[0], cfg[1], cfg[2], cfg[3]);
+  }
+
+  function getBankTiers(bank, kind) {
+    var k = kind || 'blood';
+    if (bank && bank.productTiers && bank.productTiers[k] && bank.productTiers[k].length) {
+      return bank.productTiers[k];
+    }
+    if (bank && bank.tiers && bank.tiers.length && k === 'blood') return bank.tiers;
+    return defaultProductTiers(k, bank && bank.tiers);
   }
 
   function formatDonorsCount(n) {
@@ -193,6 +211,13 @@
     if (!b.hospitalName) b.hospitalName = b.name.replace(/^بنك الدم\s*-\s*|^بنك دم\s*/, '');
     if (typeof b.phoneAlt === 'undefined') b.phoneAlt = '';
     if (!b.tiers || !b.tiers.length) b.tiers = defaultTiers(5000, 1000, 4, 2);
+    if (!b.productTiers) b.productTiers = {};
+    KIND_IDS.forEach(function (k) {
+      if (!b.productTiers[k] || !b.productTiers[k].length) {
+        b.productTiers[k] = defaultProductTiers(k, b.tiers);
+      }
+    });
+    b.tiers = b.productTiers.blood;
     if (!b.price) b.price = { blood: 350, plasma: 450 };
     if (!b.stock) b.stock = {};
     if (!b.stock.blood) b.stock.blood = s([0, 0, 0, 0, 0, 0, 0, 0]);
@@ -205,7 +230,7 @@
     if ((b.schema || 1) < 2 && !b.termPresets.some(function (p) { return p.id === 'p_plt'; })) b.termPresets.push(presetPlt());
 
     if (!b.typeRules) b.typeRules = {};
-    KIND_IDS.forEach(function (k) { if (!b.typeRules[k]) b.typeRules[k] = defaultTypeRulesFor(k, b.tiers); });
+    KIND_IDS.forEach(function (k) { if (!b.typeRules[k]) b.typeRules[k] = defaultTypeRulesFor(k, b.productTiers[k]); });
 
     if (typeof b.termsText === 'undefined') {
       b.termsText = 'يشترط إحضار أصل جواب المستشفى المختوم وأصل البطاقة الشخصية للمريض أو المرافق عند الاستلام. صلاحية الحجز 4 ساعات من وقت التأكيد.';
@@ -217,8 +242,21 @@
     return b;
   }
 
+  function typePriceDiff(bank, kind, type) {
+    if (!bank || !bank.typePrices || !bank.typePrices[kind]) return 0;
+    var map = bank.typePrices[kind];
+    var minVal = Infinity;
+    TYPES.forEach(function (t) {
+      var v = parseInt(map[t], 10);
+      if (isFinite(v) && v < minVal) minVal = v;
+    });
+    if (!isFinite(minVal)) return 0;
+    var cur = parseInt(map[type], 10);
+    return isFinite(cur) ? Math.max(0, cur - minVal) : 0;
+  }
+
   function getRulesForProduct(bank, kind, type) {
-    var tiers = getBankTiers(bank);
+    var tiers = getBankTiers(bank, kind);
     var presets = (bank && bank.termPresets) ? bank.termPresets : defaultTermPresets();
     var rule = (bank && bank.typeRules && bank.typeRules[kind] && bank.typeRules[kind][type])
       ? bank.typeRules[kind][type]
@@ -229,6 +267,12 @@
     });
     if (!allowedTiers.length) allowedTiers = tiers;
 
+    // Apply per-type price differential (e.g. rare Rh- surcharge) to each tier
+    var diff = typePriceDiff(bank, kind, type);
+    var resolvedTiers = allowedTiers.map(function (t) {
+      return $extend({}, t, { pricePerBag: Math.max(0, (t.pricePerBag || 0) + diff) });
+    });
+
     var preset = presets.filter(function (p) { return p.id === rule.presetId; })[0] || null;
     var parts = [];
     if (preset && preset.text) parts.push(preset.text);
@@ -236,22 +280,89 @@
 
     return {
       rule: rule,
-      tiers: allowedTiers,
+      tiers: resolvedTiers,
       presetName: preset ? preset.name : '',
       termText: parts.join(' — ') || (bank && bank.termsText) || ''
     };
   }
 
+  function groupDonorsFromItems(resolvedItems) {
+    var sameMap = {};
+    var anyCount = 0;
+    (resolvedItems || []).forEach(function (it) {
+      var n = parseInt(it.donorsRequired, 10) || 0;
+      if (n <= 0 || it.donorScope === 'none') return;
+      if (it.donorScope === 'same') {
+        sameMap[it.type] = (sameMap[it.type] || 0) + n;
+      } else {
+        anyCount += n;
+      }
+    });
+    var groups = [];
+    Object.keys(sameMap).forEach(function (t) {
+      groups.push({ scope: 'same', type: t, count: sameMap[t], label: formatDonorsCount(sameMap[t]) + ' من نفس فصيلة ' + t });
+    });
+    if (anyCount > 0) {
+      groups.push({ scope: 'any', type: null, count: anyCount, label: formatDonorsCount(anyCount) + ' من أي فصيلة' });
+    }
+    return groups;
+  }
+
+  function formatDonorGroups(groups) {
+    if (!groups || !groups.length) return 'بدون متبرعين';
+    return groups.map(function (g) { return g.label; }).join(' + ');
+  }
+
+  /**
+   * Resolve a mixed order (each row has { kind, type, bags, tierId? }) into
+   * itemized prices, donors, terms, and grand totals.
+   */
+  function summarizeOrder(bank, rows) {
+    var items = (rows || []).map(function (r) {
+      var bags = Math.max(1, parseInt(r.bags, 10) || 1);
+      var info = getRulesForProduct(bank, r.kind, r.type);
+      var tier = info.tiers.filter(function (t) { return t.id === r.tierId; })[0] || info.tiers[0];
+      var unitPrice = tier ? (tier.pricePerBag || 0) : 0;
+      var donorsPerBag = tier ? (tier.donorsPerBag || 0) : 0;
+      return {
+        kind: r.kind,
+        type: r.type,
+        bags: bags,
+        tierId: tier ? tier.id : '',
+        tierTitle: tier ? tier.title : '',
+        unitPrice: unitPrice,
+        subtotal: unitPrice * bags,
+        donorsPerBag: donorsPerBag,
+        donorsRequired: donorsPerBag * bags,
+        donorScope: tier ? tier.donorScope : 'none',
+        donorDesc: tier ? tier.donorDesc : 'بدون متبرعين',
+        presetName: info.presetName,
+        termText: info.termText
+      };
+    });
+    var totalBags = items.reduce(function (s2, it) { return s2 + it.bags; }, 0);
+    var totalPrice = items.reduce(function (s2, it) { return s2 + it.subtotal; }, 0);
+    var totalDonors = items.reduce(function (s2, it) { return s2 + it.donorsRequired; }, 0);
+    var donorGroups = groupDonorsFromItems(items);
+    return {
+      items: items,
+      totalBags: totalBags,
+      totalPrice: totalPrice,
+      totalDonors: totalDonors,
+      donorGroups: donorGroups,
+      donorSummary: formatDonorGroups(donorGroups)
+    };
+  }
+
   function getEffectiveTiersForItems(bank, items) {
-    var allTiers = getBankTiers(bank);
+    var allTiers = getBankTiers(bank, items && items[0] ? items[0].kind : 'blood');
     if (!items || !items.length) return { tiers: allTiers, itemTerms: [] };
 
     var perItem = items.map(function (it) {
       var info = getRulesForProduct(bank, it.kind, it.type);
-      return { kind: it.kind, type: it.type, tierIds: info.tiers.map(function (t) { return t.id; }), presetName: info.presetName, termText: info.termText };
+      return { kind: it.kind, type: it.type, tiers: info.tiers, tierIds: info.tiers.map(function (t) { return t.id; }), presetName: info.presetName, termText: info.termText };
     });
 
-    // Prefer tiers common to all selected items; fallback to union if disjoint
     var common = allTiers.filter(function (t) {
       return perItem.every(function (pi) { return pi.tierIds.indexOf(t.id) !== -1; });
     });
@@ -634,7 +745,7 @@
     }).filter(function (x) { return x.state !== 'hidden'; });
   }
 
-  /** opts: { tierIds:[], note, etaMin } */
+  /** opts: { itemTierIds?: { [idx]: string[] }, tierIds?: string[], note, etaMin } */
   function sendOffer(reqId, bankId, opts) {
     opts = opts || {};
     var bank = getBank(bankId), req = getRequest(reqId);
@@ -642,14 +753,33 @@
     if (req.status !== 'open') return { error: 'تم إغلاق هذا الطلب بالفعل' };
     if (!bankHasStockFor(bank, req.items)) return { error: 'الرصيد الحالي لا يكفي لتلبية هذا الطلب' };
 
-    var eff = getEffectiveTiersForItems(bank, req.items);
-    var tiers = eff.tiers.filter(function (t) { return !opts.tierIds || !opts.tierIds.length || opts.tierIds.indexOf(t.id) !== -1; });
-    if (!tiers.length) tiers = eff.tiers;
+    var itemOffers = (req.items || []).map(function (it, idx) {
+      var info = getRulesForProduct(bank, it.kind, it.type);
+      var filterIds = (opts.itemTierIds && opts.itemTierIds[idx]) ? opts.itemTierIds[idx] : opts.tierIds;
+      var allowed = info.tiers.filter(function (t) {
+        return !filterIds || !filterIds.length || filterIds.indexOf(t.id) !== -1;
+      });
+      if (!allowed.length) allowed = info.tiers;
+      return {
+        kind: it.kind,
+        type: it.type,
+        bags: it.bags,
+        tiers: clone(allowed),
+        presetName: info.presetName,
+        termText: info.termText
+      };
+    });
+
+    var legacyTiers = itemOffers[0] ? clone(itemOffers[0].tiers) : getBankTiers(bank, 'blood');
+    var legacyTerms = itemOffers.map(function (io) {
+      return { kind: io.kind, type: io.type, presetName: io.presetName, termText: io.termText };
+    });
 
     var offer = {
       bankId: bank.id, at: Date.now(), status: 'pending',
       note: opts.note || '', etaMin: opts.etaMin || 0,
-      tiers: clone(tiers), itemTerms: clone(eff.itemTerms), termsText: bank.termsText || '',
+      itemOffers: itemOffers,
+      tiers: legacyTiers, itemTerms: legacyTerms, termsText: bank.termsText || '',
       distKm: distanceKm(bank, requestLoc(req))
     };
     var updated = updateRequest(reqId, function (r) {
@@ -677,8 +807,11 @@
     });
   }
 
-  /** Patient picks one accepting bank + one of its tiers → creates an accepted booking at that bank. */
-  function selectOffer(reqId, bankId, tierId) {
+  /**
+   * Patient picks one accepting bank + tier selection.
+   * selection: either { [idx]: tierId } map for mixed orders, OR legacy single tierId string.
+   */
+  function selectOffer(reqId, bankId, selection) {
     var req = getRequest(reqId);
     if (!req) return { error: 'الطلب غير موجود' };
     if (req.status !== 'open') return { error: 'هذا الطلب لم يعد مفتوحاً' };
@@ -688,25 +821,57 @@
     if (!bank) return { error: 'بنك الدم غير موجود' };
     if (!bankHasStockFor(bank, req.items)) return { error: 'عذراً، تغيّر رصيد هذا البنك ولم تعد الكمية متوفرة' };
 
-    var tier = offer.tiers.filter(function (t) { return t.id === tierId; })[0] || offer.tiers[0];
-    var totalBags = itemsBags(req.items);
-    req.items.forEach(function (it) { updateStock(bank.id, it.kind, it.type, -it.bags); });
+    var isMap = selection && typeof selection === 'object';
+    var resolvedItems = (req.items || []).map(function (it, idx) {
+      var io = (offer.itemOffers && offer.itemOffers[idx]) || { tiers: offer.tiers || [], termText: offer.termsText || '' };
+      var chosenId = isMap ? selection[idx] : selection;
+      var tier = (io.tiers || []).filter(function (t) { return t.id === chosenId; })[0] || (io.tiers || [])[0] || getBankTiers(bank, it.kind)[0];
+      var bags = Math.max(1, parseInt(it.bags, 10) || 1);
+      var unitPrice = tier ? (tier.pricePerBag || 0) : 0;
+      var donorsPerBag = tier ? (tier.donorsPerBag || 0) : 0;
+      return {
+        kind: it.kind,
+        type: it.type,
+        bags: bags,
+        tierId: tier ? tier.id : '',
+        tierTitle: tier ? tier.title : '',
+        unitPrice: unitPrice,
+        subtotal: unitPrice * bags,
+        donorsRequired: donorsPerBag * bags,
+        donorScope: tier ? tier.donorScope : 'none',
+        donorDesc: tier ? tier.donorDesc : 'بدون متبرعين',
+        termText: io.termText || ''
+      };
+    });
+
+    var totalBags = itemsBags(resolvedItems);
+    var totalPrice = resolvedItems.reduce(function (s2, it) { return s2 + it.subtotal; }, 0);
+    var totalDonors = resolvedItems.reduce(function (s2, it) { return s2 + it.donorsRequired; }, 0);
+    var donorGroups = groupDonorsFromItems(resolvedItems);
+    var donorSummary = formatDonorGroups(donorGroups);
+    var distinctTitles = [];
+    resolvedItems.forEach(function (it) { if (it.tierTitle && distinctTitles.indexOf(it.tierTitle) === -1) distinctTitles.push(it.tierTitle); });
+
+    resolvedItems.forEach(function (it) { updateStock(bank.id, it.kind, it.type, -it.bags); });
 
     var d = req.docs || {};
     var booking = addBooking({
       bankId: bank.id,
       patient: req.patient, phone: req.phone, hospital: req.hospital || '', patientId: req.patientId || null,
-      items: clone(req.items), kind: req.items[0].kind, type: req.items[0].type, bags: totalBags,
-      option: tier.id, tierTitle: tier.title,
-      donorsRequired: (tier.donorsPerBag || 0) * totalBags, donorScope: tier.donorDesc,
-      total: (tier.pricePerBag || 0) * totalBags,
+      items: resolvedItems, kind: resolvedItems[0].kind, type: resolvedItems[0].type, bags: totalBags,
+      option: resolvedItems.length === 1 ? resolvedItems[0].tierId : 'mixed',
+      tierTitle: distinctTitles.length === 1 ? distinctTitles[0] : 'خيارات مخصصة لكل مشتق',
+      donorsRequired: totalDonors,
+      donorScope: donorSummary,
+      donorGroups: donorGroups,
+      total: totalPrice,
       docsUploaded: { letter: d.letter || '', letterDocId: d.letterDocId || null, id: d.id || '', idDocId: d.idDocId || null },
       source: 'request', requestId: req.id, status: 'accepted'
     });
 
     var updated = updateRequest(reqId, function (r) {
       r.status = 'matched';
-      r.selected = { bankId: bank.id, tierId: tier.id, bookingCode: booking.code, at: Date.now() };
+      r.selected = { bankId: bank.id, tierId: resolvedItems[0].tierId, tierMap: isMap ? clone(selection) : null, bookingCode: booking.code, at: Date.now() };
       (r.offers || []).forEach(function (o) { o.status = o.bankId === bank.id ? 'selected' : (o.status === 'pending' ? 'not_selected' : o.status); });
     });
 
@@ -850,6 +1015,7 @@
     getBanks: getBanks, saveBanks: saveBanks, getBank: getBank, updateBank: updateBank,
     updateStock: updateStock, setStock: setStock, totals: totals, totalsAll: totalsAll,
     getBankTiers: getBankTiers, formatDonorReq: formatDonorReq, formatDonorsCount: formatDonorsCount,
+    groupDonorsFromItems: groupDonorsFromItems, formatDonorGroups: formatDonorGroups, summarizeOrder: summarizeOrder,
     getAvailableProducts: getAvailableProducts, getDemoDocImage: getDemoDocImage,
     getRulesForProduct: getRulesForProduct, getEffectiveTiersForItems: getEffectiveTiersForItems,
     defaultTypePricesFor: defaultTypePricesFor,

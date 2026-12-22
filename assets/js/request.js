@@ -348,13 +348,50 @@ $(function () {
     $('#createRequestView').addClass('d-none');
     $('#reqNewBtn').removeClass('d-none');
 
-    var selectedTierByBank = {};
+    var selectedTiersByBank = {}; // { [bankId]: { [itemIdx]: tierId } }
     var knownOfferIds = {};
+    var currentOffersMap = {};
 
     function snapshotOffers(req) {
       (req.offers || []).forEach(function (o) {
         if (o.status === 'pending') knownOfferIds[o.bankId + '_' + o.at] = true;
       });
+    }
+
+    function normalizedItemOffers(req, offer) {
+      if (offer.itemOffers && offer.itemOffers.length) return offer.itemOffers;
+      return (req.items || []).map(function (it) {
+        var matchedTerm = (offer.itemTerms || []).filter(function (x) { return x.kind === it.kind && x.type === it.type; })[0];
+        return {
+          kind: it.kind,
+          type: it.type,
+          bags: it.bags,
+          tiers: offer.tiers || [],
+          presetName: matchedTerm ? matchedTerm.presetName : '',
+          termText: (matchedTerm && matchedTerm.termText) || offer.termsText || ''
+        };
+      });
+    }
+
+    function calcOfferSummary(req, offer, bankId) {
+      var ios = normalizedItemOffers(req, offer);
+      var map = selectedTiersByBank[bankId] || {};
+      var resolved = ios.map(function (io, idx) {
+        var tier = (io.tiers || []).filter(function (t) { return t.id === map[idx]; })[0] || (io.tiers || [])[0];
+        var unitPrice = tier ? (tier.pricePerBag || 0) : 0;
+        var donorsPerBag = tier ? (tier.donorsPerBag || 0) : 0;
+        return {
+          kind: io.kind,
+          type: io.type,
+          bags: io.bags,
+          subtotal: unitPrice * io.bags,
+          donorsRequired: donorsPerBag * io.bags,
+          donorScope: tier ? tier.donorScope : 'none'
+        };
+      });
+      var totalPrice = resolved.reduce(function (s, it) { return s + it.subtotal; }, 0);
+      var groups = WD.groupDonorsFromItems(resolved);
+      return { totalPrice: totalPrice, donorSummary: WD.formatDonorGroups(groups) };
     }
 
     function renderTrack() {
@@ -388,7 +425,6 @@ $(function () {
       $('#reqHeroTitle').text('الطلب ' + req.id);
       $('#reqHeroSub').text('حالة الطلب الآن: ' + statusLabel(req.status));
 
-      var totalBags = WD.itemsBags(req.items);
       var eligCount = WD.eligibleBanks(req).length;
       var notifiedCount = (req.notifiedBankIds || []).length;
 
@@ -418,7 +454,6 @@ $(function () {
         '</div>'
       );
 
-      // State panels
       if (req.status === 'open') {
         $('#matchedConfirmBox, #cancelledBox').addClass('d-none').empty();
         var pendingOffers = (req.offers || []).filter(function (o) { return o.status === 'pending'; });
@@ -428,7 +463,7 @@ $(function () {
           $('#radarSub').text('نستمر في استقبال أي موافقات إضافية من بنوك دم أخرى حتى تختار أحد العروض.');
           $('#offersSection').removeClass('d-none');
           $('#offersCountLabel').text(pendingOffers.length + ' عرض متاح للاختيار');
-          renderOffers(req, pendingOffers, totalBags);
+          renderOffers(req, pendingOffers);
         } else {
           $('#radarTitle').text('جارٍ انتظار موافقة بنوك الدم...');
           $('#radarSub').text('تم إشعار ' + (eligCount || notifiedCount) + ' بنك دم متوفر لديه الطلب. ستظهر موافقاتهم هنا تلقائياً فور ردهم.');
@@ -458,56 +493,62 @@ $(function () {
       return { open: 'بانتظار موافقة البنوك', matched: 'تم اختيار بنك الدم', cancelled: 'ملغي' }[st] || st;
     }
 
-    function renderOffers(req, offers, totalBags) {
+    function renderOffers(req, offers) {
+      currentOffersMap = {};
       var sorted = offers.slice().sort(function (a, b) {
-        var minA = a.tiers.reduce(function (m, t) { return Math.min(m, t.pricePerBag); }, Infinity);
-        var minB = b.tiers.reduce(function (m, t) { return Math.min(m, t.pricePerBag); }, Infinity);
-        return (a.distKm || 999) - (b.distKm || 999) || minA - minB;
+        return (a.distKm || 999) - (b.distKm || 999);
       });
       var nearestId = sorted[0] ? sorted[0].bankId : null;
 
       var html = sorted.map(function (offer) {
         var bank = WD.getBank(offer.bankId);
         if (!bank) return '';
+        currentOffersMap[bank.id] = offer;
         var isNearest = sorted.length > 1 && offer.bankId === nearestId;
-        var activeTierId = selectedTierByBank[bank.id];
-        if (!offer.tiers.some(function (t) { return t.id === activeTierId; })) {
-          activeTierId = offer.tiers[0].id;
-          selectedTierByBank[bank.id] = activeTierId;
-        }
+        var ios = normalizedItemOffers(req, offer);
 
-        var tiersHtml = offer.tiers.map(function (t) {
-          var checked = t.id === activeTierId;
-          var totalPrice = t.pricePerBag * totalBags;
-          var rid = 'ot_' + bank.id + '_' + t.id;
-          return '<div>' +
-            '<input type="radio" class="btn-check js-offer-tier" name="tier_' + bank.id + '" data-bank="' + bank.id + '" id="' + rid + '" value="' + WD.esc(t.id) + '"' + (checked ? ' checked' : '') + '>' +
-            '<label class="wd-tier-card p-3" for="' + rid + '">' +
-              '<div class="d-flex align-items-start gap-2">' +
-                '<span class="wd-tier-radio"></span>' +
-                '<div class="flex-grow-1">' +
-                  '<div class="d-flex flex-wrap justify-content-between align-items-center gap-1">' +
-                    '<span class="fw-800 small">' + WD.esc(t.title) + '</span>' +
-                    '<span class="fw-900 text-wd">' + totalPrice.toLocaleString('ar-EG') + ' ج.م</span>' +
-                  '</div>' +
-                  '<div class="small text-muted fw-semibold mt-1"><i class="bi bi-people-fill text-wd ms-1"></i>' + WD.esc(WD.formatDonorReq(t, totalBags)) + '</div>' +
+        if (!selectedTiersByBank[bank.id]) selectedTiersByBank[bank.id] = {};
+        ios.forEach(function (io, idx) {
+          var cur = selectedTiersByBank[bank.id][idx];
+          if (!(io.tiers || []).some(function (t) { return t.id === cur; })) {
+            selectedTiersByBank[bank.id][idx] = io.tiers[0] ? io.tiers[0].id : '';
+          }
+        });
+
+        var itemsBlocksHtml = ios.map(function (io, itemIdx) {
+          var prod = WD.product(io.kind);
+          var activeId = selectedTiersByBank[bank.id][itemIdx];
+          var tiersHtml = (io.tiers || []).map(function (t) {
+            var checked = t.id === activeId;
+            var subPrice = (t.pricePerBag || 0) * io.bags;
+            var rid = 'ot_' + bank.id + '_' + itemIdx + '_' + t.id;
+            return '<div>' +
+              '<input type="radio" class="btn-check js-offer-item-tier" name="tier_' + bank.id + '_' + itemIdx + '" data-bank="' + bank.id + '" data-item-idx="' + itemIdx + '" id="' + rid + '" value="' + WD.esc(t.id) + '"' + (checked ? ' checked' : '') + '>' +
+              '<label class="wd-mini-tier" for="' + rid + '">' +
+                '<div class="mt-top">' +
+                  '<span class="mt-title">' + WD.esc(t.title) + '</span>' +
+                  '<span class="mt-price">' + subPrice.toLocaleString('ar-EG') + ' ج.م</span>' +
                 '</div>' +
-              '</div>' +
-            '</label>' +
+                '<div class="mt-donor"><i class="bi bi-people-fill text-wd"></i><span>' + WD.esc(WD.formatDonorReq(t, io.bags)) + '</span></div>' +
+              '</label>' +
+            '</div>';
+          }).join('');
+
+          return '<div class="wd-offer-item-box">' +
+            '<div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">' +
+              '<span class="wd-chip red"><i class="bi ' + prod.icon + '"></i> ' + WD.esc(prod.label) + ' · <span class="ltr">' + io.type + '</span> ×' + io.bags + '</span>' +
+              (ios.length > 1 ? '<small class="text-muted fw-bold">بند #' + (itemIdx + 1) + '</small>' : '') +
+            '</div>' +
+            '<div class="wd-item-tiers-grid">' + tiersHtml + '</div>' +
+            (io.termText ? '<div class="wd-item-term-note"><i class="bi bi-shield-check text-wd flex-shrink-0 mt-1"></i><span>' + WD.esc(io.termText) + '</span></div>' : '') +
           '</div>';
         }).join('');
 
-        var termsArr = (offer.itemTerms || []).filter(function (it) { return it.termText; });
-        var termsHtml = termsArr.length
-          ? '<div class="p-2 px-3 rounded-3 bg-light small mt-2">' + termsArr.map(function (it) {
-              return '<div class="mb-1"><span class="wd-chip red py-0 px-2 ms-1">' + WD.esc(WD.kindShort(it.kind)) + ' ' + it.type + '</span>' + WD.esc(it.termText) + '</div>';
-            }).join('') + '</div>'
-          : (offer.termsText ? '<div class="p-2 px-3 rounded-3 bg-light small mt-2">' + WD.esc(offer.termsText) + '</div>' : '');
-
+        var summary = calcOfferSummary(req, offer, bank.id);
         var etaTxt = offer.etaMin > 0 ? 'تجهيز خلال ' + offer.etaMin + ' دقيقة' : 'جاهز للاستلام فوراً';
 
         return '<div class="col-lg-6">' +
-          '<article class="wd-offer-card ' + (isNearest ? 'is-best' : '') + '">' +
+          '<article class="wd-offer-card ' + (isNearest ? 'is-best' : '') + '" data-bank-card="' + bank.id + '">' +
             '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
               '<div>' +
                 '<div class="d-flex flex-wrap gap-1 mb-1">' +
@@ -523,10 +564,13 @@ $(function () {
               '</div>' +
             '</div>' +
             (offer.note ? '<div class="p-2 px-3 rounded-3 bg-wd-soft small fw-bold mb-3"><i class="bi bi-chat-dots-fill text-wd ms-1"></i> ' + WD.esc(offer.note) + '</div>' : '') +
-            '<div class="small fw-800 text-muted mb-2">اختر نظام الدفع وشروط القبول:</div>' +
-            '<div class="d-flex flex-column gap-2">' + tiersHtml + '</div>' +
-            termsHtml +
-            '<div class="d-flex gap-2 mt-3">' +
+            '<div class="small fw-800 text-muted mb-2">اختر نظام القبول لكل مشتق:</div>' +
+            '<div class="d-flex flex-column gap-2 mb-3">' + itemsBlocksHtml + '</div>' +
+            '<div class="wd-offer-total-bar mb-3">' +
+              '<div><small class="text-muted fw-bold d-block">الإجمالي المختار</small><span class="small fw-bold js-offer-donors">' + WD.esc(summary.donorSummary) + '</span></div>' +
+              '<div class="fs-5 fw-900 text-wd js-offer-total">' + summary.totalPrice.toLocaleString('ar-EG') + ' ج.م</div>' +
+            '</div>' +
+            '<div class="d-flex gap-2">' +
               '<button type="button" class="btn btn-wd flex-grow-1 js-accept-offer" data-bank="' + bank.id + '">' +
                 '<i class="bi bi-check2-circle ms-1"></i> اختيار هذا البنك وتأكيد الحجز' +
               '</button>' +
@@ -544,10 +588,19 @@ $(function () {
       var sel = req.selected || {};
       var bank = WD.getBank(sel.bankId);
       var booking = sel.bookingCode ? WD.getBooking(sel.bookingCode) : null;
-      var itemsHtml = (req.items || []).map(function (it) {
+      var itemsArr = (booking && booking.items && booking.items.length) ? booking.items : (req.items || []);
+      var itemsHtml = itemsArr.map(function (it) {
         var prod = WD.product(it.kind);
-        return '<span class="wd-chip red"><i class="bi ' + prod.icon + '"></i> ' + WD.esc(prod.short) + ' · <span class="ltr">' + it.type + '</span> (' + it.bags + ' ' + WD.esc(prod.unit) + ')</span>';
+        return '<div class="w-100 p-2 px-3 rounded-3 bg-white border d-flex flex-wrap justify-content-between align-items-center gap-2 small">' +
+          '<div><span class="wd-chip red ms-1"><i class="bi ' + prod.icon + '"></i> ' + WD.esc(prod.short) + ' · <span class="ltr">' + it.type + '</span> ×' + it.bags + '</span>' +
+          (it.tierTitle ? '<span class="text-muted fw-bold">' + WD.esc(it.tierTitle) + '</span>' : '') + '</div>' +
+          (it.subtotal != null ? '<div class="fw-800 text-wd">' + it.subtotal.toLocaleString('ar-EG') + ' ج.م' + (it.donorsRequired ? ' · ' + WD.formatDonorsCount(it.donorsRequired) : '') + '</div>' : '') +
+        '</div>';
       }).join('');
+
+      var donorSummary = (booking && booking.donorGroups && booking.donorGroups.length)
+        ? WD.formatDonorGroups(booking.donorGroups)
+        : ((booking && booking.donorsRequired) ? booking.donorsRequired + ' متبرع' : 'بدون متبرعين');
 
       $('#matchedConfirmBox').removeClass('d-none').html(
         '<div class="row justify-content-center"><div class="col-lg-8">' +
@@ -575,14 +628,14 @@ $(function () {
               '</div>' +
             '</div>' : '') +
             '<div class="wd-address-box mb-4">' +
-              '<div class="fw-800 mb-2"><i class="bi bi-list-check text-wd ms-1"></i> ملخص الحجز</div>' +
-              '<div class="d-flex flex-wrap gap-2 mb-3">' + itemsHtml + '</div>' +
+              '<div class="fw-800 mb-2"><i class="bi bi-list-check text-wd ms-1"></i> ملخص الحجز التفصيلي</div>' +
+              '<div class="d-flex flex-column gap-2 mb-3">' + itemsHtml + '</div>' +
               (booking ? '<div class="row g-2 text-center">' +
                 '<div class="col-4"><div class="p-2 rounded-3 bg-white border"><div class="small text-muted">الوحدات</div><div class="fw-900 fs-5 text-wd">' + booking.bags + '</div></div></div>' +
                 '<div class="col-4"><div class="p-2 rounded-3 bg-white border"><div class="small text-muted">الإجمالي</div><div class="fw-900 fs-5 text-wd">' + (booking.total || 0).toLocaleString('ar-EG') + ' ج.م</div></div></div>' +
                 '<div class="col-4"><div class="p-2 rounded-3 bg-white border"><div class="small text-muted">المتبرعون</div><div class="fw-900 fs-5 text-wd">' + (booking.donorsRequired || 0) + '</div></div></div>' +
               '</div>' +
-              '<div class="small text-muted mt-3"><i class="bi bi-info-circle-fill text-wd ms-1"></i>النظام المختار: <b>' + WD.esc(booking.tierTitle || '') + '</b></div>' : '') +
+              '<div class="small text-muted mt-3"><i class="bi bi-info-circle-fill text-wd ms-1"></i>المتبرعون المطلوبون: <b>' + WD.esc(donorSummary) + '</b></div>' : '') +
             '</div>' +
             '<div class="d-flex flex-wrap justify-content-center gap-2 no-print">' +
               '<button type="button" class="btn btn-wd-outline px-4" onclick="window.print()"><i class="bi bi-printer-fill ms-1"></i> طباعة</button>' +
@@ -594,16 +647,27 @@ $(function () {
       );
     }
 
-    $('#offersGrid').on('change', '.js-offer-tier', function () {
-      selectedTierByBank[$(this).data('bank')] = this.value;
+    $('#offersGrid').on('change', '.js-offer-item-tier', function () {
+      var bankId = $(this).data('bank');
+      var itemIdx = +$(this).data('item-idx');
+      if (!selectedTiersByBank[bankId]) selectedTiersByBank[bankId] = {};
+      selectedTiersByBank[bankId][itemIdx] = this.value;
+      var req = WD.getRequest(id);
+      var offer = currentOffersMap[bankId];
+      if (req && offer) {
+        var summary = calcOfferSummary(req, offer, bankId);
+        var $card = $('#offersGrid [data-bank-card="' + bankId + '"]');
+        $card.find('.js-offer-total').text(summary.totalPrice.toLocaleString('ar-EG') + ' ج.م');
+        $card.find('.js-offer-donors').text(summary.donorSummary);
+      }
     });
 
     $('#offersGrid').on('click', '.js-accept-offer', function () {
       var bankId = $(this).data('bank');
       var bank = WD.getBank(bankId);
-      var tierId = selectedTierByBank[bankId];
+      var tierMap = selectedTiersByBank[bankId] || {};
       if (!confirm('تأكيد اختيار «' + (bank ? bank.name : 'بنك الدم') + '» وإرسال إشعار له بتأكيد الحجز؟')) return;
-      var res = WD.selectOffer(id, bankId, tierId);
+      var res = WD.selectOffer(id, bankId, tierMap);
       if (res.error) { wdToast(res.error, 'error'); renderTrack(); return; }
       wdToast('تم تأكيد اختيار بنك الدم وإشعاره بنجاح!', 'success');
       renderTrack();

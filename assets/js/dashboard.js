@@ -1,8 +1,8 @@
 /* =========================================================
    وصلة دم | Blood bank dashboard logic
-   - All 7 blood products (blood, plasma, cryo, platelets)
-   - New broadcast requests tab (Uber-like accept + send terms)
-   - Current & direct bookings with de-duplicated docs preview
+   - Unified responsive sidebar + hash routing (#inventory, #requests, #bookings, #pricing, #profile)
+   - All 7 blood products with per-product tiers, prices & rules
+   - Itemized broadcast offers & mixed-order bookings
    - Real-time notifications bell dropdown + live storage sync
    - Service coverage area (governorates OR km radius)
    ========================================================= */
@@ -12,8 +12,11 @@ $(function () {
   var bank = WD.currentBank();
   if (!bank) { location.replace('login.html'); return; }
 
+  var SECTIONS = ['inventory', 'requests', 'bookings', 'pricing', 'profile'];
   var state = {
+    section: 'inventory',
     kind: 'blood',
+    tiersKind: 'blood',
     rulesKind: 'blood',
     reqFilter: 'new',
     bookFilter: 'all',
@@ -46,6 +49,7 @@ $(function () {
   var batchModal = new bootstrap.Modal('#batchModal');
   var docsModal = new bootstrap.Modal('#docsModal');
   var offerModal = new bootstrap.Modal('#offerModal');
+  var sidebarEl = document.getElementById('dashSidebar');
 
   var seenNotifIds = {};
   function snapshotNotifs() {
@@ -61,13 +65,61 @@ $(function () {
     return WD.product(kind).basePrice;
   }
 
+  /* =========================================================
+     Unified Sidebar & Hash Routing
+     ========================================================= */
+  function showSection(sec, pushHash) {
+    if (SECTIONS.indexOf(sec) === -1) sec = 'inventory';
+    state.section = sec;
+
+    $('.wd-dash-section').addClass('d-none');
+    $('#sec-' + sec).removeClass('d-none');
+
+    $('#sidebarNav .wd-side-link').removeClass('active');
+    var $link = $('#sidebarNav .wd-side-link[data-section="' + sec + '"]').addClass('active');
+    var title = $link.find('span').first().text() || 'إدارة الرصيد';
+    var iconHtml = $link.find('i').first().prop('outerHTML') || '<i class="bi bi-box-seam-fill"></i>';
+
+    $('#topbarSectionTitle').text(title);
+    $('#sectionBarTitle').text(title);
+    $('#sectionBarIcon').html(iconHtml);
+
+    if (pushHash && location.hash !== '#' + sec) {
+      if (history.replaceState) history.replaceState(null, '', '#' + sec);
+      else location.hash = sec;
+    }
+
+    // Close mobile offcanvas drawer if open
+    if (sidebarEl && window.innerWidth < 992) {
+      var inst = bootstrap.Offcanvas.getInstance(sidebarEl);
+      if (inst) inst.hide();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  $('#sidebarNav').on('click', '.wd-side-link', function () {
+    showSection($(this).data('section'), true);
+  });
+
+  window.addEventListener('hashchange', function () {
+    var h = (location.hash || '').replace('#', '');
+    if (SECTIONS.indexOf(h) !== -1 && h !== state.section) showSection(h, false);
+  });
+
+  $('#sideBatchBtn').on('click', function () {
+    if (sidebarEl && window.innerWidth < 992) {
+      var inst = bootstrap.Offcanvas.getInstance(sidebarEl);
+      if (inst) inst.hide();
+    }
+    batchModal.show();
+  });
+  $('#sideLogoutBtn, #logoutBtn').on('click', function () { WD.logout(); location.href = 'login.html'; });
+
   /* ---------- Header & KPI Stats ---------- */
   function renderHeader() {
-    $('#bankHospitalBadge').text(bank.hospitalName || bank.name);
     $('#bankName').text(bank.name);
-    $('#bankAddr').text(bank.gov + ' — ' + bank.address);
+    $('#dashSidebarTitle').text(bank.name);
     $('#bankCoverageTop').text(WD.coverageLabel(bank));
-    $('#bankPhoneTop').text(bank.phone + (bank.phoneAlt ? ' / ' + bank.phoneAlt : ''));
     $('#bankUpdated').text(WD.timeAgo(bank.updatedAt));
     $('#navBankUser').text(bank.username);
   }
@@ -85,13 +137,16 @@ $(function () {
 
     var newReqs = WD.requestsForBank(bank).filter(function (x) { return x.state === 'new'; }).length;
     var pendingBooks = WD.getBookings(bank.id).filter(function (b) { return b.status === 'pending'; }).length;
+    var totalAlerts = newReqs + pendingBooks;
 
     $('#sBlood').text(WD.totals(bank, 'blood'));
     $('#sPlasma').text(otherTotal);
     $('#sLow').text(low);
-    $('#sPending').text(newReqs + pendingBooks);
-    $('#newReqTabBadge').text(newReqs).toggleClass('d-none', newReqs === 0);
-    $('#pendingTabBadge').text(pendingBooks).toggleClass('d-none', pendingBooks === 0);
+    $('#sPending').text(totalAlerts);
+    $('#sideReqBadge').text(newReqs).toggleClass('d-none', newReqs === 0);
+    $('#sideBookBadge').text(pendingBooks).toggleClass('d-none', pendingBooks === 0);
+    $('#menuBadge').text(totalAlerts).toggleClass('d-none', totalAlerts === 0);
+    $('#sectionBarBadge').text(totalAlerts).toggleClass('d-none', totalAlerts === 0);
   }
 
   /* ---------- Notifications Bell ---------- */
@@ -116,8 +171,8 @@ $(function () {
 
     $('#notifList').html(list.map(function (n) {
       var ic = iconMap[n.type] || 'bi-info-circle';
-      var tabTarget = (n.type === 'new_request') ? '#btn-tab-requests' : '#btn-tab-bookings';
-      return '<a href="#" class="wd-notif-item ' + (n.read ? '' : 'unread') + ' js-notif-link" data-tab="' + tabTarget + '">' +
+      var secTarget = (n.type === 'new_request') ? 'requests' : 'bookings';
+      return '<a href="#' + secTarget + '" class="wd-notif-item ' + (n.read ? '' : 'unread') + ' js-notif-link" data-section="' + secTarget + '">' +
         '<span class="ic ' + WD.esc(n.type || '') + '"><i class="bi ' + ic + '"></i></span>' +
         '<div class="flex-grow-1 min-w-0">' +
           '<b>' + WD.esc(n.title || '') + '</b>' +
@@ -141,9 +196,7 @@ $(function () {
 
   $('#notifList').on('click', '.js-notif-link', function (e) {
     e.preventDefault();
-    var tabSel = $(this).data('tab');
-    var el = document.querySelector(tabSel);
-    if (el) bootstrap.Tab.getOrCreateInstance(el).show();
+    showSection($(this).data('section'), true);
   });
 
   /* ---------- Dynamic Product Pills ---------- */
@@ -158,7 +211,7 @@ $(function () {
   }
 
   /* =========================================================
-     TAB 1: Inventory Management Table (+ / - / direct input)
+     SECTION 1: Inventory Management Table
      ========================================================= */
   function invRowHtml(t) {
     var prod = WD.product(state.kind);
@@ -276,15 +329,12 @@ $(function () {
   });
 
   /* =========================================================
-     TAB 2: New Broadcast Requests (Uber-like)
+     SECTION 2: New Broadcast Requests (Itemized Offers)
      ========================================================= */
   function renderRequests() {
     var all = WD.requestsForBank(bank);
     var list = all.filter(function (x) {
       if (state.reqFilter === 'all') return true;
-      if (state.reqFilter === 'new') return x.state === 'new';
-      if (state.reqFilter === 'offered') return x.state === 'offered';
-      if (state.reqFilter === 'selected') return x.state === 'selected';
       return x.state === state.reqFilter;
     });
 
@@ -343,7 +393,7 @@ $(function () {
             '<span><i class="bi bi-signpost-2-fill text-wd ms-1"></i>' + WD.formatDistance(entry.distKm || 0) + '</span>' +
           '</div>' +
           (req.hospital ? '<div class="small text-muted mb-2"><i class="bi bi-hospital ms-1"></i>' + WD.esc(req.hospital) + '</div>' : '') +
-          (st === 'selected' ? '<div class="p-2 px-3 rounded-3 bg-success-subtle text-success small fw-bold mb-2"><i class="bi bi-check-circle-fill ms-1"></i> وافق العميل على عرضكم وأصبح الطلب في تبويب «الطلبات الحالية والحجوزات».</div>' : '') +
+          (st === 'selected' ? '<div class="p-2 px-3 rounded-3 bg-success-subtle text-success small fw-bold mb-2"><i class="bi bi-check-circle-fill ms-1"></i> وافق العميل على عرضكم وأصبح الطلب في «الطلبات الحالية والحجوزات».</div>' : '') +
           (st === 'offered' ? '<div class="p-2 px-3 rounded-3 bg-light small fw-semibold text-muted mb-2"><i class="bi bi-hourglass-split ms-1"></i> تم إرسال موافقتكم وشروط القبول — بانتظار اختيار المريض.</div>' : '') +
           '<div class="d-flex flex-wrap gap-2 mt-2">' +
             '<button type="button" class="btn btn-sm btn-wd-light js-preview-req-docs" data-id="' + req.id + '"><i class="bi bi-file-earmark-image ms-1"></i> المستندات</button>' +
@@ -356,9 +406,7 @@ $(function () {
 
   $('#reqFilter').on('change', function () { state.reqFilter = this.value; renderRequests(); });
 
-  $('#requestsGrid').on('click', '.js-go-bookings', function () {
-    bootstrap.Tab.getOrCreateInstance(document.querySelector('#btn-tab-bookings')).show();
-  });
+  $('#requestsGrid').on('click', '.js-go-bookings', function () { showSection('bookings', true); });
 
   $('#requestsGrid').on('click', '.js-decline-req', function () {
     var rid = $(this).data('id');
@@ -386,7 +434,6 @@ $(function () {
     if (!req) return;
     state.activeOfferReqId = rid;
     var totalBags = WD.itemsBags(req.items);
-    var eff = WD.getEffectiveTiersForItems(bank, req.items);
 
     $('#offerModalSub').text('الطلب ' + req.id + ' · ' + req.patient + ' · ' + WD.govLabel(req.gov));
     $('#offerReqSummary').html(
@@ -394,32 +441,33 @@ $(function () {
       (req.hospital ? '<div class="text-muted">' + WD.esc(req.hospital) + '</div>' : '')
     );
 
-    $('#offerTiersList').html(eff.tiers.map(function (t, i) {
-      var totalPrice = t.pricePerBag * totalBags;
-      var cid = 'off_tier_' + i;
-      return '<label class="d-flex align-items-start gap-2 p-2 px-3 rounded-3 border bg-white" style="cursor:pointer" for="' + cid + '">' +
-        '<input class="form-check-input mt-1 js-offer-tier-cb" type="checkbox" id="' + cid + '" value="' + WD.esc(t.id) + '" checked>' +
-        '<div class="flex-grow-1">' +
-          '<div class="d-flex justify-content-between align-items-center flex-wrap gap-1">' +
-            '<b class="small">' + WD.esc(t.title) + '</b>' +
-            '<span class="fw-900 text-wd">' + totalPrice.toLocaleString('ar-EG') + ' ج.م</span>' +
+    $('#offerItemsWrap').html((req.items || []).map(function (it, itemIdx) {
+      var prod = WD.product(it.kind);
+      var info = WD.getRulesForProduct(bank, it.kind, it.type);
+      var tiersHtml = info.tiers.map(function (t, ti) {
+        var sub = t.pricePerBag * it.bags;
+        var cid = 'off_i' + itemIdx + '_t' + ti;
+        return '<label class="d-flex align-items-start gap-2 p-2 px-3 rounded-3 border bg-white" style="cursor:pointer" for="' + cid + '">' +
+          '<input class="form-check-input mt-1 js-offer-item-tier" data-item-idx="' + itemIdx + '" type="checkbox" id="' + cid + '" value="' + WD.esc(t.id) + '" checked>' +
+          '<div class="flex-grow-1">' +
+            '<div class="d-flex justify-content-between align-items-center flex-wrap gap-1">' +
+              '<b class="small">' + WD.esc(t.title) + '</b>' +
+              '<span class="fw-900 text-wd">' + sub.toLocaleString('ar-EG') + ' ج.م' + (it.bags > 1 ? ' <small class="text-muted fw-semibold">(' + t.pricePerBag.toLocaleString('ar-EG') + ' × ' + it.bags + ')</small>' : '') + '</span>' +
+            '</div>' +
+            '<small class="text-muted">' + WD.esc(WD.formatDonorReq(t, it.bags)) + '</small>' +
           '</div>' +
-          '<small class="text-muted">' + WD.esc(WD.formatDonorReq(t, totalBags)) + '</small>' +
-        '</div>' +
-      '</label>';
-    }).join(''));
+        '</label>';
+      }).join('');
 
-    var terms = eff.itemTerms.filter(function (it) { return it.termText; });
-    if (terms.length) {
-      $('#offerTermsPreview').removeClass('d-none').html(
-        '<div class="fw-800 text-wd mb-1"><i class="bi bi-shield-check ms-1"></i> الشروط التي ستظهر للمريض:</div>' +
-        terms.map(function (it) { return '<div><b>' + WD.esc(WD.kindShort(it.kind)) + ' ' + it.type + ':</b> ' + WD.esc(it.termText) + '</div>'; }).join('')
-      );
-    } else if (bank.termsText) {
-      $('#offerTermsPreview').removeClass('d-none').text(bank.termsText);
-    } else {
-      $('#offerTermsPreview').addClass('d-none');
-    }
+      return '<div class="wd-offer-item-box">' +
+        '<div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">' +
+          '<span class="wd-chip red"><i class="bi ' + prod.icon + '"></i> ' + WD.esc(prod.label) + ' · <span class="ltr">' + it.type + '</span> ×' + it.bags + '</span>' +
+          '<small class="text-muted fw-bold">بند #' + (itemIdx + 1) + '</small>' +
+        '</div>' +
+        '<div class="d-flex flex-column gap-2">' + tiersHtml + '</div>' +
+        (info.termText ? '<div class="wd-item-term-note"><i class="bi bi-shield-check text-wd flex-shrink-0"></i><span>' + WD.esc(info.termText) + '</span></div>' : '') +
+      '</div>';
+    }).join(''));
 
     $('#offerEta').val('0');
     $('#offerNote').val('');
@@ -429,12 +477,24 @@ $(function () {
   $('#offerForm').on('submit', function (e) {
     e.preventDefault();
     if (!state.activeOfferReqId) return;
-    var tierIds = [];
-    $('#offerTiersList .js-offer-tier-cb:checked').each(function () { tierIds.push(this.value); });
-    if (!tierIds.length) { wdToast('اختر خيار قبول واحداً على الأقل لإرساله للمريض', 'error'); return; }
+    var req = WD.getRequest(state.activeOfferReqId);
+    if (!req) return;
+
+    var itemTierIds = {};
+    for (var i = 0; i < (req.items || []).length; i++) {
+      var ids = [];
+      $('#offerItemsWrap .js-offer-item-tier[data-item-idx="' + i + '"]:checked').each(function () {
+        ids.push(this.value);
+      });
+      if (!ids.length) {
+        wdToast('اختر خيار قبول واحداً على الأقل للبند #' + (i + 1), 'error');
+        return;
+      }
+      itemTierIds[i] = ids;
+    }
 
     var res = WD.sendOffer(state.activeOfferReqId, bank.id, {
-      tierIds: tierIds,
+      itemTierIds: itemTierIds,
       etaMin: parseInt($('#offerEta').val(), 10) || 0,
       note: $.trim($('#offerNote').val())
     });
@@ -467,16 +527,19 @@ $(function () {
   });
 
   /* =========================================================
-     TAB 3: Current & Direct Bookings + Document Preview Modal
+     SECTION 3: Current & Direct Bookings
      ========================================================= */
   function bookingByCode(code) {
     return WD.getBookings(bank.id).filter(function (b) { return b.code === code; })[0] || null;
   }
 
   function formatOptionSummary(b) {
+    var donorTxt = b.donorGroups && b.donorGroups.length
+      ? WD.formatDonorGroups(b.donorGroups)
+      : (b.donorsRequired ? b.donorsRequired + ' متبرع (' + WD.esc(b.donorScope || '') + ')' : 'بدون متبرعين');
     if (b.tierTitle) {
       return '<div class="fw-bold">' + (b.total || 0).toLocaleString('ar-EG') + ' ج.م</div>' +
-        '<small class="text-muted">' + (b.donorsRequired ? b.donorsRequired + ' متبرع (' + WD.esc(b.donorScope || '') + ')' : 'بدون متبرعين') + '</small>';
+        '<small class="text-muted">' + WD.esc(donorTxt) + '</small>';
     }
     return b.option === 'paid'
       ? '<div class="fw-bold">' + (b.total || 0).toLocaleString('ar-EG') + ' ج.م</div><small class="text-muted">دفع رسوم الكيس</small>'
@@ -495,8 +558,10 @@ $(function () {
     $('#bookingsBody').html(list.map(function (b) {
       var itemsArr = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
       var itemsHtml = itemsArr.map(function (it) {
-        return '<span class="wd-chip red">' + WD.esc(WD.kindShort(it.kind)) + ' · <span class="ltr">' + it.type + '</span> ×' + it.bags + '</span>';
-      }).join(' ');
+        var extra = it.tierTitle ? ' — ' + (it.subtotal || 0).toLocaleString('ar-EG') + ' ج.م' : '';
+        return '<div class="mb-1"><span class="wd-chip red">' + WD.esc(WD.kindShort(it.kind)) + ' · <span class="ltr">' + it.type + '</span> ×' + it.bags + '</span>' +
+          (extra ? ' <small class="text-muted fw-bold">' + WD.esc(extra) + '</small>' : '') + '</div>';
+      }).join('');
       var sourceChip = b.source === 'request'
         ? '<div class="mt-1"><span class="wd-chip py-0 px-2 small"><i class="bi bi-broadcast text-wd"></i> من طلب موحّد ' + WD.esc(b.requestId || '') + '</span></div>'
         : '';
@@ -518,9 +583,9 @@ $(function () {
       return '<tr>' +
         '<td><span class="ltr fw-bold small">' + b.code + '</span><div class="small text-muted">' + WD.timeAgo(b.createdAt) + '</div>' + sourceChip + '</td>' +
         '<td><div class="fw-bold">' + WD.esc(b.patient) + '</div><small class="text-muted ltr">' + WD.esc(b.phone) + '</small></td>' +
-        '<td><div class="d-flex flex-wrap gap-1">' + itemsHtml + '</div><small class="text-muted">إجمالي: ' + b.bags + '</small></td>' +
+        '<td>' + itemsHtml + '</td>' +
         '<td>' + formatOptionSummary(b) + '</td>' +
-        '<td><button type="button" class="btn btn-sm btn-wd-light js-preview-docs" data-code="' + b.code + '"><i class="bi bi-file-earmark-image ms-1"></i> معاينة المستندات</button></td>' +
+        '<td><button type="button" class="btn btn-sm btn-wd-light js-preview-docs" data-code="' + b.code + '"><i class="bi bi-file-earmark-image ms-1"></i> المستندات</button></td>' +
         '<td><span class="wd-status ' + b.status + '">' + (STATUS[b.status] || b.status) + '</span></td>' +
         '<td>' + actions + '</td>' +
       '</tr>';
@@ -566,7 +631,6 @@ $(function () {
   $('#bookingsBody').on('click', '.js-done', function () { handleDone($(this).data('code')); });
   $('#bookingsBody').on('click', '.js-cancel', function () { handleCancel($(this).data('code')); });
 
-  /* Document Preview Modal (supports docId store & legacy embedded dataUrl) */
   $('#bookingsBody').on('click', '.js-preview-docs', function () {
     var b = bookingByCode($(this).data('code'));
     if (!b) return;
@@ -581,16 +645,21 @@ $(function () {
     $('#previewIdImg').attr('src', idDoc.url);
     $('#previewIdName').text(idDoc.name);
 
-    var itemsList = (b.items && b.items.length)
-      ? WD.itemsText(b.items)
-      : WD.kindShort(b.kind) + ' ' + b.type + ' ×' + b.bags;
+    var itemsArr = (b.items && b.items.length) ? b.items : [{ kind: b.kind, type: b.type, bags: b.bags }];
+    var itemsDetail = itemsArr.map(function (it) {
+      var line = '<b>' + WD.esc(WD.kindShort(it.kind)) + ' ' + it.type + ' ×' + it.bags + '</b>';
+      if (it.tierTitle) {
+        line += ' — ' + WD.esc(it.tierTitle) + ' (' + (it.subtotal || 0).toLocaleString('ar-EG') + ' ج.م' +
+          (it.donorsRequired ? ' + ' + WD.formatDonorsCount(it.donorsRequired) : '') + ')';
+      }
+      return '<div>• ' + line + '</div>';
+    }).join('');
+    var donorSummary = b.donorGroups && b.donorGroups.length ? WD.formatDonorGroups(b.donorGroups) : (b.donorsRequired ? b.donorsRequired + ' متبرع (' + (b.donorScope || '') + ')' : 'بدون متبرعين');
 
     $('#docsModalOrderInfo').html(
-      '<div><b>تفاصيل الطلب:</b> ' + WD.esc(itemsList) + '</div>' +
-      '<div><b>خيار الدفع / المتبرعين:</b> ' + WD.esc(b.tierTitle || (b.option === 'paid' ? 'دفع رسوم' : 'متبرع بديل')) +
-      ' — الإجمالي: <b>' + (b.total || 0).toLocaleString('ar-EG') + ' ج.م</b>' +
-      (b.donorsRequired ? ' + <b>' + b.donorsRequired + ' متبرع</b> (' + WD.esc(b.donorScope || '') + ')' : '') + '</div>' +
-      (b.hospital ? '<div><b>المستشفى المعالج / ملاحظات:</b> ' + WD.esc(b.hospital) + '</div>' : '')
+      '<div class="mb-2"><b>تفاصيل البنود:</b>' + itemsDetail + '</div>' +
+      '<div><b>الإجمالي الكلي:</b> ' + (b.total || 0).toLocaleString('ar-EG') + ' ج.م · <b>المتبرعون:</b> ' + WD.esc(donorSummary) + '</div>' +
+      (b.hospital ? '<div class="mt-1"><b>المستشفى المعالج / ملاحظات:</b> ' + WD.esc(b.hospital) + '</div>' : '')
     );
 
     var modalBtns = '';
@@ -604,20 +673,114 @@ $(function () {
     docsModal.show();
   });
 
-  $('#docsModalActions').on('click', '.js-modal-accept', function () {
-    handleAccept($(this).data('code'));
-    docsModal.hide();
-  });
-  $('#docsModalActions').on('click', '.js-modal-done', function () {
-    handleDone($(this).data('code'));
-    docsModal.hide();
-  });
+  $('#docsModalActions').on('click', '.js-modal-accept', function () { handleAccept($(this).data('code')); docsModal.hide(); });
+  $('#docsModalActions').on('click', '.js-modal-done', function () { handleDone($(this).data('code')); docsModal.hide(); });
 
   /* =========================================================
-     TAB 4: Per-Blood-Type Rules, Presets Library & Pricing
+     SECTION 4: Pricing, Per-Product Tiers & Per-Type Rules
      ========================================================= */
+  function renderTiersEditor() {
+    $('#saveTiersKindLabel').text(WD.kindShort(state.tiersKind));
+    $('#tiersEditor').html(state.tiersDraft.map(function (t, idx) {
+      return '<div class="wd-tier-edit-row" data-idx="' + idx + '">' +
+        '<div class="d-flex justify-content-between align-items-center mb-2">' +
+          '<span class="small fw-800 text-wd">خيار #' + (idx + 1) + ' (' + WD.esc(WD.kindShort(state.tiersKind)) + ')</span>' +
+          (state.tiersDraft.length > 1
+            ? '<button type="button" class="btn btn-sm btn-outline-danger border-0 js-del-tier" title="حذف الخيار"><i class="bi bi-trash"></i></button>'
+            : '') +
+        '</div>' +
+        '<div class="row g-2">' +
+          '<div class="col-md-5">' +
+            '<label class="form-label small mb-1">عنوان الخيار</label>' +
+            '<input type="text" class="form-control form-control-sm js-t-title" value="' + WD.esc(t.title) + '" required>' +
+          '</div>' +
+          '<div class="col-4 col-md-2">' +
+            '<label class="form-label small mb-1">السعر / وحدة</label>' +
+            '<input type="number" min="0" class="form-control form-control-sm js-t-price" value="' + t.pricePerBag + '" required>' +
+          '</div>' +
+          '<div class="col-4 col-md-2">' +
+            '<label class="form-label small mb-1">المتبرعون</label>' +
+            '<input type="number" min="0" max="20" class="form-control form-control-sm js-t-donors" value="' + t.donorsPerBag + '" required>' +
+          '</div>' +
+          '<div class="col-4 col-md-3">' +
+            '<label class="form-label small mb-1">نوع المتبرعين</label>' +
+            '<select class="form-select form-select-sm js-t-scope">' +
+              '<option value="none"' + (t.donorScope === 'none' ? ' selected' : '') + '>بدون متبرعين</option>' +
+              '<option value="any"' + (t.donorScope === 'any' ? ' selected' : '') + '>أي فصيلة / عام</option>' +
+              '<option value="same"' + (t.donorScope === 'same' ? ' selected' : '') + '>نفس الفصيلة</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join(''));
+  }
+
+  function syncDraftFromDOM() {
+    var arr = [];
+    $('#tiersEditor .wd-tier-edit-row').each(function (idx) {
+      var $r = $(this);
+      var scope = $r.find('.js-t-scope').val();
+      var donors = scope === 'none' ? 0 : Math.max(0, parseInt($r.find('.js-t-donors').val(), 10) || 0);
+      var existing = state.tiersDraft[idx];
+      arr.push({
+        id: (existing && existing.id) || ('tier_' + Date.now() + '_' + idx),
+        title: $.trim($r.find('.js-t-title').val()) || ('خيار ' + (idx + 1)),
+        badge: existing ? existing.badge : '',
+        pricePerBag: Math.max(0, parseInt($r.find('.js-t-price').val(), 10) || 0),
+        donorsPerBag: donors,
+        donorScope: donors === 0 ? 'none' : scope,
+        donorDesc: SCOPE_DESC[donors === 0 ? 'none' : scope]
+      });
+    });
+    state.tiersDraft = arr;
+  }
+
+  $('#tiersKindPills').on('change', 'input[name="tkind"]', function () {
+    state.tiersKind = this.value;
+    state.tiersDraft = JSON.parse(JSON.stringify(WD.getBankTiers(bank, state.tiersKind)));
+    renderTiersEditor();
+  });
+
+  $('#addTierBtn').on('click', function () {
+    syncDraftFromDOM();
+    state.tiersDraft.push({ id: 'tier_' + Date.now(), title: 'خيار شراء جديد', badge: '', pricePerBag: WD.product(state.tiersKind).basePrice, donorsPerBag: 1, donorScope: 'same', donorDesc: SCOPE_DESC.same });
+    renderTiersEditor();
+  });
+
+  $('#tiersEditor').on('click', '.js-del-tier', function () {
+    syncDraftFromDOM();
+    var idx = +$(this).closest('.wd-tier-edit-row').data('idx');
+    if (state.tiersDraft.length <= 1) return;
+    state.tiersDraft.splice(idx, 1);
+    renderTiersEditor();
+  });
+
+  $('#tiersEditor').on('change', '.js-t-scope', function () {
+    var $row = $(this).closest('.wd-tier-edit-row');
+    if (this.value === 'none') $row.find('.js-t-donors').val(0);
+    else if (+$row.find('.js-t-donors').val() === 0) $row.find('.js-t-donors').val(1);
+  });
+
+  $('#tiersTermsForm').on('submit', function (e) {
+    e.preventDefault();
+    syncDraftFromDOM();
+    if (!state.tiersDraft.length) { wdToast('يجب وجود خيار شراء واحد على الأقل', 'error'); return; }
+    WD.updateBank(bank.id, function (b) {
+      if (!b.productTiers) b.productTiers = {};
+      b.productTiers[state.tiersKind] = state.tiersDraft;
+      if (state.tiersKind === 'blood') b.tiers = state.tiersDraft;
+      b.termsText = $.trim($('#bankTermsText').val());
+    });
+    refreshBank();
+    renderTypeRules();
+    renderHeader();
+    log('info', 'تحديث خيارات الشراء والمتبرعين لمشتق ' + WD.kindShort(state.tiersKind));
+    wdToast('تم حفظ خيارات ' + WD.kindShort(state.tiersKind) + ' والشروط العامة بنجاح');
+  });
+
+  /* Per-Blood-Type Rules Assignment */
   function renderTypeRules() {
-    var tiers = WD.getBankTiers(bank);
+    var tiers = WD.getBankTiers(bank, state.rulesKind);
     var presets = bank.termPresets || [];
     var rulesMap = (bank.typeRules && bank.typeRules[state.rulesKind]) || {};
 
@@ -641,7 +804,7 @@ $(function () {
         '<td><span class="wd-inv-type" style="width:40px;height:40px;font-size:.98rem">' + t + '</span></td>' +
         '<td><div class="d-flex flex-column gap-1">' + tierChecks + '</div></td>' +
         '<td><select class="form-select form-select-sm js-rule-preset">' + presetOpts + '</select></td>' +
-        '<td><input type="text" class="form-control form-control-sm js-rule-custom" value="' + WD.esc(rule.customTerm || '') + '" placeholder="مثال: يشترط متبرع نفس الفصيلة..."></td>' +
+        '<td><input type="text" class="form-control form-control-sm js-rule-custom" value="' + WD.esc(rule.customTerm || '') + '" placeholder="شرط إضافي خاص بهذه الفصيلة..."></td>' +
       '</tr>';
     }).join(''));
   }
@@ -671,14 +834,14 @@ $(function () {
     });
     refreshBank();
     renderHeader();
-    log('info', 'تحديث الشروط وخيارات الشراء لمشتق ' + WD.kindShort(state.rulesKind));
-    wdToast('تم حفظ شروط ' + WD.kindShort(state.rulesKind) + ' بنجاح');
+    log('info', 'تحديث شروط الفصائل لمشتق ' + WD.kindShort(state.rulesKind));
+    wdToast('تم حفظ شروط فصائل ' + WD.kindShort(state.rulesKind) + ' بنجاح');
   });
 
   /* Reusable Term Presets Library */
   function renderPresetsEditor() {
     $('#presetsEditor').html(state.presetsDraft.map(function (p, idx) {
-      return '<div class="wd-tier-edit-row" data-pidx="' + idx + '">' +
+      return '<div class="col-md-6"><div class="wd-tier-edit-row h-100" data-pidx="' + idx + '">' +
         '<div class="d-flex justify-content-between align-items-center mb-2">' +
           '<span class="small fw-800 text-wd">قالب شرط #' + (idx + 1) + '</span>' +
           (state.presetsDraft.length > 1
@@ -689,7 +852,7 @@ $(function () {
           '<input type="text" class="form-control form-control-sm js-p-name" value="' + WD.esc(p.name) + '" placeholder="اسم القالب" required>' +
         '</div>' +
         '<textarea class="form-control form-control-sm js-p-text" rows="2" placeholder="نص الشرط الذي يظهر للمريض..." required>' + WD.esc(p.text) + '</textarea>' +
-      '</div>';
+      '</div></div>';
     }).join(''));
   }
 
@@ -729,11 +892,11 @@ $(function () {
     renderPresetsEditor();
     renderTypeRules();
     renderHeader();
-    log('info', 'تحديث مكتبة قوالب الشروط المحفوظة (' + bank.termPresets.length + ' قوالب)');
+    log('info', 'تحديث مكتبة قوالب الشروط (' + bank.termPresets.length + ' قوالب)');
     wdToast('تم حفظ مكتبة قوالب الشروط بنجاح');
   });
 
-  /* Per-Blood-Type Pricing for ALL 7 Products */
+  /* Per-Blood-Type Price Matrix */
   function renderTypePrices() {
     $('#typePricesHead').html(
       '<tr><th>الفصيلة</th>' +
@@ -778,100 +941,9 @@ $(function () {
     wdToast('تم حفظ أسعار جميع الفصائل والمشتقات بنجاح');
   });
 
-  /* Purchase Options / Donor Tiers Editor */
-  function renderTiersEditor() {
-    $('#tiersEditor').html(state.tiersDraft.map(function (t, idx) {
-      return '<div class="wd-tier-edit-row" data-idx="' + idx + '">' +
-        '<div class="d-flex justify-content-between align-items-center mb-2">' +
-          '<span class="small fw-800 text-wd">خيار شراء #' + (idx + 1) + '</span>' +
-          (state.tiersDraft.length > 1
-            ? '<button type="button" class="btn btn-sm btn-outline-danger border-0 js-del-tier" title="حذف الخيار"><i class="bi bi-trash"></i></button>'
-            : '') +
-        '</div>' +
-        '<div class="row g-2">' +
-          '<div class="col-12">' +
-            '<label class="form-label small mb-1">عنوان الخيار</label>' +
-            '<input type="text" class="form-control form-control-sm js-t-title" value="' + WD.esc(t.title) + '" required>' +
-          '</div>' +
-          '<div class="col-4">' +
-            '<label class="form-label small mb-1">السعر / وحدة (ج.م)</label>' +
-            '<input type="number" min="0" class="form-control form-control-sm js-t-price" value="' + t.pricePerBag + '" required>' +
-          '</div>' +
-          '<div class="col-4">' +
-            '<label class="form-label small mb-1">عدد المتبرعين</label>' +
-            '<input type="number" min="0" max="20" class="form-control form-control-sm js-t-donors" value="' + t.donorsPerBag + '" required>' +
-          '</div>' +
-          '<div class="col-4">' +
-            '<label class="form-label small mb-1">نوع المتبرعين</label>' +
-            '<select class="form-select form-select-sm js-t-scope">' +
-              '<option value="none"' + (t.donorScope === 'none' ? ' selected' : '') + '>بدون متبرعين</option>' +
-              '<option value="any"' + (t.donorScope === 'any' ? ' selected' : '') + '>أي فصيلة / عام</option>' +
-              '<option value="same"' + (t.donorScope === 'same' ? ' selected' : '') + '>نفس الفصيلة</option>' +
-            '</select>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-    }).join(''));
-  }
-
-  function syncDraftFromDOM() {
-    var arr = [];
-    $('#tiersEditor .wd-tier-edit-row').each(function (idx) {
-      var $r = $(this);
-      var scope = $r.find('.js-t-scope').val();
-      var donors = scope === 'none' ? 0 : Math.max(0, parseInt($r.find('.js-t-donors').val(), 10) || 0);
-      var existing = state.tiersDraft[idx];
-      arr.push({
-        id: (existing && existing.id) || ('tier_' + Date.now() + '_' + idx),
-        title: $.trim($r.find('.js-t-title').val()) || ('خيار ' + (idx + 1)),
-        badge: existing ? existing.badge : '',
-        pricePerBag: Math.max(0, parseInt($r.find('.js-t-price').val(), 10) || 0),
-        donorsPerBag: donors,
-        donorScope: donors === 0 ? 'none' : scope,
-        donorDesc: SCOPE_DESC[donors === 0 ? 'none' : scope]
-      });
-    });
-    state.tiersDraft = arr;
-  }
-
-  $('#addTierBtn').on('click', function () {
-    syncDraftFromDOM();
-    state.tiersDraft.push({ id: 'tier_' + Date.now(), title: 'خيار شراء جديد', badge: '', pricePerBag: 1500, donorsPerBag: 1, donorScope: 'same', donorDesc: SCOPE_DESC.same });
-    renderTiersEditor();
-  });
-
-  $('#tiersEditor').on('click', '.js-del-tier', function () {
-    syncDraftFromDOM();
-    var idx = +$(this).closest('.wd-tier-edit-row').data('idx');
-    if (state.tiersDraft.length <= 1) return;
-    state.tiersDraft.splice(idx, 1);
-    renderTiersEditor();
-  });
-
-  $('#tiersEditor').on('change', '.js-t-scope', function () {
-    var $row = $(this).closest('.wd-tier-edit-row');
-    if (this.value === 'none') $row.find('.js-t-donors').val(0);
-    else if (+$row.find('.js-t-donors').val() === 0) $row.find('.js-t-donors').val(2);
-  });
-
-  $('#tiersTermsForm').on('submit', function (e) {
-    e.preventDefault();
-    syncDraftFromDOM();
-    if (!state.tiersDraft.length) { wdToast('يجب وجود خيار شراء واحد على الأقل', 'error'); return; }
-    WD.updateBank(bank.id, function (b) {
-      b.tiers = state.tiersDraft;
-      b.termsText = $.trim($('#bankTermsText').val());
-    });
-    refreshBank();
-    renderPricingAndTerms();
-    renderHeader();
-    log('info', 'تحديث خيارات الشراء وشروط المتبرعين (' + bank.tiers.length + ' خيارات)');
-    wdToast('تم حفظ خيارات الشراء والشروط بنجاح');
-  });
-
   function renderPricingAndTerms() {
     renderTypePrices();
-    state.tiersDraft = JSON.parse(JSON.stringify(WD.getBankTiers(bank)));
+    state.tiersDraft = JSON.parse(JSON.stringify(WD.getBankTiers(bank, state.tiersKind)));
     state.presetsDraft = JSON.parse(JSON.stringify(bank.termPresets || []));
     renderTiersEditor();
     renderPresetsEditor();
@@ -880,7 +952,7 @@ $(function () {
   }
 
   /* =========================================================
-     TAB 5: Bank Profile & Service Coverage Area
+     SECTION 5: Bank Profile & Service Coverage Area
      ========================================================= */
   WD.GOV_INFO.forEach(function (g) { $('#profGov').append($('<option>').val(g.name).text(WD.govLabel(g.name))); });
 
@@ -969,9 +1041,7 @@ $(function () {
     var covMode = $('input[name="covMode"]:checked').val() || 'gov';
     var covGovs = [];
     $('#covGovGrid .js-cov-gov:checked').each(function () { covGovs.push(this.value); });
-    if (covMode === 'gov' && !covGovs.length) {
-      covGovs = [$('#profGov').val()];
-    }
+    if (covMode === 'gov' && !covGovs.length) covGovs = [$('#profGov').val()];
     var radiusKm = Math.max(5, Math.min(300, parseInt($('#covRadiusKm').val(), 10) || 100));
     var lat = parseFloat($('#profLat').val());
     var lng = parseFloat($('#profLng').val());
@@ -1016,8 +1086,7 @@ $(function () {
     }).join(''));
   }
 
-  /* ---------- Session actions ---------- */
-  $('#logoutBtn').on('click', function () { WD.logout(); location.href = 'login.html'; });
+  /* ---------- Demo Reset & Live Sync ---------- */
   $('#resetDemo').on('click', function () {
     if (!confirm('سيتم استعادة كل الأرصدة والأسعار والحجوزات والطلبات التجريبية الأصلية. متابعة؟')) return;
     WD.reset();
@@ -1028,7 +1097,6 @@ $(function () {
     wdToast('تمت استعادة البيانات التجريبية', 'info');
   });
 
-  // Live sync across tabs (inventory, bookings, broadcast requests, notifications)
   window.addEventListener('storage', function (e) {
     if ([WD.STORE_KEY, WD.BOOK_KEY, WD.REQ_KEY, WD.NOTIF_KEY].indexOf(e.key) === -1) return;
     refreshBank();
@@ -1050,6 +1118,7 @@ $(function () {
 
   function renderAll() {
     renderKindPills($('#invKindPills'), 'dkind', state.kind);
+    renderKindPills($('#tiersKindPills'), 'tkind', state.tiersKind);
     renderKindPills($('#rulesKindPills'), 'rkind', state.rulesKind);
     renderHeader();
     renderStats();
@@ -1064,4 +1133,6 @@ $(function () {
 
   snapshotNotifs();
   renderAll();
+  var initHash = (location.hash || '').replace('#', '');
+  showSection(SECTIONS.indexOf(initHash) !== -1 ? initHash : 'inventory', false);
 });

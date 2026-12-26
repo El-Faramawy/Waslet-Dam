@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<ruleset name="Wasla2 PSR-12">
+    <description>PSR-12 coding standard ruleset for Wasla2 Laravel 13 reference project.</description>
+
+    <file>app</file>
+    <file>routes</file>
+    <file>database</file>
+
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+    <exclude-pattern>*/storage/*</exclude-pattern>
+    <exclude-pattern>*/bootstrap/cache/*</exclude-pattern>
+    <exclude-pattern>*.blade.php</exclude-pattern>
+
+    <arg name="colors"/>
+    <arg value="sp"/>
+    <arg name="extensions" value="php"/>
+
+    <rule ref="PSR12">
+        <!-- Allow anonymous migration classes and Blade/Laravel conventions -->
+        <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
+    </rule>
+
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="140"/>
+            <property name="absoluteLineLimit" value="180"/>
+        </properties>
+    </rule>
+</ruleset>

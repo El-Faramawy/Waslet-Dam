@@ -5,50 +5,47 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\Repositories\AdminRepository;
-use App\Repositories\BloodBankRepository;
-use App\Repositories\BloodProductRepository;
-use App\Repositories\BloodStockRepository;
+use App\Repositories\BloodRequestRepository;
 use App\Repositories\BookingRatingRepository;
 use App\Repositories\BookingRepository;
-use App\Repositories\ChronicConditionRepository;
-use App\Repositories\CityRepository;
 use App\Repositories\ContactMessageRepository;
+use App\Repositories\PatientRepository;
 
 class DashboardService
 {
     public function __construct(
-        protected AdminRepository $adminRepository,
-        protected BloodBankRepository $bankRepository,
-        protected BloodProductRepository $productRepository,
-        protected BloodStockRepository $stockRepository,
-        protected BookingRepository $bookingRepository,
-        protected BookingRatingRepository $ratingRepository,
-        protected ChronicConditionRepository $conditionRepository,
-        protected CityRepository $cityRepository,
-        protected ContactMessageRepository $messageRepository
+        protected DashboardInventoryService $inventoryService,
+        protected AdminRepository $adminRepo,
+        protected BloodRequestRepository $requestRepo,
+        protected BookingRepository $bookingRepo,
+        protected BookingRatingRepository $ratingRepo,
+        protected ContactMessageRepository $messageRepo,
+        protected PatientRepository $patientRepo
     ) {
     }
 
     /**
-     * Compile statistics for admin dashboard.
+     * Compile comprehensive statistics and chart datasets for the admin dashboard.
      *
      * @return array<string, mixed>
      */
     public function getDashboardStats(): array
     {
-        return [
-            'total_admins' => $this->adminRepository->countAll(),
-            'total_cities' => $this->cityRepository->countAll(),
-            'total_banks' => $this->bankRepository->countAll(),
-            'active_banks' => $this->bankRepository->countAll(true),
-            'total_units' => $this->stockRepository->sumAllUnits(),
-            'total_products' => $this->productRepository->countAll(),
-            'total_conditions' => $this->conditionRepository->countAll(),
-            'total_bookings' => $this->bookingRepository->countAll(),
-            'total_ratings' => $this->ratingRepository->countAll(),
-            'total_messages' => $this->messageRepository->countAll(),
-            'unread_messages' => $this->messageRepository->countUnread(),
-            'recent_messages' => $this->messageRepository->getRecentUnread(5),
-        ];
+        $bookingSummary = $this->bookingRepo->getPlatformSummary();
+        $ratingSummary = $this->ratingRepo->getOverallRevealedSummary();
+
+        return array_merge($this->inventoryService->getInventoryStats(), [
+            'total_admins' => $this->adminRepo->countAll(),
+            'total_patients' => $this->patientRepo->countAll(),
+            'open_requests' => $this->requestRepo->countOpen(),
+            'total_bookings' => $bookingSummary['total'],
+            'booking_summary' => $bookingSummary,
+            'total_ratings' => $this->ratingRepo->countAll(),
+            'rating_summary' => $ratingSummary,
+            'total_messages' => $this->messageRepo->countAll(),
+            'unread_messages' => $this->messageRepo->countUnread(),
+            'recent_bookings' => $this->bookingRepo->getRecent(6),
+            'recent_messages' => $this->messageRepo->getRecentUnread(5),
+        ]);
     }
 }

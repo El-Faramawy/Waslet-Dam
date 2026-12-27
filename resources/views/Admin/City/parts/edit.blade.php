@@ -6,7 +6,19 @@
             <input type="text" class="form-control form-control-solid" placeholder="اسم المدينة / المحافظة" name="name" value="{{ $city->name }}"/>
         </x-form.input>
 
-        <x-form.input class="col-sm-6" title="الترتيب" :required="false">
+        <x-form.input class="col-sm-6" title="العاصمة / المركز" :required="false">
+            <input type="text" class="form-control form-control-solid" placeholder="مثال: المنصورة" name="capital_city" value="{{ $city->capital_city }}"/>
+        </x-form.input>
+
+        <x-form.input class="col-sm-4" title="خط العرض (Lat)" :required="false">
+            <input type="number" step="0.000001" class="form-control form-control-solid" placeholder="30.0444" name="lat" value="{{ $city->lat }}"/>
+        </x-form.input>
+
+        <x-form.input class="col-sm-4" title="خط الطول (Lng)" :required="false">
+            <input type="number" step="0.000001" class="form-control form-control-solid" placeholder="31.2357" name="lng" value="{{ $city->lng }}"/>
+        </x-form.input>
+
+        <x-form.input class="col-sm-4" title="الترتيب" :required="false">
             <input type="number" class="form-control form-control-solid numbersOnly" placeholder="الترتيب" name="sort_order" value="{{ $city->sort_order }}"/>
         </x-form.input>
 

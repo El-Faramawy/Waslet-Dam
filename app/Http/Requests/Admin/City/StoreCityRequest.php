@@ -20,6 +20,9 @@ class StoreCityRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'capital_city' => ['nullable', 'string', 'max:255'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'sort_order' => ['nullable', 'integer'],
             'is_active' => ['required', 'boolean'],
         ];

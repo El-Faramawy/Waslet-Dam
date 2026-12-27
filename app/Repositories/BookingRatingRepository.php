@@ -20,6 +20,30 @@ class BookingRatingRepository
         return $this->model->newQuery()->count();
     }
 
+    /**
+     * @return array{average: float, count: int}
+     */
+    public function getOverallRevealedSummary(): array
+    {
+        $cutoff = Carbon::now()->subHours(24);
+        $row = $this->model->newQuery()
+            ->selectRaw('AVG(booking_ratings.score) as avg_score, COUNT(*) as cnt')
+            ->join('bookings', 'bookings.id', '=', 'booking_ratings.booking_id')
+            ->where('bookings.status', 'done')
+            ->where('bookings.completed_at', '<=', $cutoff)
+            ->first();
+
+        $count = (int) ($row->cnt ?? 0);
+        if ($count === 0) {
+            return ['average' => 0.0, 'count' => 0];
+        }
+
+        return [
+            'average' => round((float) $row->avg_score, 1),
+            'count' => $count,
+        ];
+    }
+
     public function getAdminDataTableQuery(): Builder
     {
         return $this->model->newQuery()

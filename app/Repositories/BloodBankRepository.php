@@ -14,15 +14,47 @@ class BloodBankRepository
     {
     }
 
-    public function countAll(bool $onlyActive = false): int
+    /**
+     * @return array{total: int, active: int, verified: int}
+     */
+    public function getCounts(): array
     {
-        $query = $this->model->newQuery();
+        $row = $this->model->newQuery()
+            ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_count')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 AND is_verified = 1 THEN 1 ELSE 0 END) as verified_count')
+            ->first();
 
-        if ($onlyActive) {
-            $query->where('is_active', true);
-        }
+        return [
+            'total' => (int) ($row->total_count ?? 0),
+            'active' => (int) ($row->active_count ?? 0),
+            'verified' => (int) ($row->verified_count ?? 0),
+        ];
+    }
 
-        return $query->count();
+    /**
+     * @return Collection<int, BloodBank>
+     */
+    public function getTopByStock(int $limit = 5): Collection
+    {
+        return $this->model->newQuery()
+            ->with('city')
+            ->withSum('stocks as total_units', 'quantity')
+            ->where('is_active', true)
+            ->orderByDesc('total_units')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * @return Collection<int, BloodBank>
+     */
+    public function getActiveList(): Collection
+    {
+        return $this->model->newQuery()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 
     public function getDataTableQuery(): Builder

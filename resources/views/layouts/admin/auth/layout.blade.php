@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="rtl">
+<html lang="ar" dir="rtl">
 
 <head>
 
@@ -7,15 +7,15 @@
     <meta charset="UTF-8">
     <meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=0'>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="description" content="Yoha –  HTML5 Bootstrap Admin Template">
-    <meta name="author" content="Spruko Technologies Private Limited">
-    <meta name="keywords" content="admin dashboard html template, admin dashboard template bootstrap 4, analytics dashboard templates, best admin template bootstrap 4, best bootstrap admin template, bootstrap 4 template admin, bootstrap admin template premium, bootstrap admin ui, bootstrap basic admin template, cool admin template, dark admin dashboard, dark admin template, dark dashboard template, dashboard template bootstrap 4, ecommerce dashboard template, html5 admin template, light bootstrap dashboard, sales dashboard template, simple dashboard bootstrap 4, template bootstrap 4 admin">
+    <meta name="description" content="{{ setting()->name }} — لوحة تحكم إدارة منصة بنوك الدم">
+    <meta name="author" content="{{ setting()->name }}">
+    <meta name="keywords" content="{{ setting()->name }}, وصلة دم, بنك دم, تبرع بالدم, لوحة التحكم">
 
     <!-- FAVICON -->
-    <link rel="shortcut icon" type="image/x-icon" href="{{get_file(setting()->fav_icon)}}" />
+    <link rel="shortcut icon" type="image/x-icon" href="{{ setting()->fav_icon ? get_file(setting()->fav_icon) : asset('Site/assets/img/favicon.png') }}" />
 
     <!-- TITLE -->
-    <title>{{setting()->name}} –  تسجيل الدخول</title>
+    <title>{{ setting()->name }} — تسجيل الدخول</title>
 
     <!-- BOOTSTRAP CSS -->
     <link href="{{url('Admin')}}/assets/plugins/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
@@ -28,7 +28,7 @@
     <!-- CUSTOM SCROLL BAR CSS-->
     <link href="{{url('Admin')}}/assets/plugins/scroll-bar/jquery.mCustomScrollbar.css" rel="stylesheet"/>
 
-    <!--- FONT-ICONS CSS -->
+    <!-- FONT-ICONS CSS -->
     <link href="{{url('Admin')}}/assets/css/icons.css" rel="stylesheet"/>
 
     <!-- INTERNAL SINGLE-PAGE CSS -->
@@ -45,7 +45,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        body, input, button, select, textarea, h1, h2, h3, h4, h5, h6, p, a, label, .login100-form-title {
+        body, input, button, select, textarea, h1, h2, h3, h4, h5, h6, p, a, label {
             font-family: 'Cairo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         }
 
@@ -53,136 +53,15 @@
             font-family: FontAwesome !important;
         }
 
-        body.app {
-            background: linear-gradient(135deg, #F5FDEA 0%, #EDF8DE 50%, #E2F2CD 100%) !important;
-            min-height: 100vh;
-        }
-
-        .login-img {
-            background: linear-gradient(135deg, #F5FDEA 0%, #EDF8DE 50%, #E2F2CD 100%) !important;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .container-login100 {
-            background: transparent !important;
-        }
-
-        .wrap-login100 {
-            background: #ffffff !important;
-            border-radius: 20px !important;
-            box-shadow: 0 16px 40px rgba(46, 90, 28, 0.12) !important;
-            border: 1px solid #D8F2B5 !important;
-            width: 440px !important;
-            padding: 40px 36px !important;
-            margin: 0 auto;
-        }
-
-        .col-login .header-brand-img {
-            max-height: 65px;
-            margin-bottom: 24px;
-            filter: drop-shadow(0 4px 10px rgba(46, 90, 28, 0.15));
-        }
-
-        .login100-form-title {
-            color: #1E3A1A !important;
-            font-size: 24px !important;
-            font-weight: 800 !important;
-            margin-bottom: 24px !important;
-            display: block;
-            text-align: center;
-        }
-
-        .wrap-input100 {
-            position: relative;
-            width: 100%;
-            z-index: 1;
-            margin-bottom: 18px;
-        }
-
-        .input100 {
-            font-size: 14px !important;
-            line-height: 1.5 !important;
-            color: #1E3A1A !important;
-            display: block;
-            width: 100%;
-            background: #FAFCF7 !important;
-            height: 48px !important;
-            border-radius: 10px !important;
-            padding: 0 45px 0 20px !important;
-            border: 1.5px solid #D8E6C5 !important;
-            transition: all 0.25s ease;
-        }
-
-        .input100:focus {
-            background: #ffffff !important;
-            border-color: #76C419 !important;
-            box-shadow: 0 0 0 3px rgba(118, 196, 25, 0.2) !important;
-            outline: none !important;
-        }
-
-        .symbol-input100 {
-            font-size: 16px;
-            display: flex;
-            align-items: center;
-            position: absolute;
-            border-radius: 10px;
-            bottom: 0;
-            right: 0;
-            left: auto;
-            width: 45px;
-            height: 100%;
-            padding-right: 14px;
-            padding-left: 0;
-            pointer-events: none;
-            color: #76C419 !important;
-            border: none !important;
-            transition: all 0.3s;
-        }
-
-        .symbol-input100 i {
-            font-size: 18px !important;
-            color: #76C419 !important;
-            transition: color 0.25s ease;
-        }
-
-        .input100:focus + .focus-input100 + .symbol-input100 i {
-            color: #2E5A1C !important;
-        }
-
-        .login100-form-btn {
-            background: linear-gradient(135deg, #76C419 0%, #5ea312 100%) !important;
-            border: none !important;
-            color: #ffffff !important;
-            font-size: 16px !important;
-            font-weight: 700 !important;
-            height: 48px !important;
-            border-radius: 10px !important;
-            box-shadow: 0 4px 14px rgba(118, 196, 25, 0.38) !important;
-            transition: all 0.25s ease-in-out !important;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .login100-form-btn:hover {
-            background: linear-gradient(135deg, #68b015 0%, #4f8b0e 100%) !important;
-            box-shadow: 0 6px 18px rgba(118, 196, 25, 0.5) !important;
-            transform: translateY(-1px);
-        }
-
-        /* Global Loader */
+        /* Global ECG Heartbeat Loader */
         #global-loader {
             display: none;
             position: fixed;
             z-index: 50000 !important;
             inset: 0;
-            background: rgba(10, 30, 8, 0.55) !important;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(15, 23, 42, 0.72) !important;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             align-items: center;
             justify-content: center;
             flex-direction: column;
@@ -191,36 +70,74 @@
             display: flex !important;
         }
         .gl-box {
-            background: rgba(255,255,255,0.97);
-            border-radius: 20px;
-            padding: 36px 48px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 22px;
+            padding: 32px 44px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 16px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(118,196,25,0.2);
+            gap: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(198, 40, 40, 0.22);
             animation: gl-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
         @keyframes gl-pop {
-            from { transform: scale(0.85); opacity: 0; }
+            from { transform: scale(0.86); opacity: 0; }
             to   { transform: scale(1);    opacity: 1; }
         }
-        .gl-car-img, .gl-plane-img {
-            width: 170px;
-            max-width: 90vw;
-            height: auto;
+        .wd-ecg-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .wd-drop-pulse {
+            animation: wd-heartbeat 1.3s ease-in-out infinite;
+            filter: drop-shadow(0 6px 14px rgba(198, 40, 40, 0.38));
+        }
+        @keyframes wd-heartbeat {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.16); }
+            28% { transform: scale(0.98); }
+            42% { transform: scale(1.12); }
+            70% { transform: scale(1); }
+        }
+        .wd-ecg-svg {
             display: block;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(11, 34, 61, 0.15);
+            overflow: visible;
+        }
+        .wd-ecg-track {
+            stroke: #FEE2E2;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .wd-ecg-line {
+            stroke: #C62828;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 280;
+            stroke-dashoffset: 280;
+            animation: wd-ecg-draw 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            filter: drop-shadow(0 0 6px rgba(198, 40, 40, 0.45));
+        }
+        @keyframes wd-ecg-draw {
+            0%   { stroke-dashoffset: 280; opacity: 0.35; }
+            45%  { stroke-dashoffset: 0;   opacity: 1; }
+            85%  { stroke-dashoffset: -280; opacity: 0.9; }
+            100% { stroke-dashoffset: -280; opacity: 0.2; }
         }
         .gl-dots { display: flex; gap: 6px; align-items: center; }
-        .gl-dot { width: 8px; height: 8px; border-radius: 50%; background: #d4af37; animation: gl-bounce 1.2s ease-in-out infinite; }
-        .gl-dot:nth-child(1) { animation-delay: 0s; background: #008c45; }
-        .gl-dot:nth-child(2) { animation-delay: 0.2s; background: #d4af37; }
-        .gl-dot:nth-child(3) { animation-delay: 0.4s; background: #0b223d; }
-        @keyframes gl-bounce { 0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; } 40% { transform: scale(1.1); opacity: 1; } }
-        .gl-text { font-family: 'Cairo', sans-serif !important; font-size: 15px; font-weight: 700; color: #0b223d; margin: 0; }
-        .gl-sub  { font-family: 'Cairo', sans-serif !important; font-size: 12px; font-weight: 500; color: #64748b; margin: 0; }
+        .gl-dot { width: 8px; height: 8px; border-radius: 50%; animation: gl-bounce 1.2s ease-in-out infinite; }
+        .gl-dot:nth-child(1) { animation-delay: 0s;   background: #C62828; }
+        .gl-dot:nth-child(2) { animation-delay: 0.2s; background: #EF4444; }
+        .gl-dot:nth-child(3) { animation-delay: 0.4s; background: #1E293B; }
+        @keyframes gl-bounce {
+            0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+            40%           { transform: scale(1.15); opacity: 1; }
+        }
+        .gl-text { font-family: 'Cairo', sans-serif !important; font-size: 15px; font-weight: 800; color: #0F172A; margin: 0; }
+        .gl-sub  { font-family: 'Cairo', sans-serif !important; font-size: 12px; font-weight: 600; color: #64748B; margin: 0; }
         #global-loader .loader-img { display: none !important; }
     </style>
     @stack('css')
@@ -231,20 +148,38 @@
 <!-- BACKGROUND-IMAGE -->
 <div class="login-img">
 
-    <!-- GLOABAL LOADER -->
+    <!-- GLOBAL LOADER -->
     <div id="global-loader">
         <div class="gl-box">
-            <img src="{{ asset('Admin/imgs/loader.webp') }}" alt="جاري التحميل" class="gl-plane-img">
+            <div class="wd-ecg-wrap" aria-hidden="true">
+                <div class="wd-drop-pulse">
+                    <svg viewBox="0 0 36 44" width="32" height="40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M18 2C18 2 4 17.6 4 28C4 35.732 10.268 42 18 42C25.732 42 32 35.732 32 28C32 17.6 18 2 18 2Z" fill="url(#wdAuthDrop)"/>
+                        <path d="M12.5 28.5C12.5 31.8 14.9 34.5 18 34.5" stroke="rgba(255,255,255,0.65)" stroke-width="2.4" stroke-linecap="round"/>
+                        <defs>
+                            <linearGradient id="wdAuthDrop" x1="18" y1="2" x2="18" y2="42" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#EF4444"/>
+                                <stop offset="1" stop-color="#B91C1C"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <svg class="wd-ecg-svg" viewBox="0 0 180 56" width="180" height="56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polyline class="wd-ecg-track" points="0,30 34,30 46,30 56,14 66,46 78,8 90,42 100,24 110,30 144,30 180,30"/>
+                    <polyline class="wd-ecg-line" points="0,30 34,30 46,30 56,14 66,46 78,8 90,42 100,24 110,30 144,30 180,30"/>
+                </svg>
+            </div>
             <div class="gl-dots">
                 <div class="gl-dot"></div>
                 <div class="gl-dot"></div>
                 <div class="gl-dot"></div>
             </div>
-            <p class="gl-text">جاري التحميل...</p>
-            <p class="gl-sub">يرجى الانتظار</p>
+            <p class="gl-text">جاري تسجيل الدخول...</p>
+            <p class="gl-sub">{{ setting()->name }} — يرجى الانتظار</p>
         </div>
     </div>
-    <!-- End GLOABAL LOADER -->
+    <!-- End GLOBAL LOADER -->
+
     <!-- PAGE -->
     <div class="page">
         <div class="">
@@ -254,6 +189,7 @@
     <!-- END PAGE -->
 </div>
 <!-- BACKGROUND-IMAGE CLOSED -->
+
 <!-- JQUERY JS -->
 <script src="{{url('Admin')}}/assets/js/jquery-3.4.1.min.js"></script>
 
@@ -275,7 +211,6 @@
 
 <!-- CUSTOM SCROLLBAR JS-->
 <script src="{{url('Admin')}}/assets/plugins/scroll-bar/jquery.mCustomScrollbar.concat.min.js"></script>
-
 
 <!-- CUSTOM JS -->
 <script src="{{url('Admin')}}/assets/js/custom.js"></script>

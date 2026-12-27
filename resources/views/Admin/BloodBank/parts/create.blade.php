@@ -64,6 +64,14 @@
             <input type="number" min="5" max="500" class="form-control form-control-solid" name="radius_km" value="100"/>
         </x-form.input>
 
+        <x-form.input class="col-sm-6" title="خط العرض GPS (Latitude)" :required="false">
+            <input type="number" step="0.000001" class="form-control form-control-solid" placeholder="مثال: 30.0315" name="lat"/>
+        </x-form.input>
+
+        <x-form.input class="col-sm-6" title="خط الطول GPS (Longitude)" :required="false">
+            <input type="number" step="0.000001" class="form-control form-control-solid" placeholder="مثال: 31.2279" name="lng"/>
+        </x-form.input>
+
         <x-form.input class="col-sm-6" title="حالة التوثيق" :required="true">
             <select name="is_verified" class="form-control form-control-solid">
                 <option value="1">موثّق</option>

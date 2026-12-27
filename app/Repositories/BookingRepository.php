@@ -27,11 +27,72 @@ class BookingRepository
             ->count();
     }
 
-    public function getAdminDataTableQuery(): Builder
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function getAdminDataTableQuery(array $filters = []): Builder
+    {
+        $query = $this->model->newQuery()
+            ->with(['bloodBank.city', 'city', 'items.bloodProduct', 'ratings']);
+
+        if (! empty($filters['status'])) {
+            $query->where('status', (string) $filters['status']);
+        }
+
+        if (! empty($filters['source'])) {
+            $query->where('source', (string) $filters['source']);
+        }
+
+        if (! empty($filters['blood_bank_id'])) {
+            $query->where('blood_bank_id', (int) $filters['blood_bank_id']);
+        }
+
+        return $query->latest('id');
+    }
+
+    /**
+     * @return array<string, int|float>
+     */
+    public function getPlatformSummary(): array
+    {
+        $row = $this->model->newQuery()
+            ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw("SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count")
+            ->selectRaw("SUM(CASE WHEN status = 'accepted' THEN 1 ELSE 0 END) as accepted_count")
+            ->selectRaw("SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) as done_count")
+            ->selectRaw("SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count")
+            ->selectRaw("SUM(CASE WHEN status = 'done' THEN total_amount ELSE 0 END) as collected_rev")
+            ->selectRaw("SUM(CASE WHEN status IN ('pending', 'accepted') THEN total_amount ELSE 0 END) as expected_rev")
+            ->selectRaw("SUM(CASE WHEN status = 'done' THEN total_bags ELSE 0 END) as bags_done")
+            ->first();
+
+        $total = (int) ($row->total_count ?? 0);
+        $done = (int) ($row->done_count ?? 0);
+        $rate = $total > 0 ? round(($done / $total) * 100, 1) : 0.0;
+
+        return [
+            'total' => $total,
+            'pending' => (int) ($row->pending_count ?? 0),
+            'accepted' => (int) ($row->accepted_count ?? 0),
+            'done' => $done,
+            'cancelled' => (int) ($row->cancelled_count ?? 0),
+            'collected_revenue' => (float) ($row->collected_rev ?? 0),
+            'expected_revenue' => (float) ($row->expected_rev ?? 0),
+            'bags_done' => (int) ($row->bags_done ?? 0),
+            'completion_rate' => $rate,
+        ];
+    }
+
+    /**
+     * @return Collection<int, Booking>
+     */
+    public function getRecent(int $limit = 6): Collection
     {
         return $this->model->newQuery()
-            ->with(['bloodBank.city', 'city', 'items.bloodProduct', 'ratings'])
-            ->latest('id');
+            ->with(['bloodBank', 'city'])
+            ->latest('id')
+            ->limit($limit)
+            ->get();
     }
 
     public function getBankDataTableQuery(int $bankId): Builder

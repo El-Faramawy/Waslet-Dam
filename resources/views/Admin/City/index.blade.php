@@ -8,6 +8,7 @@
         <x-list.card-body :responsive="true">
             <th class="text-white"><input type="checkbox" id="master"></th>
             <th class="text-white">الاسم</th>
+            <th class="text-white">العاصمة / المركز</th>
             <th class="text-white">الترتيب</th>
             <th class="text-white">الحالة</th>
             <th class="text-white">تحكم</th>
@@ -21,6 +22,7 @@
         var columns = [
             {data: 'checkbox', name: 'checkbox', orderable: false, searchable: false},
             {data: 'name', name: 'name'},
+            {data: 'capital_city', name: 'capital_city'},
             {data: 'sort_order', name: 'sort_order'},
             {data: 'status', name: 'status'},
             {data: 'action', name: 'action', orderable: false, searchable: false},

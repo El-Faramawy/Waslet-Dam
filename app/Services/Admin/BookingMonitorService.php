@@ -4,27 +4,39 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\Models\BloodBank;
 use App\Models\Booking;
+use App\Repositories\BloodBankRepository;
 use App\Repositories\BookingRepository;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Yajra\DataTables\DataTables;
 
 class BookingMonitorService
 {
-    public function __construct(protected BookingRepository $bookingRepository)
-    {
+    public function __construct(
+        protected BookingRepository $bookingRepo,
+        protected BloodBankRepository $bankRepo
+    ) {
     }
 
-    public function getDataTable(): JsonResponse
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function getDataTable(array $filters = []): JsonResponse
     {
-        $query = $this->bookingRepository->getAdminDataTableQuery();
+        $query = $this->bookingRepo->getAdminDataTableQuery($filters);
 
         return DataTables::of($query)
-            ->editColumn('code', fn (Booking $booking): string => '<span class="font-monospace">' . e($booking->code) . '</span>')
+            ->editColumn(
+                'code',
+                fn (Booking $booking): string => '<span class="font-monospace font-weight-bold text-primary">'
+                    . e($booking->code) . '</span>'
+            )
             ->addColumn('bank_name', fn (Booking $booking): string => e($booking->bloodBank?->name ?? '-'))
             ->editColumn('patient_name', fn (Booking $booking): string => e($booking->patient_name))
             ->editColumn('source', fn (Booking $booking): string => $this->formatSource($booking->source))
-            ->editColumn('total_amount', fn (Booking $booking): string => number_format($booking->total_amount) . ' ج')
+            ->editColumn('total_amount', fn (Booking $booking): string => number_format($booking->total_amount) . ' ج.م')
             ->addColumn('status_badge', fn (Booking $booking): string => $this->formatStatus($booking->status))
             ->addColumn(
                 'created_formatted',
@@ -37,7 +49,15 @@ class BookingMonitorService
 
     public function findBookingDetails(int $id): ?Booking
     {
-        return $this->bookingRepository->findById($id);
+        return $this->bookingRepo->findById($id);
+    }
+
+    /**
+     * @return Collection<int, BloodBank>
+     */
+    public function getActiveBanks(): Collection
+    {
+        return $this->bankRepo->getActiveList();
     }
 
     protected function formatSource(string $source): string

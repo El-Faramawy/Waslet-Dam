@@ -18,10 +18,14 @@ class BookingController extends AdminBaseController
     public function index(Request $request): View|JsonResponse
     {
         if ($request->ajax()) {
-            return $this->bookingService->getDataTable();
+            $filters = $request->only(['status', 'source', 'blood_bank_id']);
+
+            return $this->bookingService->getDataTable($filters);
         }
 
-        return view('Admin.Booking.index');
+        $banks = $this->bookingService->getActiveBanks();
+
+        return view('Admin.Booking.index', compact('banks'));
     }
 
     public function show(int $id): View

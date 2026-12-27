@@ -37,6 +37,8 @@ class UpdateBloodBankRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:6'],
             'coverage_mode' => ['required', Rule::in(['gov', 'radius'])],
             'radius_km' => ['required', 'integer', 'min:5', 'max:500'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'terms_text' => ['nullable', 'string', 'max:2000'],
             'is_verified' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],

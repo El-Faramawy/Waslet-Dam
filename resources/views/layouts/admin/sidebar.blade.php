@@ -1,12 +1,15 @@
+@php
+    $sidebarLogo = setting()->logo ? get_file(setting()->logo) : asset('Site/assets/img/logo.png');
+@endphp
 <!--APP-SIDEBAR-->
 <div class="app-sidebar__overlay" data-toggle="sidebar"></div>
 <aside class="app-sidebar">
     <div class="side-header">
         <a class="header-brand1" href="{{ route('admin.home') }}">
-            <img src="{{ get_file(setting()->logo) }}" class="header-brand-img desktop-logo" alt="logo">
-            <img src="{{ get_file(setting()->logo) }}" class="header-brand-img toggle-logo" alt="logo">
-            <img src="{{ get_file(setting()->logo) }}" class="header-brand-img light-logo" alt="logo">
-            <img src="{{ get_file(setting()->logo) }}" class="header-brand-img light-logo1" alt="logo">
+            <img src="{{ $sidebarLogo }}" class="header-brand-img desktop-logo" alt="{{ setting()->name }}">
+            <img src="{{ $sidebarLogo }}" class="header-brand-img toggle-logo" alt="{{ setting()->name }}">
+            <img src="{{ $sidebarLogo }}" class="header-brand-img light-logo" alt="{{ setting()->name }}">
+            <img src="{{ $sidebarLogo }}" class="header-brand-img light-logo1" alt="{{ setting()->name }}">
         </a>
     </div>
     <ul class="side-menu">

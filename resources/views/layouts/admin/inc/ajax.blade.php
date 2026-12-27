@@ -11,13 +11,18 @@
     var editUrlPattern = @json($editRoute);
 
     var loader = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 20px;gap:12px;">
-            <img src="{{ asset('Admin/imgs/loader.webp') }}" alt="جاري التحميل" style="width:160px;max-width:90%;height:auto;display:block;border-radius:10px;box-shadow:0 8px 18px rgba(11,34,61,0.15);">
-            <p style="font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;color:#0b223d;margin:0;">جاري تحميل البيانات...</p>
-            <div style="display:flex;gap:6px;">
-                <span style="width:8px;height:8px;border-radius:50%;background:#008c45;animation:gl-bounce 1.2s ease-in-out infinite;"></span>
-                <span style="width:8px;height:8px;border-radius:50%;background:#d4af37;animation:gl-bounce 1.2s ease-in-out infinite 0.2s;"></span>
-                <span style="width:8px;height:8px;border-radius:50%;background:#0b223d;animation:gl-bounce 1.2s ease-in-out infinite 0.4s;"></span>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 20px;gap:14px;">
+            <div class="wd-ecg-wrap wd-ecg-compact">
+                <svg class="wd-ecg-svg" viewBox="0 0 180 56" width="145" height="44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <polyline class="wd-ecg-track" points="0,30 34,30 46,30 56,14 66,46 78,8 90,42 100,24 110,30 144,30 180,30"/>
+                    <polyline class="wd-ecg-line" points="0,30 34,30 46,30 56,14 66,46 78,8 90,42 100,24 110,30 144,30 180,30"/>
+                </svg>
+            </div>
+            <p style="font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;color:#1E293B;margin:0;">جاري تحميل البيانات...</p>
+            <div class="gl-dots">
+                <span class="gl-dot"></span>
+                <span class="gl-dot"></span>
+                <span class="gl-dot"></span>
             </div>
         </div>
     `;
@@ -175,7 +180,7 @@
                     previous: "<i class='fa fa-angle-right ml-1'></i> السابق",
                     next: "التالي <i class='fa fa-angle-left mr-1'></i>"
                 },
-                "sProcessing": '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:6px;"><img src="{{ asset('Admin/imgs/loader.webp') }}" style="width:110px;height:auto;border-radius:8px;"><span style="font-family:\'Cairo\',sans-serif;font-weight:700;font-size:13px;color:#0b223d;">جاري التحميل...</span></div>',
+                "sProcessing": '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 18px;gap:6px;"><svg class="wd-ecg-svg" viewBox="0 0 180 56" width="120" height="36" fill="none" xmlns="http://www.w3.org/2000/svg"><polyline class="wd-ecg-track" points="0,30 34,30 46,30 56,14 66,46 78,8 90,42 100,24 110,30 144,30 180,30"/><polyline class="wd-ecg-line" points="0,30 34,30 46,30 56,14 66,46 78,8 90,42 100,24 110,30 144,30 180,30"/></svg><span style="font-family:\'Cairo\',sans-serif;font-weight:700;font-size:13px;color:#1E293B;">جاري التحميل...</span></div>',
                 "sLengthMenu": "اظهار _MENU_ سجل",
                 "sZeroRecords": "لا يوجد نتائج",
                 "sInfo": "اظهار _START_ الى  _END_ من _TOTAL_ سجل",
@@ -264,7 +269,7 @@
             destroy: true,
             info: false,
             lengthChange: true,
-            "lengthMenu": [[10, 25, 50, -1], [10, 25, 50, "All"]],     // page length options
+            "lengthMenu": [[10, 25, 50, -1], [10, 25, 50, "الكل"]],     // page length options
             pageLength: 10,
 
         });

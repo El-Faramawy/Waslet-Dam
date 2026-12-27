@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Admin\BloodBank;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreBloodBankRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    public function rules(): array
+    {
+        return [
+            'code' => ['required', 'string', 'max:50', 'unique:blood_banks,code'],
+            'name' => ['required', 'string', 'max:255'],
+            'hospital_name' => ['required', 'string', 'max:255'],
+            'kind' => ['required', Rule::in(['hospital', 'bank', 'center'])],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
+            'address' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'phone_alt' => ['nullable', 'string', 'max:30'],
+            'hours' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:blood_banks,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'coverage_mode' => ['required', Rule::in(['gov', 'radius'])],
+            'radius_km' => ['required', 'integer', 'min:5', 'max:500'],
+            'terms_text' => ['nullable', 'string', 'max:2000'],
+            'is_verified' => ['required', 'boolean'],
+            'is_active' => ['required', 'boolean'],
+        ];
+    }
+}

@@ -23,6 +23,9 @@ class AdminService
         $query = $this->repository->getDataTableQuery($currentAdminId);
 
         return DataTables::of($query)
+            ->editColumn('name', fn (Admin $admin): string => e($admin->name))
+            ->editColumn('email', fn (Admin $admin): string => e($admin->email))
+            ->editColumn('phone', fn (Admin $admin): string => e($admin->phone ?? '-'))
             ->addColumn('status_badge', fn (Admin $admin): string => tableStatus((bool) $admin->is_active))
             ->addColumn('action', fn (Admin $admin): string => tableAction($admin->id, true, true))
             ->addColumn('checkbox', fn (Admin $admin): string => tableCheckbox($admin->id))

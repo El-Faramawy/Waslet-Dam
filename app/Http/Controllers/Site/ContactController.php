@@ -4,25 +4,35 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Site;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Site\Contact\StoreContactMessageRequest;
+use App\Repositories\CityRepository;
 use App\Services\Contact\ContactService;
 use App\Services\Contact\DTO\ContactMessageDTO;
 use Illuminate\Http\JsonResponse;
+use Illuminate\View\View;
 
-class ContactController extends Controller
+class ContactController extends SiteBaseController
 {
-    public function __construct(protected ContactService $contactService)
+    public function __construct(
+        protected ContactService $contactService,
+        protected CityRepository $cityRepository
+    ) {
+    }
+
+    public function index(): View
     {
+        $cities = $this->cityRepository->getAllActive();
+
+        return view('Site.contact', compact('cities'));
     }
 
     public function store(StoreContactMessageRequest $request): JsonResponse
     {
-        $contactMessageDto = ContactMessageDTO::fromRequest($request);
-        $this->contactService->sendMessage($contactMessageDto);
+        $messageDto = ContactMessageDTO::fromRequest($request);
+        $message = $this->contactService->sendMessage($messageDto);
 
         return response()->json([
-            'status' => true,
+            'data' => ['code' => $message->code],
             'message' => __('messages.contact.sent_success'),
         ]);
     }

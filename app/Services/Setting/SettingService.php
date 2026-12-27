@@ -37,6 +37,6 @@ class SettingService
 
         $this->settingRepository->update($setting, $data);
 
-        return $setting->fresh();
+        return $setting->fresh() ?? $setting;
     }
 }

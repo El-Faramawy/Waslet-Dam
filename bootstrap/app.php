@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Exceptions\BusinessException;
 use App\Http\Middleware\Admin;
+use App\Http\Middleware\Bank;
+use App\Http\Middleware\Patient;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,13 +18,15 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin' => Admin::class,
+            'bank' => Bank::class,
+            'patient' => Patient::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -40,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return new JsonResponse(
                 [
                     'code' => $exception->getStatusCode(),
+                    'message' => __($exception->getErrorKey()),
                     'errors' => [__($exception->getErrorKey())],
                     'data' => null,
                     'messages' => [],
@@ -57,6 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return new JsonResponse(
                 [
                     'code' => 401,
+                    'message' => __('messages.auth.unauthenticated'),
                     'errors' => [__('messages.auth.unauthenticated')],
                     'data' => null,
                     'messages' => [],
@@ -81,6 +87,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return new JsonResponse(
                 [
                     'code' => 422,
+                    'message' => $formattedErrors[0] ?? __('messages.general.server_error'),
                     'errors' => $formattedErrors,
                     'data' => null,
                     'messages' => [],
@@ -104,6 +111,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return new JsonResponse(
                 [
                     'code' => $exception->getStatusCode(),
+                    'message' => $message,
                     'errors' => [$message],
                     'data' => null,
                     'messages' => [],
@@ -129,6 +137,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return new JsonResponse(
                 [
                     'code' => 500,
+                    'message' => $errorMessage,
                     'errors' => [$errorMessage],
                     'data' => null,
                     'messages' => [],

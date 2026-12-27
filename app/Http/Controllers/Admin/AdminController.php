@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Admin\StoreAdminRequest;
 use App\Http\Requests\Admin\Admin\UpdateAdminRequest;
 use App\Http\Requests\Admin\Common\MultiDeleteRequest;
@@ -15,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class AdminController extends Controller
+class AdminController extends AdminBaseController
 {
     public function __construct(protected AdminService $adminService)
     {

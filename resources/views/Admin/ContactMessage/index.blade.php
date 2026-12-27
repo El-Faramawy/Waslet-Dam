@@ -1,11 +1,14 @@
 @extends('layouts.admin.app')
-@section('page_title') رسائل واستفسارات العملاء @endsection
+@section('page_title') رسائل وتذاكر التواصل @endsection
 
 @section('content')
     <x-list.card>
-        <x-list.card-header name="رسائل واستفسارات العملاء" :add_button="false" :delete_button="true"></x-list.card-header>
+        <x-list.card-header name="رسائل وتذاكر التواصل" :add_button="false" :delete_button="true"></x-list.card-header>
         <x-list.card-body :responsive="true">
             <th class="text-white"><input type="checkbox" id="master"></th>
+            <th class="text-white">الكود</th>
+            <th class="text-white">المصدر</th>
+            <th class="text-white">الأولوية</th>
             <th class="text-white">الاسم</th>
             <th class="text-white">رقم الهاتف / واتساب</th>
             <th class="text-white">المحافظة</th>

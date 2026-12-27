@@ -46,4 +46,9 @@ class ContactMessage extends Model
     {
         return $this->belongsTo(City::class);
     }
+
+    public function bloodBank(): BelongsTo
+    {
+        return $this->belongsTo(BloodBank::class);
+    }
 }

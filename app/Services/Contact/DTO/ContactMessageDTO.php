@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Contact\DTO;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\Site\Contact\StoreContactMessageRequest;
 
 readonly class ContactMessageDTO
 {
@@ -18,15 +18,17 @@ readonly class ContactMessageDTO
     ) {
     }
 
-    public static function fromRequest(Request $request): self
+    public static function fromRequest(StoreContactMessageRequest $request): self
     {
+        $validated = $request->validated();
+
         return new self(
-            name: (string) $request->input('name'),
-            phone: (string) $request->input('phone'),
-            message: (string) $request->input('message'),
-            cityId: $request->filled('city_id') ? (int) $request->input('city_id') : null,
-            subject: $request->filled('subject') ? (string) $request->input('subject') : null,
-            email: $request->filled('email') ? (string) $request->input('email') : null,
+            name: (string) $validated['name'],
+            phone: (string) $validated['phone'],
+            message: (string) $validated['message'],
+            cityId: isset($validated['city_id']) ? (int) $validated['city_id'] : null,
+            subject: $validated['subject'] ?? null,
+            email: $validated['email'] ?? null,
         );
     }
 

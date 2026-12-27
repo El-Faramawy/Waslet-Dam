@@ -29,14 +29,46 @@
 
         <li class="side-item side-item-category">
             <div class="side-category-badge">
-                <i class="fe fe-map-pin side-category-icon"></i>
-                <span class="side-category-text">البيانات الأساسية</span>
+                <i class="fe fe-database side-category-icon"></i>
+                <span class="side-category-text">المنظومة الطبية</span>
             </div>
         </li>
+
+        <x-sidebar-link href="{{ route('blood-banks.index') }}">
+            <i class="fe fe-activity side-menu__icon"></i>
+            <span class="side-menu__label">بنوك الدم</span>
+        </x-sidebar-link>
+
+        <x-sidebar-link href="{{ route('blood-products.index') }}">
+            <i class="fe fe-layers side-menu__icon"></i>
+            <span class="side-menu__label">المشتقات الدموية</span>
+        </x-sidebar-link>
+
+        <x-sidebar-link href="{{ route('chronic-conditions.index') }}">
+            <i class="fe fe-heart side-menu__icon"></i>
+            <span class="side-menu__label">الأمراض المزمنة</span>
+        </x-sidebar-link>
 
         <x-sidebar-link href="{{ route('cities.index') }}">
             <i class="fe fe-map-pin side-menu__icon"></i>
             <span class="side-menu__label">المحافظات</span>
+        </x-sidebar-link>
+
+        <li class="side-item side-item-category">
+            <div class="side-category-badge">
+                <i class="fe fe-eye side-category-icon"></i>
+                <span class="side-category-text">المتابعة والتواصل</span>
+            </div>
+        </li>
+
+        <x-sidebar-link href="{{ route('bookings.index') }}">
+            <i class="fe fe-calendar side-menu__icon"></i>
+            <span class="side-menu__label">مراقبة الحجوزات</span>
+        </x-sidebar-link>
+
+        <x-sidebar-link href="{{ route('booking-ratings.index') }}">
+            <i class="fe fe-star side-menu__icon"></i>
+            <span class="side-menu__label">مراقبة التقييمات</span>
         </x-sidebar-link>
 
         <x-sidebar-link href="{{ route('contact-messages.index') }}">

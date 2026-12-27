@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\BloodBank;
+use App\Models\Patient;
 use App\Models\User;
 
 return [
@@ -47,6 +49,14 @@ return [
             'driver' => 'session',
             'provider' => 'admins',
         ],
+        'bank' => [
+            'driver' => 'session',
+            'provider' => 'banks',
+        ],
+        'patient' => [
+            'driver' => 'session',
+            'provider' => 'patients',
+        ],
     ],
 
     /*
@@ -75,6 +85,16 @@ return [
         'admins' => [
             'driver' => 'eloquent',
             'model' => Admin::class,
+        ],
+
+        'banks' => [
+            'driver' => 'eloquent',
+            'model' => BloodBank::class,
+        ],
+
+        'patients' => [
+            'driver' => 'eloquent',
+            'model' => Patient::class,
         ],
     ],
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Traits;
 
+use App\Support\AssetHelper;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,33 +16,30 @@ trait UploadTrait
             return $oldPath;
         }
 
-        // Delete old file if present
         if ($oldPath) {
-            $cleanOld = $oldPath;
-            if (filter_var($cleanOld, FILTER_VALIDATE_URL)) {
-                $parsed = parse_url($cleanOld, PHP_URL_PATH);
-                if ($parsed && str_contains($parsed, '/storage/')) {
-                    $cleanOld = substr($parsed, strpos($parsed, '/storage/') + 9);
-                } else {
-                    $cleanOld = ltrim((string) $parsed, '/');
-                }
-            }
-
-            $cleanOld = ltrim($cleanOld, '/');
-            if (str_starts_with($cleanOld, 'storage/')) {
-                $cleanOld = substr($cleanOld, 8);
-            }
-
-            if (! str_contains($cleanOld, 'default.jpg')) {
-                if (Storage::disk('public')->exists($cleanOld)) {
-                    Storage::disk('public')->delete($cleanOld);
-                } elseif (file_exists(public_path($cleanOld))) {
-                    @unlink(public_path($cleanOld));
-                }
-            }
+            $this->deleteOldFile($oldPath);
         }
 
-        // Store file in public storage disk
         return $file->store($folder, 'public');
+    }
+
+    protected function deleteOldFile(string $oldPath): void
+    {
+        $cleanPath = AssetHelper::normalizeStoragePath($oldPath);
+
+        if ($cleanPath === '' || str_contains($cleanPath, 'default.jpg')) {
+            return;
+        }
+
+        if (Storage::disk('public')->exists($cleanPath)) {
+            Storage::disk('public')->delete($cleanPath);
+
+            return;
+        }
+
+        $publicPath = public_path($cleanPath);
+        if (is_file($publicPath) && is_writable($publicPath)) {
+            unlink($publicPath);
+        }
     }
 }

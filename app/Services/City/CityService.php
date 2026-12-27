@@ -22,6 +22,7 @@ class CityService
 
         return DataTables::of($query)
             ->addColumn('checkbox', fn (City $city): string => tableCheckbox($city->id))
+            ->editColumn('name', fn (City $city): string => e($city->name))
             ->addColumn('status', fn (City $city): string => tableStatus((bool) $city->is_active))
             ->addColumn('action', fn (City $city): string => tableAction($city->id, true, true))
             ->escapeColumns([])

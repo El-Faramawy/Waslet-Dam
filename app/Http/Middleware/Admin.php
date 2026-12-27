@@ -19,11 +19,14 @@ class Admin
     public function handle(Request $request, Closure $next): Response
     {
         if (! Auth::guard('admin')->check()) {
-            return redirect()->route('login');
-        }
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'data' => null,
+                    'message' => __('messages.auth.unauthenticated'),
+                ], 401);
+            }
 
-        if ($request->is('admin/login') || $request->routeIs('login')) {
-            return redirect()->route('admin.home');
+            return redirect()->route('login');
         }
 
         return $next($request);

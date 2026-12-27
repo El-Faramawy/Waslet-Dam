@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Site;
+
+use App\Http\Requests\Site\Booking\StoreDirectBookingRequest;
+use App\Models\Patient;
+use App\Repositories\BloodBankRepository;
+use App\Repositories\CityRepository;
+use App\Services\BloodBank\BankPricingService;
+use App\Services\BloodBank\BloodBankSearchService;
+use App\Services\Booking\BookingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class BookingController extends SiteBaseController
+{
+    public function __construct(
+        protected BookingService $bookingService,
+        protected BankPricingService $pricingService,
+        protected BloodBankRepository $bankRepository,
+        protected CityRepository $cityRepository
+    ) {
+    }
+
+    public function create(Request $request): View
+    {
+        $bankCode = (string) $request->query('bank', '');
+        $bank = $this->bankRepository->findByLogin($bankCode);
+        abort_if($bank === null || ! $bank->is_active, 404);
+
+        $catalog = $this->pricingService->getBankCatalog($bank);
+        $cities = $this->cityRepository->getAllActive();
+        $bloodTypes = BloodBankSearchService::BLOOD_TYPES;
+        $preselectKind = (string) $request->query('kind', 'blood');
+        $preselectType = (string) $request->query('type', 'A+');
+        $currentPatient = patient()->user();
+
+        return view('Site.booking', compact(
+            'catalog',
+            'cities',
+            'bloodTypes',
+            'preselectKind',
+            'preselectType',
+            'currentPatient'
+        ));
+    }
+
+    public function store(StoreDirectBookingRequest $request): JsonResponse
+    {
+        $currentUser = patient()->user();
+        $activePatient = $currentUser instanceof Patient ? $currentUser : null;
+
+        $booking = $this->bookingService->createDirectBooking(
+            $request->validated(),
+            $activePatient,
+            $request->file('letter_file'),
+            $request->file('id_file')
+        );
+
+        return response()->json([
+            'data' => [
+                'code' => $booking->code,
+                'total_amount' => $booking->total_amount,
+            ],
+            'message' => 'تم تأكيد حجزك بنجاح برقم ' . $booking->code,
+        ]);
+    }
+}

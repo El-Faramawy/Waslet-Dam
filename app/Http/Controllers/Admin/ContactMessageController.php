@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Common\MultiDeleteRequest;
 use App\Http\Requests\Admin\ContactMessage\UpdateContactMessageRequest;
 use App\Models\ContactMessage;
@@ -13,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class ContactMessageController extends Controller
+class ContactMessageController extends AdminBaseController
 {
     public function __construct(protected ContactService $service)
     {
@@ -30,7 +29,7 @@ class ContactMessageController extends Controller
 
     public function edit(ContactMessage $contactMessage): View
     {
-        $message = $contactMessage->load('city');
+        $message = $contactMessage->load(['city', 'bloodBank']);
 
         return view('Admin.ContactMessage.parts.edit', compact('message'));
     }
@@ -49,8 +48,8 @@ class ContactMessageController extends Controller
         $statusText = $isRead ? 'مقروءة' : 'جديدة';
 
         return response()->json([
+            'data' => ['is_read' => $isRead],
             'message' => "تم تحديث حالة الرسالة بنجاح إلى: {$statusText}",
-            'is_read' => $isRead,
         ]);
     }
 

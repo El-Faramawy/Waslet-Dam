@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', setting()->name ?? 'وصلة دم')</title>
+    <title>@yield('title', (setting()->name ?: 'وصلة دم'))</title>
     <meta name="description" content="@yield('meta_description', 'وصلة دم - منصة تربط المرضى ببنوك الدم والمستشفيات لمعرفة توفر فصائل الدم والمشتقات الدموية والحجز الفوري.')">
     <meta name="theme-color" content="#C62828">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -16,22 +16,23 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('Site/assets/css/style.css') }}">
-
     @stack('styles')
 </head>
-<body>
-    <main>
-        @yield('content')
-    </main>
+<body @yield('body_attrs')>
+    @yield('content')
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ asset('Site/assets/js/core/config.js') }}"></script>
-    <script src="{{ asset('Site/assets/js/core/data.js') }}"></script>
-    <script src="{{ asset('Site/assets/js/core/api.js') }}"></script>
     <script src="{{ asset('Site/assets/js/core/ui.js') }}"></script>
     <script src="{{ asset('Site/assets/js/core/animations.js') }}"></script>
-
+    <script>
+        $.ajaxSetup({
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'Accept': 'application/json'
+            }
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

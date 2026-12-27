@@ -98,7 +98,7 @@ app/
 
 ## Code Quality & Verification Commands
 
-Run inside Docker workspace (`laradock-workspace-1` at `/var/www/Projects/wasla/Wasla2`):
+Run inside Docker workspace (`laradock-workspace-1` at `/var/www/Projects/wasla`):
 
 ```bash
 # Laravel Pint (PSR-12 formatting)

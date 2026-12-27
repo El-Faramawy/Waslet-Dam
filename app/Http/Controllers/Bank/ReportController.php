@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Bank;
 
 use App\Models\BloodBank;
+use App\Repositories\BloodProductRepository;
 use App\Services\Analytics\BankAnalyticsService;
+use App\Services\BloodBank\BankPortalViewService;
+use App\Services\BloodBank\BloodBankSearchService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends BankBaseController
 {
-    public function __construct(protected BankAnalyticsService $analyticsService)
-    {
+    public function __construct(
+        protected BankAnalyticsService $analyticsService,
+        protected BankPortalViewService $viewService,
+        protected BloodProductRepository $productRepository
+    ) {
     }
 
     public function index(Request $request): View
@@ -21,13 +27,17 @@ class ReportController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $period = (string) $request->query('period', 'month');
-        $from = $request->query('from') ? (string) $request->query('from') : null;
-        $to = $request->query('to') ? (string) $request->query('to') : null;
+        $report = $this->analyticsService->buildDashboard(
+            $currentBank,
+            (string) $request->query('period', 'month'),
+            $request->query('from') ? (string) $request->query('from') : null,
+            $request->query('to') ? (string) $request->query('to') : null
+        );
+        $logRows = $this->viewService->buildReportLogRows($report['bookings']);
+        $products = $this->productRepository->getAllActive();
+        $bloodTypes = BloodBankSearchService::BLOOD_TYPES;
 
-        $report = $this->analyticsService->buildDashboard($currentBank, $period, $from, $to);
-
-        return view('Bank.reports', compact('currentBank', 'report'));
+        return view('Bank.reports', compact('currentBank', 'report', 'logRows', 'products', 'bloodTypes'));
     }
 
     public function exportCsv(Request $request): StreamedResponse
@@ -35,10 +45,12 @@ class ReportController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $period = (string) $request->query('period', 'all');
-        $from = $request->query('from') ? (string) $request->query('from') : null;
-        $to = $request->query('to') ? (string) $request->query('to') : null;
-        $report = $this->analyticsService->buildDashboard($currentBank, $period, $from, $to);
+        $report = $this->analyticsService->buildDashboard(
+            $currentBank,
+            (string) $request->query('period', 'all'),
+            $request->query('from') ? (string) $request->query('from') : null,
+            $request->query('to') ? (string) $request->query('to') : null
+        );
 
         return response()->streamDownload(function () use ($report): void {
             $handle = fopen('php://output', 'wb');
@@ -47,7 +59,6 @@ class ReportController extends BankBaseController
             }
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['الكود', 'المريض', 'الهاتف', 'المصدر', 'الأكياس', 'المبلغ', 'الحالة', 'التاريخ']);
-
             foreach ($report['bookings'] as $booking) {
                 fputcsv($handle, [
                     $booking->code,

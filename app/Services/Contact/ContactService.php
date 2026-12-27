@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Contact;
 
+use App\Models\BloodBank;
 use App\Models\ContactMessage;
 use App\Repositories\ContactMessageRepository;
 use App\Services\Contact\DTO\ContactMessageDTO;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Yajra\DataTables\DataTables;
 
@@ -42,6 +44,34 @@ class ContactService
     public function sendMessage(ContactMessageDTO $messageDto): ContactMessage
     {
         return $this->messageRepository->create($messageDto->toArray());
+    }
+
+    /**
+     * @return Collection<int, ContactMessage>
+     */
+    public function getBankTickets(int $bankId): Collection
+    {
+        return $this->messageRepository->getByBank($bankId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function createBankTicket(BloodBank $bank, array $data): ContactMessage
+    {
+        return $this->messageRepository->create([
+            'code' => 'TKT-' . random_int(10000, 99999),
+            'source' => 'bank',
+            'blood_bank_id' => $bank->id,
+            'city_id' => $bank->city_id,
+            'name' => $bank->name,
+            'phone' => $bank->phone,
+            'email' => $bank->email,
+            'subject' => (string) $data['subject'],
+            'priority' => (string) $data['priority'],
+            'message' => (string) $data['message'],
+            'is_read' => false,
+        ]);
     }
 
     /**

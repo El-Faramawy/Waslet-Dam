@@ -81,13 +81,47 @@ class BankPricingService
      */
     public function getPricingData(BloodBank $bank): array
     {
+        $products = $this->productRepository->getAllActive();
+        $tiersByProd = $this->tierRepository->getByBank($bank->id)->groupBy('blood_product_id');
+        $rulesByProd = $this->ruleRepository->getByBank($bank->id)->groupBy('blood_product_id');
+        $pricesByProd = $this->priceRepository->getByBank($bank->id)->groupBy('blood_product_id');
+
+        $productsData = [];
+        foreach ($products as $product) {
+            $prodTiers = $tiersByProd->get($product->id, collect());
+            $prodRules = $rulesByProd->get($product->id, collect())->keyBy('blood_type');
+            $prodPrices = $pricesByProd->get($product->id, collect())->keyBy('blood_type');
+            $baseMin = (int) ($prodTiers->min('price_per_bag') ?? $product->base_price);
+
+            $typeRows = [];
+            foreach (BloodBankSearchService::BLOOD_TYPES as $type) {
+                $rule = $prodRules->get($type);
+                $priceVal = (int) ($prodPrices->get($type)?->price ?? 0);
+                $diff = $priceVal - $baseMin;
+                $typeRows[] = [
+                    'type' => $type,
+                    'rule' => $rule,
+                    'allowed_ids' => is_array($rule?->allowed_tier_ids) ? $rule->allowed_tier_ids : [],
+                    'price_val' => $priceVal,
+                    'diff_label' => $priceVal > 0
+                        ? (($diff >= 0 ? '+' : '') . $diff . ' ج.م')
+                        : 'افتراضي (سعر الباقة)',
+                ];
+            }
+
+            $productsData[] = [
+                'product' => $product,
+                'tiers' => $prodTiers,
+                'base_min' => $baseMin,
+                'type_rows' => $typeRows,
+            ];
+        }
+
         return [
-            'products' => $this->productRepository->getAllActive(),
+            'products' => $products,
+            'products_data' => $productsData,
             'blood_types' => BloodBankSearchService::BLOOD_TYPES,
-            'tiers' => $this->tierRepository->getByBank($bank->id)->groupBy('blood_product_id'),
             'presets' => $this->presetRepository->getByBank($bank->id),
-            'rules' => $this->ruleRepository->getByBank($bank->id),
-            'type_prices' => $this->priceRepository->getByBank($bank->id),
         ];
     }
 

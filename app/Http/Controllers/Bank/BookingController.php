@@ -8,8 +8,8 @@ use App\Http\Requests\Bank\Booking\RatePatientRequest;
 use App\Http\Requests\Bank\Booking\UpdateBookingStatusRequest;
 use App\Models\BloodBank;
 use App\Models\Booking;
-use App\Repositories\BookingRepository;
 use App\Services\BloodBank\BankOperationsService;
+use App\Services\BloodBank\BankPortalViewService;
 use App\Services\Rating\BlindRatingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ use Illuminate\View\View;
 class BookingController extends BankBaseController
 {
     public function __construct(
-        protected BookingRepository $bookingRepository,
+        protected BankPortalViewService $viewService,
         protected BankOperationsService $opsService,
         protected BlindRatingService $ratingService
     ) {
@@ -29,20 +29,13 @@ class BookingController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $query = $this->bookingRepository->getBankDataTableQuery($currentBank->id);
-        $status = (string) $request->query('status', '');
-        $source = (string) $request->query('source', '');
+        $pageData = $this->viewService->getBookingsPageData(
+            $currentBank,
+            (string) $request->query('status', ''),
+            (string) $request->query('source', '')
+        );
 
-        if ($status !== '') {
-            $query->where('status', $status);
-        }
-        if ($source !== '') {
-            $query->where('source', $source);
-        }
-
-        $bookings = $query->paginate(20)->withQueryString();
-
-        return view('Bank.bookings', compact('currentBank', 'bookings', 'status', 'source'));
+        return view('Bank.bookings', array_merge(['currentBank' => $currentBank], $pageData));
     }
 
     public function updateStatus(UpdateBookingStatusRequest $request, Booking $booking): JsonResponse
@@ -50,11 +43,7 @@ class BookingController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $this->opsService->transitionBooking(
-            $currentBank,
-            $booking,
-            (string) $request->validated('status')
-        );
+        $this->opsService->transitionBooking($currentBank, $booking, (string) $request->validated('status'));
 
         return response()->json([
             'data' => null,

@@ -50,10 +50,16 @@ class BankOperationsService
             return $this->matcherService->matchesBank($loadedBank, $items, $req->city_id, $req->lat, $req->lng);
         })->map(function (BloodRequest $req) use ($loadedBank): array {
             $myOffer = $req->offers->firstWhere('blood_bank_id', $loadedBank->id);
+            $letterUrl = $req->letterDocument ? get_file($req->letterDocument->path) : '';
+            $idUrl = $req->idDocument ? get_file($req->idDocument->path) : '';
 
             return [
                 'request' => $req,
                 'my_offer' => $myOffer,
+                'state_key' => ($myOffer === null || $myOffer->status === 'withdrawn') ? 'new' : $myOffer->status,
+                'letter_url' => $letterUrl,
+                'id_url' => $idUrl,
+                'has_docs' => $letterUrl !== '' || $idUrl !== '',
                 'masked_phone' => $this->maskPhone($req->phone),
             ];
         })->values();

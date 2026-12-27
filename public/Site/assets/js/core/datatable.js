@@ -14,6 +14,15 @@
 
   var registry = [];
 
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function create(opts) {
     var $root = $(opts.container);
     if (!$root.length) return null;
@@ -35,16 +44,16 @@
     // Build static skeleton once so search input never loses focus!
     var headCells = columns.map(function (col) {
       var cls = (col.className ? col.className + ' ' : '') + (col.sortable ? 'wd-dt-sort' : '');
-      var attr = col.sortable ? ' data-key="' + WD.esc(col.key) + '"' : '';
+      var attr = col.sortable ? ' data-key="' + escHtml(col.key) + '"' : '';
       var icon = col.sortable ? ' <i class="bi bi-arrow-down-up wd-sort-ic"></i>' : '';
-      return '<th' + (cls ? ' class="' + $.trim(cls) + '"' : '') + attr + '>' + WD.esc(col.label) + icon + '</th>';
+      return '<th' + (cls ? ' class="' + $.trim(cls) + '"' : '') + attr + '>' + escHtml(col.label) + icon + '</th>';
     }).join('');
 
     $root.html(
       '<div class="wd-dt-bar no-print">' +
         '<div class="wd-dt-search">' +
           '<i class="bi bi-search"></i>' +
-          '<input type="search" class="form-control form-control-sm js-dt-q" id="' + uid + '_q" placeholder="' + WD.esc(opts.searchPlaceholder || 'بحث سريع...') + '">' +
+          '<input type="search" class="form-control form-control-sm js-dt-q" id="' + uid + '_q" placeholder="' + escHtml(opts.searchPlaceholder || 'بحث سريع...') + '">' +
         '</div>' +
         '<div class="d-flex flex-wrap align-items-center gap-2">' +
           '<span class="wd-chip py-1 px-2 small js-dt-badge">0 سجل</span>' +
@@ -123,7 +132,7 @@
       updateSortIcons();
 
       if (!total) {
-        $tbody.html('<tr><td colspan="' + columns.length + '" class="text-center text-muted py-4"><i class="bi bi-inbox fs-3 d-block mb-1 opacity-50"></i>' + WD.esc(opts.emptyText || 'لا توجد سجلات مطابقة') + '</td></tr>');
+        $tbody.html('<tr><td colspan="' + columns.length + '" class="text-center text-muted py-4"><i class="bi bi-inbox fs-3 d-block mb-1 opacity-50"></i>' + escHtml(opts.emptyText || 'لا توجد سجلات مطابقة') + '</td></tr>');
         $info.text('0 سجل');
         $pages.empty();
         return;

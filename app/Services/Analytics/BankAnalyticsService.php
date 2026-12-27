@@ -9,6 +9,7 @@ use App\Models\BloodStock;
 use App\Models\Booking;
 use App\Repositories\BloodStockRepository;
 use App\Repositories\BookingRepository;
+use App\Services\BloodBank\BloodBankSearchService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -28,7 +29,7 @@ class BankAnalyticsService
         $now = Carbon::now();
 
         return match ($period) {
-            'today' => ['period' => 'today', 'from' => $now->toDateString(), 'to' => $now->toDateString()],
+            'today', 'day' => ['period' => 'today', 'from' => $now->toDateString(), 'to' => $now->toDateString()],
             'week' => ['period' => 'week', 'from' => $now->copy()->subDays(6)->toDateString(), 'to' => $now->toDateString()],
             'month' => ['period' => 'month', 'from' => $now->copy()->subDays(29)->toDateString(), 'to' => $now->toDateString()],
             'year' => ['period' => 'year', 'from' => $now->copy()->startOfYear()->toDateString(), 'to' => $now->toDateString()],
@@ -47,14 +48,19 @@ class BankAnalyticsService
         $stocks = $this->stockRepository->getByBank($bank->id);
         $lowStocks = $stocks->filter(fn (BloodStock $row): bool => $row->quantity <= 5)->values();
 
+        $kpis = $this->computeKpis($bookings);
+        $totalCollected = max(1, (int) $kpis['collected_revenue']);
+
         return [
             'range' => $range,
-            'kpis' => $this->computeKpis($bookings),
+            'range_subtitle' => $this->formatRangeSubtitle($range),
+            'kpis' => $kpis,
             'charts' => $this->buildCharts($bookings),
             'top_patients' => $this->computeTopPatients($bookings),
             'low_stocks' => $lowStocks,
             'bookings' => $bookings,
-            'product_summary' => $this->computeProductSummary($bookings),
+            'product_summary' => $this->computeProductSummary($bookings, $stocks, $totalCollected),
+            'type_summary' => $this->computeTypeSummary($bookings),
         ];
     }
 
@@ -67,13 +73,18 @@ class BankAnalyticsService
         $total = $bookings->count();
         $done = $bookings->where('status', 'done');
         $active = $bookings->whereIn('status', ['pending', 'accepted']);
+        $cancelled = $bookings->where('status', 'cancelled');
+        $nonCancelled = $bookings->where('status', '!=', 'cancelled');
         $uniquePatients = $bookings->pluck('patient_id')->filter()->unique()->count();
 
         return [
             'total_bookings' => $total,
             'collected_revenue' => (int) $done->sum('total_amount'),
             'expected_revenue' => (int) $active->sum('total_amount'),
+            'cancelled_revenue' => (int) $cancelled->sum('total_amount'),
             'units_dispensed' => (int) $done->sum('total_bags'),
+            'units_requested' => (int) $nonCancelled->sum('total_bags'),
+            'donors_total' => (int) $nonCancelled->sum('donors_required'),
             'completion_rate' => $total > 0 ? round(($done->count() / $total) * 100, 1) : 0.0,
             'registered_patients' => $uniquePatients,
         ];
@@ -85,26 +96,19 @@ class BankAnalyticsService
      */
     protected function buildCharts(Collection $bookings): array
     {
-        $byStatus = [
-            'labels' => ['قيد الانتظار', 'مقبول', 'مكتمل', 'ملغي'],
-            'values' => [
-                $bookings->where('status', 'pending')->count(),
-                $bookings->where('status', 'accepted')->count(),
-                $bookings->where('status', 'done')->count(),
-                $bookings->where('status', 'cancelled')->count(),
-            ],
-        ];
-
         $byProduct = [];
-        $byType = [];
-        $byDay = [];
+        $byType = array_fill_keys(BloodBankSearchService::BLOOD_TYPES, 0);
+        $revByDay = [];
+        $ordersByDay = [];
 
         foreach ($bookings as $booking) {
             $dayKey = $booking->created_at?->format('Y-m-d') ?? '';
-            if ($dayKey !== '' && $booking->status === 'done') {
-                $byDay[$dayKey] = ($byDay[$dayKey] ?? 0) + (int) $booking->total_amount;
+            if ($dayKey !== '') {
+                $ordersByDay[$dayKey] = ($ordersByDay[$dayKey] ?? 0) + 1;
+                if ($booking->status === 'done') {
+                    $revByDay[$dayKey] = ($revByDay[$dayKey] ?? 0) + (int) $booking->total_amount;
+                }
             }
-
             foreach ($booking->items as $item) {
                 $label = $item->bloodProduct?->short_label ?? 'أخرى';
                 $byProduct[$label] = ($byProduct[$label] ?? 0) + (int) $item->bags;
@@ -112,13 +116,26 @@ class BankAnalyticsService
             }
         }
 
-        ksort($byDay);
+        $dayKeys = array_values(array_unique(array_merge(array_keys($ordersByDay), array_keys($revByDay))));
+        sort($dayKeys);
 
         return [
-            'status' => $byStatus,
+            'status' => [
+                'labels' => ['قيد الانتظار', 'مقبول', 'مكتمل', 'ملغي'],
+                'values' => [
+                    $bookings->where('status', 'pending')->count(),
+                    $bookings->where('status', 'accepted')->count(),
+                    $bookings->where('status', 'done')->count(),
+                    $bookings->where('status', 'cancelled')->count(),
+                ],
+            ],
             'products' => ['labels' => array_keys($byProduct), 'values' => array_values($byProduct)],
             'types' => ['labels' => array_keys($byType), 'values' => array_values($byType)],
-            'revenue' => ['labels' => array_keys($byDay), 'values' => array_values($byDay)],
+            'revenue' => [
+                'labels' => $dayKeys,
+                'values' => array_map(fn (string $key): int => $revByDay[$key] ?? 0, $dayKeys),
+                'orders' => array_map(fn (string $key): int => $ordersByDay[$key] ?? 0, $dayKeys),
+            ],
         ];
     }
 
@@ -133,13 +150,16 @@ class BankAnalyticsService
         foreach ($bookings->whereNotNull('patient_id') as $booking) {
             $pid = (int) $booking->patient_id;
             if (! isset($grouped[$pid])) {
+                $conditions = $booking->patient?->chronicConditions?->pluck('label')->all() ?? [];
                 $grouped[$pid] = [
                     'name' => $booking->patient?->name ?? $booking->patient_name,
                     'phone' => $booking->patient?->phone ?? $booking->phone,
                     'blood_type' => $booking->patient?->blood_type ?? '-',
+                    'conditions' => $conditions,
                     'orders' => 0,
                     'bags' => 0,
                     'amount' => 0,
+                    'last_at' => $booking->created_at?->format('Y-m-d') ?? '-',
                 ];
             }
             $grouped[$pid]['orders']++;
@@ -151,35 +171,103 @@ class BankAnalyticsService
 
         usort($grouped, fn (array $left, array $right): int => $right['bags'] <=> $left['bags']);
 
-        return array_slice($grouped, 0, 10);
+        $top = array_slice($grouped, 0, 10);
+        foreach ($top as $idx => $entry) {
+            $top[$idx]['rank'] = $idx + 1;
+            $top[$idx]['rank_class'] = match ($idx) {
+                0 => 'r1',
+                1 => 'r2',
+                2 => 'r3',
+                default => '',
+            };
+        }
+
+        return $top;
+    }
+
+    /**
+     * @param  Collection<int, Booking>  $bookings
+     * @param  Collection<int, BloodStock>  $stocks
+     * @return array<int, array<string, mixed>>
+     */
+    protected function computeProductSummary(Collection $bookings, Collection $stocks, int $totalCollected): array
+    {
+        $stockTotals = [];
+        foreach ($stocks as $stock) {
+            $label = $stock->bloodProduct?->short_label ?? 'أخرى';
+            $stockTotals[$label] = ($stockTotals[$label] ?? 0) + (int) $stock->quantity;
+        }
+
+        $summary = [];
+        foreach ($bookings as $booking) {
+            foreach ($booking->items as $item) {
+                $label = $item->bloodProduct?->short_label ?? 'أخرى';
+                if (! isset($summary[$label])) {
+                    $summary[$label] = [
+                        'product' => $label,
+                        'current_stock' => $stockTotals[$label] ?? 0,
+                        'orders' => 0,
+                        'bags' => 0,
+                        'revenue' => 0,
+                        'revenue_pct' => 0.0,
+                    ];
+                }
+                $summary[$label]['orders']++;
+                $summary[$label]['bags'] += (int) $item->bags;
+                if ($booking->status === 'done') {
+                    $summary[$label]['revenue'] += (int) $item->subtotal;
+                }
+            }
+        }
+
+        foreach ($summary as $key => $row) {
+            $summary[$key]['revenue_pct'] = round(($row['revenue'] / $totalCollected) * 100, 1);
+        }
+
+        return array_values($summary);
+    }
+
+    /**
+     * @param  array{period: string, from: string|null, to: string|null}  $range
+     */
+    protected function formatRangeSubtitle(array $range): string
+    {
+        return match ($range['period']) {
+            'today' => 'اليوم',
+            'week' => 'خلال آخر 7 أيام',
+            'month' => 'خلال آخر 30 يوم',
+            'year' => 'خلال العام الحالي',
+            'all' => 'منذ بداية التشغيل',
+            'custom' => 'من ' . ($range['from'] ?: '-') . ' إلى ' . ($range['to'] ?: '-'),
+            default => 'خلال الفترة المختارة',
+        };
     }
 
     /**
      * @param  Collection<int, Booking>  $bookings
      * @return array<int, array<string, mixed>>
      */
-    protected function computeProductSummary(Collection $bookings): array
+    protected function computeTypeSummary(Collection $bookings): array
     {
-        $summary = [];
+        $map = [];
+        foreach (BloodBankSearchService::BLOOD_TYPES as $type) {
+            $map[$type] = ['blood_type' => $type, 'orders' => 0, 'bags' => 0, 'revenue' => 0];
+        }
 
         foreach ($bookings as $booking) {
             foreach ($booking->items as $item) {
-                $key = ($item->bloodProduct?->short_label ?? 'أخرى') . '|' . $item->blood_type;
-                if (! isset($summary[$key])) {
-                    $summary[$key] = [
-                        'product' => $item->bloodProduct?->short_label ?? 'أخرى',
-                        'blood_type' => $item->blood_type,
-                        'bags' => 0,
-                        'revenue' => 0,
-                    ];
+                $type = $item->blood_type;
+                if (! isset($map[$type])) {
+                    continue;
                 }
-                $summary[$key]['bags'] += (int) $item->bags;
+                $map[$type]['orders']++;
+                $map[$type]['bags'] += (int) $item->bags;
                 if ($booking->status === 'done') {
-                    $summary[$key]['revenue'] += (int) $item->subtotal;
+                    $map[$type]['revenue'] += (int) $item->subtotal;
                 }
             }
         }
 
-        return array_values($summary);
+        return array_values($map);
     }
 }

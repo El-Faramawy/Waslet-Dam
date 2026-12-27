@@ -1,65 +1,54 @@
 @extends('layouts.bank.app')
 
 @section('title', 'العملاء المسجلون')
-@section('page_title', 'سجل العملاء المسجلين والأمراض المزمنة')
+@section('page_title', 'العملاء المسجلون والأمراض المزمنة')
+@section('page_icon', 'bi-people-fill')
 
 @section('content')
-    <form method="GET" action="{{ route('bank.patients') }}" class="wd-panel mb-3 no-print">
-        <div class="row g-2 align-items-end">
-            <div class="col-6 col-md-4">
-                <label class="form-label small fw-bold">الفصيلة</label>
-                <select name="blood_type" class="form-select form-select-sm" style="min-width:130px" onchange="this.form.submit()">
-                    <option value="">كل الفصائل</option>
+    <div class="wd-panel mb-3 no-print">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <select class="form-select form-select-sm wd-filter-select-wide" id="patType" aria-label="فلتر الفصيلة">
+                    <option value="all">كل الفصائل</option>
                     @foreach($bloodTypes as $type)
                         <option value="{{ $type }}" {{ $bloodType === $type ? 'selected' : '' }}>{{ $type }}</option>
                     @endforeach
                 </select>
+                <select class="form-select form-select-sm wd-filter-select-wide" id="patChronic" aria-label="فلتر الأمراض المزمنة">
+                    <option value="all">كل الحالات الصحية</option>
+                    <option value="any_chronic">أصحاب الأمراض المزمنة فقط</option>
+                    @foreach($conditions as $condition)
+                        <option value="cond_{{ $condition->id }}">{{ $condition->label }}</option>
+                    @endforeach
+                </select>
             </div>
-            <div class="col-6 col-md-8 text-end">
-                <a href="{{ route('bank.patients.export') }}" class="btn btn-sm btn-outline-success">
-                    <i class="bi bi-file-earmark-excel ms-1"></i> تصدير CSV
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('bank.patients.export') }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-file-earmark-spreadsheet-fill ms-1"></i> تصدير Excel (CSV)
                 </a>
-                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-printer ms-1"></i> طباعة
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-wd-outline">
+                    <i class="bi bi-printer-fill ms-1"></i> طباعة
                 </button>
             </div>
         </div>
-    </form>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#E8F1FB;color:#1976D2"><i class="bi bi-people-fill"></i></div><div><div class="v">{{ number_format($kpis['total_registered']) }}</div><div class="l">إجمالي العملاء المسجلين</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="v">{{ number_format($kpis['chronic_count']) }}</div><div class="l">حالات أمراض مزمنة</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#FFF4E0;color:#E08A00"><i class="bi bi-droplet-fill"></i></div><div><div class="v">{{ number_format($kpis['total_bags']) }}</div><div class="l">وحدات مسلّمة لهم</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="wd-stat"><div class="ic" style="background:#E7F6EE;color:#1B8A5A"><i class="bi bi-cash-coin"></i></div><div><div class="v">{{ number_format($kpis['total_amount']) }}</div><div class="l">إجمالي المدفوعات (ج.م)</div></div></div></div>
+    </div>
 
     <div class="wd-panel">
-        <div class="table-responsive" style="overflow-x:auto">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>العميل</th>
-                        <th>الفصيلة</th>
-                        <th>المحافظة</th>
-                        <th>الأمراض المزمنة</th>
-                        <th>عدد الطلبات</th>
-                        <th>الأكياس المسلّمة</th>
-                        <th>الإجمالي (ج)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($patients as $patient)
-                        <tr>
-                            <td>
-                                <div class="fw-bold">{{ $patient->name }}</div>
-                                <div class="small text-muted font-monospace" dir="ltr">{{ $patient->phone }}</div>
-                            </td>
-                            <td><span class="badge bg-danger">{{ $patient->blood_type ?? '-' }}</span></td>
-                            <td>{{ $patient->city?->name ?? '-' }}</td>
-                            <td class="small">{{ $patient->chronicConditions->pluck('label')->implode('، ') ?: '-' }}</td>
-                            <td>{{ (int) ($patient->bank_bookings_count ?? 0) }}</td>
-                            <td>{{ (int) ($patient->bank_total_bags ?? 0) }}</td>
-                            <td>{{ number_format((int) ($patient->bank_total_amount ?? 0)) }} ج</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="text-center text-muted py-4">لا يوجد عملاء مسجلون تعاملوا مع هذا البنك بعد.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="mb-3">
+            <h2 class="wd-panel-title"><i class="bi bi-people-fill text-wd ms-1"></i> سجل العملاء المسجلين والأمراض المزمنة</h2>
+            <small class="text-muted">متابعة المرضى المسجلين المتعاملين مع بنك الدم وحالاتهم المزمنة ومسحوباتهم ومدفوعاتهم</small>
         </div>
-        <div class="mt-3 no-print">{{ $patients->links() }}</div>
+        <div id="patientsDT"></div>
     </div>
 @endsection
+
+@push('scripts')
+    @include('Bank.parts.patients-js')
+@endpush

@@ -22,8 +22,9 @@ class ContactController extends SiteBaseController
     public function index(): View
     {
         $cities = $this->cityRepository->getAllActive();
+        $currentUser = patient()->user();
 
-        return view('Site.contact', compact('cities'));
+        return view('Site.contact', compact('cities', 'currentUser'));
     }
 
     public function store(StoreContactMessageRequest $request): JsonResponse

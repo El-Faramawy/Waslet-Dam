@@ -5,19 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Bank;
 
 use App\Models\BloodBank;
-use App\Repositories\ChronicConditionRepository;
-use App\Repositories\PatientRepository;
-use App\Services\BloodBank\BloodBankSearchService;
+use App\Services\BloodBank\BankPortalViewService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PatientController extends BankBaseController
 {
-    public function __construct(
-        protected PatientRepository $patientRepository,
-        protected ChronicConditionRepository $itemRepository
-    ) {
+    public function __construct(protected BankPortalViewService $viewService)
+    {
     }
 
     public function index(Request $request): View
@@ -25,23 +21,12 @@ class PatientController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $bloodType = (string) $request->query('blood_type', '');
-        $query = $this->patientRepository->getByBankQuery($currentBank->id);
-        if ($bloodType !== '') {
-            $query->where('blood_type', $bloodType);
-        }
+        $pageData = $this->viewService->getPatientsPageData(
+            $currentBank,
+            (string) $request->query('blood_type', '')
+        );
 
-        $patients = $query->paginate(20)->withQueryString();
-        $conditions = $this->itemRepository->getAllActive();
-        $bloodTypes = BloodBankSearchService::BLOOD_TYPES;
-
-        return view('Bank.patients', compact(
-            'currentBank',
-            'patients',
-            'conditions',
-            'bloodTypes',
-            'bloodType'
-        ));
+        return view('Bank.patients', array_merge(['currentBank' => $currentBank], $pageData));
     }
 
     public function exportCsv(): StreamedResponse
@@ -49,26 +34,17 @@ class PatientController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $patients = $this->patientRepository->getByBankQuery($currentBank->id)->get();
+        $rows = $this->viewService->getPatientsCsvRows($currentBank);
 
-        return response()->streamDownload(function () use ($patients): void {
+        return response()->streamDownload(function () use ($rows): void {
             $handle = fopen('php://output', 'wb');
             if ($handle === false) {
                 return;
             }
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['الاسم', 'الهاتف', 'الفصيلة', 'المحافظة', 'الحجوزات', 'الأكياس', 'الإجمالي']);
-
-            foreach ($patients as $patient) {
-                fputcsv($handle, [
-                    $patient->name,
-                    $patient->phone,
-                    $patient->blood_type ?? '-',
-                    $patient->city?->name ?? '-',
-                    (int) ($patient->bank_bookings_count ?? 0),
-                    (int) ($patient->bank_total_bags ?? 0),
-                    (int) ($patient->bank_total_amount ?? 0),
-                ]);
+            foreach ($rows as $row) {
+                fputcsv($handle, $row);
             }
             fclose($handle);
         }, 'bank-patients.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

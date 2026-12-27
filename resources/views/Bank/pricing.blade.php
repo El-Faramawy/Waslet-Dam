@@ -1,182 +1,276 @@
 @extends('layouts.bank.app')
 
-@section('title', 'الأسعار والشروط')
-@section('page_title', 'إدارة الأسعار والشروط وقوالب القبول')
+@section('title', 'الأسعار وشروط المتبرعين')
+@section('page_title', 'الأسعار وشروط المتبرعين')
+@section('page_icon', 'bi-tags-fill')
 
 @section('content')
-    <ul class="nav nav-pills mb-4 gap-2" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-tiers" type="button">1) باقات الأسعار والمتبرعين</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-presets" type="button">2) قوالب الشروط المحفوظة</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-prices" type="button">3) فروق أسعار الفصائل النادرة</button></li>
+    <ul class="nav wd-subtabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#sub-tiers" type="button" role="tab">
+                <i class="bi bi-sliders"></i> خيارات الشراء والمتبرعين (لكل مشتق)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#sub-rules" type="button" role="tab">
+                <i class="bi bi-shield-check"></i> شروط الفصائل والقوالب
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#sub-prices" type="button" role="tab">
+                <i class="bi bi-currency-exchange"></i> فروق أسعار الفصائل النادرة
+            </button>
+        </li>
     </ul>
 
     <div class="tab-content">
-        {{-- TAB 1: Pricing Tiers --}}
-        <div class="tab-pane fade show active" id="tab-tiers">
+        <div class="tab-pane fade show active" id="sub-tiers" role="tabpanel">
             <div class="wd-panel">
-                <p class="small text-muted mb-3">هذه الباقات تظهر للمريض عند الحجز المباشر (مثلاً: سعر الكيس مع متبرع vs بدون متبرع).</p>
-                @foreach($pricing['products'] as $product)
-                    @php $rows = $pricing['tiers']->get($product->id, collect()); @endphp
-                    <form class="border rounded-4 p-3 mb-3 js-tiers-form">
-                        <input type="hidden" name="blood_product_id" value="{{ $product->id }}">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                            <h6 class="fw-800 mb-0">{{ $product->label }}</h6>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-secondary js-add-tier">+ إضافة باقة</button>
-                                <button type="submit" class="btn btn-sm btn-wd">حفظ باقات {{ $product->short_label }}</button>
-                            </div>
-                        </div>
-                        <div class="d-flex flex-column gap-2 js-tier-rows">
-                            @forelse($rows as $i => $tier)
-                                <div class="row g-2 align-items-center js-tier-row">
-                                    <input type="hidden" name="tiers[{{ $i }}][id]" value="{{ $tier->id }}">
-                                    <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="tiers[{{ $i }}][title]" value="{{ $tier->title }}" placeholder="عنوان الباقة" required></div>
-                                    <div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[{{ $i }}][price_per_bag]" value="{{ $tier->price_per_bag }}" min="0" placeholder="السعر" required></div>
-                                    <div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[{{ $i }}][donors_per_bag]" value="{{ $tier->donors_per_bag }}" min="0" placeholder="متبرعون"></div>
-                                    <div class="col-md-2">
-                                        <select class="form-select form-select-sm" name="tiers[{{ $i }}][donor_scope]">
-                                            <option value="none" {{ $tier->donor_scope === 'none' ? 'selected' : '' }}>بدون متبرعين</option>
-                                            <option value="any" {{ $tier->donor_scope === 'any' ? 'selected' : '' }}>أي فصيلة</option>
-                                            <option value="same" {{ $tier->donor_scope === 'same' ? 'selected' : '' }}>نفس الفصيلة</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-2"><input type="text" class="form-control form-control-sm" name="tiers[{{ $i }}][badge]" value="{{ $tier->badge }}" placeholder="شارة"></div>
-                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-tier" title="حذف الباقة"><i class="bi bi-trash"></i></button></div>
+                <div class="mb-3">
+                    <h2 class="wd-panel-title"><i class="bi bi-sliders text-wd ms-1"></i> خيارات الشراء والمتبرعين لكل مشتق</h2>
+                    <small class="text-muted">اختر المشتق وحدد أسعاره وشروط المتبرعين الخاصة به — تظهر مستقلة للمريض في الحجز المباشر والطلبات المختلطة</small>
+                </div>
+
+                <div class="wd-kind-pills mb-4" role="tablist">
+                    @foreach($pricing['products_data'] as $idx => $entry)
+                        <button type="button" class="btn {{ $idx === 0 ? 'active' : '' }}" data-bs-toggle="pill" data-bs-target="#tiers-p-{{ $entry['product']->id }}">
+                            <i class="bi {{ $entry['product']->icon }} ms-1"></i> {{ $entry['product']->short_label }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="tab-content">
+                    @foreach($pricing['products_data'] as $idx => $entry)
+                        <div class="tab-pane fade {{ $idx === 0 ? 'show active' : '' }}" id="tiers-p-{{ $entry['product']->id }}">
+                            <form class="js-tiers-form">
+                                <input type="hidden" name="blood_product_id" value="{{ $entry['product']->id }}">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                    <h6 class="fw-800 mb-0 text-wd">{{ $entry['product']->label }}</h6>
+                                    <button type="button" class="btn btn-sm btn-wd-light js-add-tier">
+                                        <i class="bi bi-plus-lg ms-1"></i> إضافة خيار لهذا المشتق
+                                    </button>
                                 </div>
-                            @empty
-                                <div class="small text-muted js-tier-empty">لا توجد باقات مضافة لهذا المشتق — اضغط «+ إضافة باقة».</div>
-                            @endforelse
+
+                                <div class="d-flex flex-column gap-2 mb-3 js-tier-rows">
+                                    @forelse($entry['tiers'] as $tierIdx => $tier)
+                                        <div class="row g-2 align-items-center p-2 border rounded-3 bg-light js-tier-row">
+                                            <input type="hidden" name="tiers[{{ $tierIdx }}][id]" value="{{ $tier->id }}">
+                                            <div class="col-md-3">
+                                                <label class="form-label small mb-1">عنوان الخيار</label>
+                                                <input type="text" class="form-control form-control-sm" name="tiers[{{ $tierIdx }}][title]" value="{{ $tier->title }}" required>
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small mb-1">السعر / وحدة (ج)</label>
+                                                <input type="number" class="form-control form-control-sm" name="tiers[{{ $tierIdx }}][price_per_bag]" value="{{ $tier->price_per_bag }}" min="0" required>
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small mb-1">متبرعون / وحدة</label>
+                                                <input type="number" class="form-control form-control-sm" name="tiers[{{ $tierIdx }}][donors_per_bag]" value="{{ $tier->donors_per_bag }}" min="0">
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small mb-1">نوع المتبرع</label>
+                                                <select class="form-select form-select-sm" name="tiers[{{ $tierIdx }}][donor_scope]">
+                                                    <option value="none" {{ $tier->donor_scope === 'none' ? 'selected' : '' }}>بدون متبرعين</option>
+                                                    <option value="any" {{ $tier->donor_scope === 'any' ? 'selected' : '' }}>أي فصيلة</option>
+                                                    <option value="same" {{ $tier->donor_scope === 'same' ? 'selected' : '' }}>نفس الفصيلة</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-4 col-md-2">
+                                                <label class="form-label small mb-1">شارة (اختياري)</label>
+                                                <input type="text" class="form-control form-control-sm" name="tiers[{{ $tierIdx }}][badge]" value="{{ $tier->badge }}" placeholder="مثال: الأكثر طلباً">
+                                            </div>
+                                            <div class="col-2 col-md-1 text-end pt-3">
+                                                <button type="button" class="btn btn-sm btn-outline-danger js-remove-tier" title="حذف"><i class="bi bi-trash"></i></button>
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <div class="small text-muted p-3 border rounded-3 text-center js-tier-empty">لا توجد باقات مضافة لهذا المشتق — اضغط «+ إضافة خيار لهذا المشتق».</div>
+                                    @endforelse
+                                </div>
+
+                                <button type="submit" class="btn btn-wd px-5">
+                                    <i class="bi bi-check2-circle ms-1"></i> حفظ خيارات {{ $entry['product']->short_label }}
+                                </button>
+                            </form>
                         </div>
-                    </form>
-                @endforeach
+                    @endforeach
+                </div>
             </div>
         </div>
 
-        {{-- TAB 2: Term Presets --}}
-        <div class="tab-pane fade" id="tab-presets">
+        <div class="tab-pane fade" id="sub-rules" role="tabpanel">
             <div class="row g-4">
-                <div class="col-lg-5">
+                <div class="col-12">
                     <div class="wd-panel">
-                        <h6 class="fw-800 mb-3">إضافة قالب شروط جديد</h6>
-                        <form id="presetForm">
-                            <div class="mb-3"><label class="form-label">اسم القالب</label><input type="text" name="name" class="form-control" required></div>
-                            <div class="mb-3"><label class="form-label">نص الشروط</label><textarea name="text" class="form-control" rows="4" required></textarea></div>
-                            <button type="submit" class="btn btn-wd w-100">حفظ القالب</button>
-                        </form>
-                    </div>
-                </div>
-                <div class="col-lg-7">
-                    <div class="wd-panel">
-                        <h6 class="fw-800 mb-3">القوالب المحفوظة ({{ $pricing['presets']->count() }})</h6>
-                        @forelse($pricing['presets'] as $preset)
-                            <div class="p-3 border rounded-3 mb-2 d-flex justify-content-between align-items-start gap-2">
-                                <div>
-                                    <strong class="d-block">{{ $preset->name }}</strong>
-                                    <div class="small text-muted">{{ $preset->text }}</div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-danger js-del-preset" data-id="{{ $preset->id }}"><i class="bi bi-trash"></i></button>
-                            </div>
-                        @empty
-                            <div class="text-muted small">لا توجد قوالب محفوظة بعد.</div>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- TAB 3: Rare Type Prices (stable base snapshot) --}}
-        <div class="tab-pane fade" id="tab-prices">
-            <div class="wd-panel">
-                <p class="small text-muted mb-3">تجاوز سعر فصيلة معينة لكل مشتق (اتركه 0 لاستخدام سعر الباقة الافتراضي).</p>
-                @foreach($pricing['products'] as $product)
-                    @php
-                        $productPrices = $pricing['type_prices']->where('blood_product_id', $product->id)->keyBy('blood_type');
-                        $baseMin = (int) ($pricing['tiers']->get($product->id)?->min('price_per_bag') ?? $product->base_price);
-                    @endphp
-                    <form class="border rounded-4 p-3 mb-3 js-prices-form" data-base-min="{{ $baseMin }}">
-                        <input type="hidden" name="blood_product_id" value="{{ $product->id }}">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h6 class="fw-800 mb-0">{{ $product->label }} <small class="text-muted">(المرجع: {{ $baseMin }} ج)</small></h6>
-                            <button type="submit" class="btn btn-sm btn-wd">حفظ الأسعار</button>
+                        <div class="mb-3">
+                            <h2 class="wd-panel-title"><i class="bi bi-shield-check text-wd ms-1"></i> شروط وخيارات كل فصيلة على حدة</h2>
+                            <small class="text-muted">اختر لكل فصيلة الشروط المحفوظة مسبقاً وخيارات الشراء المسموحة، أو اكتب شرطاً خاصاً بها</small>
                         </div>
-                        <div class="row g-2">
-                            @foreach($pricing['blood_types'] as $i => $type)
-                                @php $val = (int) ($productPrices->get($type)?->price ?? 0); @endphp
-                                <div class="col-6 col-md-3">
-                                    <label class="form-label small fw-bold d-flex justify-content-between">
-                                        <span>{{ $type }}</span>
-                                        <span class="js-diff text-muted">{{ $val > 0 ? (($val - $baseMin >= 0 ? '+' : '') . ($val - $baseMin) . ' ج') : '' }}</span>
-                                    </label>
-                                    <input type="hidden" name="prices[{{ $i }}][blood_type]" value="{{ $type }}">
-                                    <input type="number" min="0" class="form-control form-control-sm js-price-input" name="prices[{{ $i }}][price]" value="{{ $val }}">
+
+                        <div class="wd-kind-pills mb-3" role="tablist">
+                            @foreach($pricing['products_data'] as $idx => $entry)
+                                <button type="button" class="btn {{ $idx === 0 ? 'active' : '' }}" data-bs-toggle="pill" data-bs-target="#rules-p-{{ $entry['product']->id }}">
+                                    <i class="bi {{ $entry['product']->icon }} ms-1"></i> {{ $entry['product']->short_label }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        <div class="tab-content">
+                            @foreach($pricing['products_data'] as $idx => $entry)
+                                <div class="tab-pane fade {{ $idx === 0 ? 'show active' : '' }}" id="rules-p-{{ $entry['product']->id }}">
+                                    <form class="js-rules-form">
+                                        <input type="hidden" name="blood_product_id" value="{{ $entry['product']->id }}">
+                                        <div class="table-responsive mb-3">
+                                            <table class="table table-wd align-middle mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>الفصيلة</th>
+                                                        <th style="min-width:240px">خيارات الشراء المسموحة</th>
+                                                        <th style="min-width:200px">قالب الشروط المحفوظ</th>
+                                                        <th style="min-width:220px">شرط خاص إضافي (اختياري)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach($entry['type_rows'] as $ti => $row)
+                                                        <tr>
+                                                            <td>
+                                                                <span class="badge bg-danger fs-6 ltr">{{ $row['type'] }}</span>
+                                                                <input type="hidden" name="rules[{{ $ti }}][blood_type]" value="{{ $row['type'] }}">
+                                                            </td>
+                                                            <td>
+                                                                @if($entry['tiers']->isNotEmpty())
+                                                                    <div class="d-flex flex-wrap gap-2">
+                                                                        @foreach($entry['tiers'] as $tier)
+                                                                            <label class="small d-inline-flex align-items-center gap-1 border rounded px-2 py-1 bg-light">
+                                                                                <input type="checkbox" name="rules[{{ $ti }}][allowed_tier_ids][]" value="{{ $tier->id }}"
+                                                                                       {{ empty($row['allowed_ids']) || in_array($tier->id, $row['allowed_ids'], true) ? 'checked' : '' }}>
+                                                                                <span>{{ $tier->title }}</span>
+                                                                            </label>
+                                                                        @endforeach
+                                                                    </div>
+                                                                @else
+                                                                    <span class="small text-muted">أضف باقات في التبويب الأول</span>
+                                                                @endif
+                                                            </td>
+                                                            <td>
+                                                                <select name="rules[{{ $ti }}][term_preset_id]" class="form-select form-select-sm">
+                                                                    <option value="">الشروط العامة للبنك</option>
+                                                                    @foreach($pricing['presets'] as $preset)
+                                                                        <option value="{{ $preset->id }}" {{ (int) ($row['rule']?->term_preset_id ?? 0) === $preset->id ? 'selected' : '' }}>
+                                                                            {{ $preset->name }}
+                                                                        </option>
+                                                                    @endforeach
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <input type="text" name="rules[{{ $ti }}][custom_term]" class="form-control form-control-sm"
+                                                                       value="{{ $row['rule']?->custom_term }}" placeholder="شرط إضافي لهذه الفصيلة...">
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="d-flex justify-content-end">
+                                            <button type="submit" class="btn btn-wd px-4">
+                                                <i class="bi bi-check2-circle ms-1"></i> حفظ شروط فصائل {{ $entry['product']->short_label }}
+                                            </button>
+                                        </div>
+                                    </form>
                                 </div>
                             @endforeach
                         </div>
-                    </form>
-                @endforeach
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="wd-panel">
+                        <div class="row g-4">
+                            <div class="col-lg-5">
+                                <h3 class="wd-panel-title mb-3"><i class="bi bi-bookmark-plus-fill text-wd ms-1"></i> إضافة قالب شروط جديد</h3>
+                                <form id="presetForm">
+                                    <div class="mb-3"><label class="form-label">اسم القالب</label><input type="text" name="name" class="form-control" placeholder="مثال: شروط الفصائل السالبة" required></div>
+                                    <div class="mb-3"><label class="form-label">نص الشروط</label><textarea name="text" class="form-control" rows="4" placeholder="اكتب نص الشرط الذي سيظهر للمريض..." required></textarea></div>
+                                    <button type="submit" class="btn btn-wd w-100"><i class="bi bi-save ms-1"></i> حفظ القالب</button>
+                                </form>
+                            </div>
+                            <div class="col-lg-7">
+                                <h3 class="wd-panel-title mb-3"><i class="bi bi-bookmarks-fill text-wd ms-1"></i> مكتبة قوالب الشروط المحفوظة ({{ $pricing['presets']->count() }})</h3>
+                                @forelse($pricing['presets'] as $preset)
+                                    <div class="p-3 border rounded-3 mb-2 d-flex justify-content-between align-items-start gap-2 bg-light">
+                                        <div>
+                                            <strong class="d-block text-dark">{{ $preset->name }}</strong>
+                                            <div class="small text-muted">{{ $preset->text }}</div>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger js-del-preset" data-id="{{ $preset->id }}"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                @empty
+                                    <div class="text-muted small py-4 text-center">لا توجد قوالب محفوظة بعد — أضف قالباً من اليمين لتستخدمه مع أي فصيلة.</div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="sub-prices" role="tabpanel">
+            <div class="wd-panel">
+                <div class="mb-3">
+                    <h2 class="wd-panel-title"><i class="bi bi-currency-exchange text-wd ms-1"></i> فروق أسعار الفصائل النادرة (لكل مشتق)</h2>
+                    <small class="text-muted">تجاوز سعر فصيلة معينة لكل مشتق (اتركه 0 لاستخدام سعر الباقة الافتراضي — يُحسب الفرق عن المرجع الثابت دون تغيير باقي الخانات أثناء الكتابة)</small>
+                </div>
+
+                <div class="wd-kind-pills mb-3" role="tablist">
+                    @foreach($pricing['products_data'] as $idx => $entry)
+                        <button type="button" class="btn {{ $idx === 0 ? 'active' : '' }}" data-bs-toggle="pill" data-bs-target="#prices-p-{{ $entry['product']->id }}">
+                            <i class="bi {{ $entry['product']->icon }} ms-1"></i> {{ $entry['product']->short_label }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="tab-content">
+                    @foreach($pricing['products_data'] as $idx => $entry)
+                        <div class="tab-pane fade {{ $idx === 0 ? 'show active' : '' }}" id="prices-p-{{ $entry['product']->id }}">
+                            <form class="js-prices-form" data-base-min="{{ $entry['base_min'] }}">
+                                <input type="hidden" name="blood_product_id" value="{{ $entry['product']->id }}">
+                                <div class="table-responsive mb-3" style="max-width:680px">
+                                    <table class="table table-wd align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>الفصيلة</th>
+                                                <th>السعر المرجعي (الأساسي: {{ $entry['base_min'] }} ج.م)</th>
+                                                <th>الفرق عن الأساسي</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($entry['type_rows'] as $ti => $row)
+                                                <tr class="js-price-row">
+                                                    <td>
+                                                        <span class="badge bg-danger fs-6 ltr">{{ $row['type'] }}</span>
+                                                        <input type="hidden" name="prices[{{ $ti }}][blood_type]" value="{{ $row['type'] }}">
+                                                    </td>
+                                                    <td style="max-width:200px">
+                                                        <input type="number" min="0" class="form-control form-control-sm js-price-input" name="prices[{{ $ti }}][price]" value="{{ $row['price_val'] }}">
+                                                    </td>
+                                                    <td class="js-diff fw-bold small text-muted">{{ $row['diff_label'] }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="submit" class="btn btn-wd px-5">
+                                    <i class="bi bi-save ms-1"></i> حفظ فروق فصائل {{ $entry['product']->short_label }}
+                                </button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         </div>
     </div>
 @endsection
 
 @push('scripts')
-<script>
-let tierSeed = Date.now();
-$(document).on('click', '.js-add-tier', function () {
-    const $wrap = $(this).closest('.js-tiers-form').find('.js-tier-rows');
-    $wrap.find('.js-tier-empty').remove();
-    const idx = 'n' + (tierSeed++);
-    $wrap.append(
-        '<div class="row g-2 align-items-center js-tier-row">' +
-        '<div class="col-md-3"><input type="text" class="form-control form-control-sm" name="tiers[' + idx + '][title]" placeholder="عنوان الباقة" required></div>' +
-        '<div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[' + idx + '][price_per_bag]" value="0" min="0" placeholder="السعر" required></div>' +
-        '<div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[' + idx + '][donors_per_bag]" value="0" min="0" placeholder="متبرعون"></div>' +
-        '<div class="col-md-2"><select class="form-select form-select-sm" name="tiers[' + idx + '][donor_scope]">' +
-        '<option value="none">بدون متبرعين</option><option value="any">أي فصيلة</option><option value="same">نفس الفصيلة</option>' +
-        '</select></div>' +
-        '<div class="col-md-2"><input type="text" class="form-control form-control-sm" name="tiers[' + idx + '][badge]" placeholder="شارة"></div>' +
-        '<div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-tier" title="حذف الباقة"><i class="bi bi-trash"></i></button></div>' +
-        '</div>'
-    );
-});
-
-$(document).on('click', '.js-remove-tier', function () {
-    $(this).closest('.js-tier-row').remove();
-});
-
-$('.js-tiers-form').on('submit', function (event) {
-    event.preventDefault();
-    $.post({{ Js::from(route('bank.pricing.tiers')) }}, $(this).serialize())
-        .done(res => wdToast(res.message))
-        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ الباقات'), 'error'));
-});
-
-$('#presetForm').on('submit', function (event) {
-    event.preventDefault();
-    $.post({{ Js::from(route('bank.pricing.presets')) }}, $(this).serialize())
-        .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ القالب'), 'error'));
-});
-
-$(document).on('click', '.js-del-preset', function () {
-    const id = $(this).data('id');
-    $.ajax({ url: "{{ url('bank/pricing/presets') }}/" + id, method: 'DELETE' })
-        .done(res => { wdToast(res.message); window.location.reload(); });
-});
-
-// Compute rare-type diff strictly against the frozen form data-base-min snapshot
-$(document).on('input', '.js-price-input', function () {
-    const baseMin = Number($(this).closest('.js-prices-form').data('base-min') || 0);
-    const val = Number($(this).val() || 0);
-    const $diff = $(this).closest('.col-6').find('.js-diff');
-    $diff.text(val > 0 ? ((val - baseMin >= 0 ? '+' : '') + (val - baseMin) + ' ج') : '');
-});
-
-$('.js-prices-form').on('submit', function (event) {
-    event.preventDefault();
-    $.post({{ Js::from(route('bank.pricing.type-prices')) }}, $(this).serialize())
-        .done(res => wdToast(res.message))
-        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ الأسعار'), 'error'));
-});
-</script>
+    @include('Bank.parts.pricing-js')
 @endpush

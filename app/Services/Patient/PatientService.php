@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Patient;
 
+use App\Models\Booking;
 use App\Models\Patient;
 use App\Models\PatientDocument;
 use App\Repositories\BloodRequestRepository;
@@ -28,11 +29,40 @@ class PatientService
     public function getAccountOverview(Patient $patient, array $sessionCodes = []): array
     {
         $loadedPatient = $this->patientRepository->findById($patient->id) ?? $patient;
+        $bookings = $this->bookingRepository->getByPatient($loadedPatient->id)
+            ->map(fn (Booking $booking): array => $this->formatPatientBooking($booking));
 
         return [
             'patient' => $loadedPatient,
-            'bookings' => $this->bookingRepository->getByPatient($loadedPatient->id),
+            'bookings' => $bookings,
             'requests' => $this->requestRepository->getByPatientOrCodes($loadedPatient->id, $sessionCodes),
+            'selected_conditions' => $loadedPatient->chronicConditions->pluck('id')->all(),
+            'default_product_ids' => $loadedPatient->default_product_ids ?? [],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function formatPatientBooking(Booking $booking): array
+    {
+        $ratingState = 'none';
+        $peerScore = 0;
+
+        if ($booking->status === 'done' && $booking->completed_at !== null) {
+            $unlockAt = $booking->completed_at->copy()->addHours(24);
+            $myRating = $booking->ratings->firstWhere('rater_type', 'patient');
+            $peerRating = $booking->ratings->firstWhere('rater_type', 'bank');
+            $ratingState = now()->lt($unlockAt)
+                ? ($myRating === null ? 'can_rate' : 'locked')
+                : ($peerRating !== null ? 'revealed' : 'closed');
+            $peerScore = (int) ($peerRating?->score ?? 0);
+        }
+
+        return [
+            'booking' => $booking,
+            'rating_state' => $ratingState,
+            'peer_score' => $peerScore,
         ];
     }
 

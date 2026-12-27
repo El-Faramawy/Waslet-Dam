@@ -19,40 +19,45 @@
     @stack('styles')
 </head>
 <body>
-    @php
-        $activeBank = $shellBank ?? bank()->user();
-        $unreadCount = (int) ($bankUnreadCount ?? 0);
-        $pendingCount = (int) ($bankPendingCount ?? 0);
-    @endphp
     <div class="wd-dash-shell">
         <aside class="offcanvas-lg offcanvas-start wd-sidebar" tabindex="-1" id="dashSidebar" aria-label="القائمة الجانبية">
-            <div class="p-3 d-flex flex-column h-100">
-                <a href="{{ route('bank.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none mb-3 px-1">
-                    <img src="{{ asset('Site/assets/img/logo.png') }}" style="width:40px;height:40px;object-fit:contain" alt="وصلة دم">
-                    <div class="min-w-0">
-                        <div class="fw-900 text-dark lh-sm text-truncate" style="max-width:165px">{{ $activeBank?->name ?: 'بنك الدم' }}</div>
-                        <small class="text-muted">بوابة بنك الدم</small>
-                    </div>
-                </a>
+            <div class="wd-sidebar-head">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <a href="{{ route('bank.dashboard') }}" class="d-flex align-items-center gap-2 min-w-0 flex-grow-1 text-white text-decoration-none" title="الرئيسية والإحصائيات">
+                        <img src="{{ asset('Site/assets/img/logo.png') }}" alt="وصلة دم" class="wd-sidebar-logo">
+                        <div class="min-w-0 flex-grow-1">
+                            <small class="opacity-75 d-block lh-sm mb-1">لوحة تحكم بنك الدم</small>
+                            <h5 class="fw-800 m-0 wd-sidebar-title">{{ $shellBank?->name ?: 'بنك الدم' }}</h5>
+                        </div>
+                    </a>
+                    <button type="button" class="btn-close btn-close-white m-0 flex-shrink-0 d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#dashSidebar" aria-label="إغلاق"></button>
+                </div>
+            </div>
 
-                <nav class="nav flex-column gap-1 flex-grow-1">
+            <div class="offcanvas-body p-3 d-flex flex-column">
+                <nav class="wd-sidebar-nav" aria-label="القائمة الرئيسية">
+                    <div class="wd-sidebar-label">المتابعة والعمليات</div>
                     <x-bank.sidebar-link route="bank.dashboard" icon="bi-speedometer2" label="الرئيسية والإحصائيات" />
-                    <x-bank.sidebar-link route="bank.inventory" icon="bi-box-seam" label="إدارة الرصيد" />
+                    <x-bank.sidebar-link route="bank.inventory" icon="bi-box-seam-fill" label="إدارة الرصيد" />
                     <x-bank.sidebar-link route="bank.requests" icon="bi-broadcast" label="الطلبات الجديدة" />
-                    <x-bank.sidebar-link route="bank.bookings" icon="bi-calendar2-check" label="الحجوزات" :badge="$pendingCount" badge-class="bg-warning text-dark" />
-                    <x-bank.sidebar-link route="bank.patients" icon="bi-people" label="العملاء المسجلون" />
-                    <x-bank.sidebar-link route="bank.reports" icon="bi-file-earmark-bar-graph" label="التقارير المفصلة" />
-                    <x-bank.sidebar-link route="bank.pricing" icon="bi-tags" label="الأسعار والشروط" />
-                    <x-bank.sidebar-link route="bank.profile" icon="bi-building-gear" label="بيانات البنك والنطاق" />
-                    <x-bank.sidebar-link route="bank.notifications" icon="bi-bell" label="الإشعارات" :badge="$unreadCount" badge-class="bg-danger" data-badge-class="js-unread-badge" />
-                    <x-bank.sidebar-link route="bank.contact" icon="bi-headset" label="الدعم والتواصل" />
+                    <x-bank.sidebar-link route="bank.bookings" icon="bi-calendar2-week-fill" label="الحجوزات والطلبات الحالية" :badge="$bankPendingCount" badge-class="bg-danger" />
+
+                    <div class="wd-sidebar-label mt-3">السجلات والتسعير</div>
+                    <x-bank.sidebar-link route="bank.patients" icon="bi-people-fill" label="العملاء المسجلون" />
+                    <x-bank.sidebar-link route="bank.reports" icon="bi-file-earmark-bar-graph-fill" label="التقارير المفصلة" />
+                    <x-bank.sidebar-link route="bank.pricing" icon="bi-tags-fill" label="الأسعار وشروط المتبرعين" />
+
+                    <div class="wd-sidebar-label mt-3">الدعم والمساعدة</div>
+                    <x-bank.sidebar-link route="bank.notifications" icon="bi-bell-fill" label="الإشعارات" :badge="$bankUnreadCount" badge-class="bg-danger" data-badge-class="js-unread-badge" />
+                    <x-bank.sidebar-link route="bank.contact" icon="bi-headset" label="تواصل معنا والدعم" />
                 </nav>
 
-                <div class="pt-3 border-top mt-3">
+                <div class="wd-side-logout-wrap">
                     <form method="POST" action="{{ route('bank.logout') }}">
                         @csrf
-                        <button type="submit" class="btn btn-outline-danger w-100">
-                            <i class="bi bi-box-arrow-right ms-1"></i> تسجيل الخروج
+                        <button type="submit" class="wd-side-link wd-side-logout">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span>تسجيل الخروج</span>
                         </button>
                     </form>
                 </div>
@@ -60,34 +65,125 @@
         </aside>
 
         <div class="wd-dash-main">
-            <header class="wd-dash-topbar d-flex justify-content-between align-items-center px-3 py-2 bg-white border-bottom no-print">
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-light d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar">
-                        <i class="bi bi-list fs-5"></i>
-                    </button>
-                    <h1 class="h6 fw-900 mb-0">@yield('page_title', 'لوحة بنك الدم')</h1>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <a href="{{ route('home') }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="معاينة صفحة المرضى">
-                        <i class="bi bi-globe"></i>
-                    </a>
-                    <a href="{{ route('bank.notifications') }}" class="btn btn-sm btn-light position-relative" title="الإشعارات">
-                        <i class="bi bi-bell-fill"></i>
-                        @if($unreadCount > 0)
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger js-unread-badge">{{ $unreadCount }}</span>
-                        @endif
-                    </a>
-                    <a href="{{ route('bank.profile') }}" class="btn btn-sm btn-light fw-bold">
-                        <i class="bi bi-hospital ms-1"></i> {{ $activeBank?->code }}
-                    </a>
+            <header class="wd-dash-topbar no-print">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <button class="btn btn-light border wd-icon-btn wd-menu-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar" aria-label="القائمة">
+                            <i class="bi bi-list fs-4"></i>
+                            @if($bankPendingCount > 0)
+                                <span class="wd-nav-badge">{{ $bankPendingCount }}</span>
+                            @endif
+                        </button>
+                        <div class="min-w-0">
+                            <h1 class="h5 fw-900 m-0 text-truncate">@yield('page_title', 'لوحة بنك الدم')</h1>
+                            <div class="small text-muted text-truncate d-flex flex-wrap align-items-center gap-2">
+                                <span class="fw-bold text-dark">{{ $shellBank?->name }}</span>
+                                <span class="d-none d-md-inline">· <i class="bi bi-bullseye text-wd"></i> {{ $bankCoverageLabel }}</span>
+                                @if($shellBank?->city)
+                                    <span class="d-none d-xl-inline">· <i class="bi bi-geo-alt-fill text-wd"></i> {{ $shellBank->city->name }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-light border wd-icon-btn" title="معاينة موقع المرضى" aria-label="معاينة موقع المرضى">
+                            <i class="bi bi-globe2 text-wd fs-5"></i>
+                        </a>
+
+                        <div class="dropdown">
+                            <button class="btn btn-light border wd-notif-btn wd-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="الإشعارات" title="الإشعارات">
+                                <i class="bi bi-bell-fill text-wd fs-5"></i>
+                                @if($bankUnreadCount > 0)
+                                    <span class="wd-nav-badge js-unread-badge">{{ $bankUnreadCount }}</span>
+                                @endif
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-start shadow border-0 rounded-4 wd-notif-menu">
+                                <div class="d-flex justify-content-between align-items-center px-2 py-2 border-bottom mb-1">
+                                    <span class="fw-800 small"><i class="bi bi-bell text-wd ms-1"></i> الإشعارات اللحظية</span>
+                                    @if($bankUnreadCount > 0)
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small fw-bold js-top-mark-all">تحديد الكل كمقروء</button>
+                                    @endif
+                                </div>
+                                <div>
+                                    @forelse($bankRecentNotifs as $notif)
+                                        <a href="{{ $notif['route'] }}" class="wd-notif-item {{ $notif['is_unread'] ? 'unread' : '' }}">
+                                            <span class="ic {{ $notif['type'] }}"><i class="bi {{ $notif['icon'] }}"></i></span>
+                                            <div class="flex-grow-1 min-w-0">
+                                                <b>{{ $notif['title'] }}</b>
+                                                <div class="small text-muted text-truncate">{{ $notif['message'] }}</div>
+                                                <small>{{ $notif['time_ago'] }}</small>
+                                            </div>
+                                        </a>
+                                    @empty
+                                        <div class="text-center text-muted small py-4">
+                                            <i class="bi bi-bell-slash fs-4 d-block mb-1 opacity-50"></i>
+                                            لا توجد إشعارات حالياً
+                                        </div>
+                                    @endforelse
+                                </div>
+                                <div class="border-top mt-1 pt-2 px-2 pb-1 text-center">
+                                    <a href="{{ route('bank.notifications') }}" class="btn btn-sm btn-wd-light w-100 fw-bold">
+                                        عرض كل الإشعارات <i class="bi bi-arrow-left ms-1"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <button class="btn btn-light border d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" title="إعدادات الحساب وملف البنك">
+                                <i class="bi bi-hospital text-wd fs-5"></i>
+                                <span class="d-none d-sm-inline small fw-800 text-truncate" style="max-width:185px">{{ $shellBank?->name }}</span>
+                                <i class="bi bi-chevron-down small"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-start shadow border-0 rounded-4 p-2" style="min-width:230px">
+                                <li><a class="dropdown-item rounded-3 fw-bold py-2" href="{{ route('bank.profile') }}"><i class="bi bi-hospital-fill text-wd ms-2"></i> بيانات البنك والإعدادات</a></li>
+                                <li><a class="dropdown-item rounded-3 py-2" href="{{ route('bank.profile') }}#coverage"><i class="bi bi-bullseye text-wd ms-2"></i> نطاق استقبال الطلبات</a></li>
+                                <li><a class="dropdown-item rounded-3 py-2" href="{{ route('bank.pricing') }}"><i class="bi bi-tags-fill text-wd ms-2"></i> الأسعار وشروط المتبرعين</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="POST" action="{{ route('bank.logout') }}">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item rounded-3 text-danger fw-bold py-2">
+                                            <i class="bi bi-box-arrow-right ms-2"></i> تسجيل الخروج
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </header>
 
-            <main class="wd-dash-content p-3 p-md-4">
-                <div class="wd-print-header d-none mb-3">
-                    <strong>{{ $activeBank?->name }}</strong> — {{ $activeBank?->hospital_name }}
-                    <span class="float-start">{{ now()->format('Y-m-d H:i') }}</span>
+            <main class="wd-dash-content">
+                <div class="wd-print-header d-none">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="{{ asset('Site/assets/img/logo.png') }}" alt="وصلة دم" style="width:42px;height:42px;object-fit:contain">
+                        <div>
+                            <div class="fw-900 fs-6">{{ $shellBank?->name }}</div>
+                            <div class="small text-muted">{{ $shellBank?->city?->name }} — {{ $shellBank?->address }} · ت: {{ $shellBank?->phone }}</div>
+                        </div>
+                    </div>
+                    <div class="text-start">
+                        <div class="fw-800">@yield('page_title', 'لوحة بنك الدم') — {{ setting()->name ?: 'وصلة دم' }}</div>
+                        <div class="small text-muted">{{ now()->format('Y-m-d H:i') }}</div>
+                    </div>
                 </div>
+
+                <button type="button" class="wd-section-bar d-lg-none mb-3 no-print" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar">
+                    <span class="ic"><i class="bi @yield('page_icon', 'bi-speedometer2')"></i></span>
+                    <span class="flex-grow-1 text-start">
+                        <small>الصفحة الحالية</small>
+                        <b>@yield('page_title', 'لوحة بنك الدم')</b>
+                    </span>
+                    <span class="wd-section-bar-hint">
+                        @if($bankPendingCount > 0)
+                            <span class="badge bg-danger rounded-pill">{{ $bankPendingCount }}</span>
+                        @endif
+                        كل الأقسام <i class="bi bi-grid-3x3-gap-fill"></i>
+                    </span>
+                </button>
+
                 @yield('content')
             </main>
         </div>
@@ -96,12 +192,22 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ asset('Site/assets/js/core/toast.js') }}"></script>
+    <script src="{{ asset('Site/assets/js/core/datatable.js') }}"></script>
+    <script src="{{ asset('Site/assets/js/core/animations.js') }}"></script>
     <script>
         $.ajaxSetup({
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                 'Accept': 'application/json'
             }
+        });
+        $(document).on('click', '.js-top-mark-all', function (e) {
+            e.stopPropagation();
+            $.post({{ Js::from(route('bank.notifications.read-all')) }})
+                .done(function (res) {
+                    wdToast(res.message);
+                    window.location.reload();
+                });
         });
     </script>
     @stack('scripts')

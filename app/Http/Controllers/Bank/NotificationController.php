@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Bank;
 
+use App\Models\BankNotification;
 use App\Models\BloodBank;
+use App\Services\BloodBank\BankPortalViewService;
 use App\Services\Notification\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,8 +14,10 @@ use Illuminate\View\View;
 
 class NotificationController extends BankBaseController
 {
-    public function __construct(protected NotificationService $notifService)
-    {
+    public function __construct(
+        protected NotificationService $notifService,
+        protected BankPortalViewService $viewService
+    ) {
     }
 
     public function index(Request $request): View
@@ -23,9 +27,11 @@ class NotificationController extends BankBaseController
 
         $filter = (string) $request->query('filter', 'all');
         $notifications = $this->notifService->getBankNotifications($currentBank->id, $filter);
+        $notifItems = $notifications->getCollection()
+            ->map(fn (BankNotification $notif): array => $this->viewService->formatNotification($notif));
         $unreadCount = $this->notifService->countUnread($currentBank->id);
 
-        return view('Bank.notifications', compact('currentBank', 'notifications', 'filter', 'unreadCount'));
+        return view('Bank.notifications', compact('currentBank', 'notifications', 'notifItems', 'filter', 'unreadCount'));
     }
 
     public function markRead(int $notification): JsonResponse

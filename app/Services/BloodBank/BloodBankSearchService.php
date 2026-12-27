@@ -58,11 +58,23 @@ class BloodBankSearchService
             }
         }
 
+        $productTotals = [];
+        foreach ($availability as $code => $typesMap) {
+            $productTotals[$code] = array_sum($typesMap);
+        }
+
+        $firstProduct = $this->productRepository->getAllActive()->first();
+        $firstCode = $firstProduct?->code ?? 'blood';
+        $firstUnit = $firstProduct?->unit ?? 'كيس';
+
         return [
             'banks_count' => $banks->count(),
             'blood_units' => $bloodUnits,
             'other_units' => $otherUnits,
             'availability' => $availability,
+            'product_totals' => $productTotals,
+            'first_code' => $firstCode,
+            'first_unit' => $firstUnit,
         ];
     }
 

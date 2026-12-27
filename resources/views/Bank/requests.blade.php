@@ -1,83 +1,150 @@
 @extends('layouts.bank.app')
 
 @section('title', 'الطلبات الجديدة')
-@section('page_title', 'الطلبات الموحّدة المطابقة لنطاقك ورصيدك')
+@section('page_title', 'الطلبات الجديدة (بث المرضى القريبين)')
+@section('page_icon', 'bi-broadcast')
 
 @section('content')
-    <div class="row g-3">
-        @forelse($entries as $entry)
-            @php
-                $req = $entry['request'];
-                $offer = $entry['my_offer'];
-            @endphp
-            <div class="col-md-6">
-                <div class="wd-panel h-100 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <div>
-                            <h6 class="fw-900 mb-0 font-monospace">#{{ $req->code }}</h6>
-                            <small class="text-muted">{{ $req->patient_name }} · <span dir="ltr">{{ $entry['masked_phone'] }}</span></small>
+    <div class="wd-panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h2 class="wd-panel-title"><i class="bi bi-broadcast text-wd ms-1"></i> الطلبات الجديدة المطابقة لنطاقك ورصيدك</h2>
+                <small class="text-muted">اقبل الطلب وأرسل زمن التجهيز وشروط القبول ليختار المريض الأنسب له</small>
+            </div>
+            <select class="form-select form-select-sm wd-filter-select-wide" id="reqFilter" aria-label="تصفية الطلبات">
+                <option value="all">كل الطلبات ({{ $entries->count() }})</option>
+                <option value="new">طلبات جديدة متاحة</option>
+                <option value="offered">عروض مرسلة بانتظار المريض</option>
+                <option value="declined">طلبات تم الاعتذار عنها</option>
+            </select>
+        </div>
+
+        <div class="row g-3" id="requestsGrid">
+            @forelse($entries as $entry)
+                <div class="col-md-6 js-req-card" data-state="{{ $entry['state_key'] }}">
+                    <div class="border rounded-4 p-3 h-100 d-flex flex-column bg-white shadow-sm">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 class="fw-900 mb-0 font-monospace text-wd">#{{ $entry['request']->code }}</h6>
+                                    <span class="badge {{ $entry['request']->urgency === 'urgent' ? 'bg-danger' : 'bg-secondary' }}">
+                                        {{ $entry['request']->urgency === 'urgent' ? 'حالة طارئة / عاجل' : 'طلب عادي' }}
+                                    </span>
+                                </div>
+                                <small class="text-muted d-block mt-1">
+                                    {{ $entry['request']->patient_name }} · <span dir="ltr">{{ $entry['masked_phone'] }}</span> · {{ $entry['request']->created_at?->diffForHumans() }}
+                                </small>
+                            </div>
+                            @if($entry['my_offer'])
+                                <x-status-badge :status="$entry['my_offer']->status" />
+                            @endif
                         </div>
-                        <span class="badge {{ $req->urgency === 'urgent' ? 'bg-danger' : 'bg-secondary' }}">
-                            {{ $req->urgency === 'urgent' ? 'عاجل' : 'عادي' }}
-                        </span>
-                    </div>
 
-                    <div class="d-flex flex-wrap gap-1 mb-2">
-                        @foreach($req->items as $item)
-                            <span class="badge bg-danger-subtle text-danger">{{ $item->bags }} × {{ $item->bloodProduct?->short_label }} ({{ $item->blood_type }})</span>
-                        @endforeach
-                    </div>
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            @foreach($entry['request']->items as $item)
+                                <span class="wd-chip red py-1 px-2 small">{{ $item->bags }} × {{ $item->bloodProduct?->short_label }} (<span class="ltr">{{ $item->blood_type }}</span>)</span>
+                            @endforeach
+                        </div>
 
-                    <div class="small text-muted mb-3">
-                        <i class="bi bi-geo-alt ms-1"></i> {{ $req->city?->name ?? 'موقع GPS' }}
-                        @if($req->hospital) · {{ $req->hospital }} @endif
-                    </div>
+                        <div class="small text-muted mb-3">
+                            <i class="bi bi-geo-alt-fill text-wd ms-1"></i> {{ $entry['request']->city?->name ?? 'موقع GPS' }}
+                            @if($entry['request']->hospital) · <i class="bi bi-hospital ms-1"></i> {{ $entry['request']->hospital }} @endif
+                        </div>
 
-                    <div class="mt-auto d-flex flex-wrap gap-2">
-                        @if($offer === null || $offer->status === 'withdrawn')
-                            <button type="button" class="btn btn-sm btn-wd js-open-offer" data-id="{{ $req->id }}" data-code="{{ $req->code }}">إرسال عرض قبول</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary js-decline" data-id="{{ $req->id }}">اعتذار</button>
-                        @elseif($offer->status === 'offered')
-                            <span class="badge bg-primary align-self-center">عرض مرسل ({{ $offer->eta_minutes }} د)</span>
-                            <button type="button" class="btn btn-sm btn-outline-danger ms-auto js-withdraw" data-id="{{ $req->id }}">سحب العرض</button>
-                        @else
-                            <x-status-badge :status="$offer->status" />
-                        @endif
+                        <div class="mt-auto pt-2 border-top d-flex flex-wrap align-items-center gap-2">
+                            @if($entry['has_docs'])
+                                <button type="button"
+                                        class="btn btn-sm btn-light border js-view-req-docs"
+                                        data-code="{{ $entry['request']->code }}"
+                                        data-patient="{{ $entry['request']->patient_name }}"
+                                        data-letter="{{ $entry['letter_url'] }}"
+                                        data-id-doc="{{ $entry['id_url'] }}">
+                                    <i class="bi bi-file-earmark-medical ms-1"></i> المستندات
+                                </button>
+                            @endif
+
+                            @if($entry['state_key'] === 'new')
+                                <button type="button" class="btn btn-sm btn-wd js-open-offer" data-id="{{ $entry['request']->id }}" data-code="{{ $entry['request']->code }}">
+                                    <i class="bi bi-check2-circle ms-1"></i> قبول وإرسال عرض
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary js-decline" data-id="{{ $entry['request']->id }}">اعتذار</button>
+                            @elseif($entry['my_offer']?->status === 'offered')
+                                <span class="small text-primary fw-bold"><i class="bi bi-clock ms-1"></i> التجهيز: {{ $entry['my_offer']->eta_minutes }} دقيقة</span>
+                                <button type="button" class="btn btn-sm btn-outline-danger me-auto js-withdraw" data-id="{{ $entry['request']->id }}">سحب العرض</button>
+                            @endif
+                        </div>
                     </div>
                 </div>
-            </div>
-        @empty
-            <div class="col-12">
-                <div class="wd-panel text-center py-5 text-muted">
-                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-                    لا توجد طلبات جديدة مطابقة لنطاقك ورصيدك حالياً.
+            @empty
+                <div class="col-12">
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                        لا توجد طلبات جديدة مطابقة لنطاقك ورصيدك حالياً.
+                    </div>
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    <div class="modal fade" id="reqDocsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="wd-modal-head d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="modal-title fw-800 mb-1">مستندات الطلب <span id="rdCode" class="font-monospace"></span></h5>
+                        <div class="small opacity-75" id="rdPatient"></div>
+                    </div>
+                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="fw-800 small mb-2"><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> جواب المستشفى</div>
+                            <div id="rdLetterWrap" class="wd-doc-frame text-center p-2"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="fw-800 small mb-2"><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</div>
+                            <div id="rdIdWrap" class="wd-doc-frame text-center p-2"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">إغلاق</button>
                 </div>
             </div>
-        @endforelse
+        </div>
     </div>
 
     <div class="modal fade" id="offerModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-800">إرسال عرض قبول <span id="offerCode" class="font-monospace text-wd"></span></h5>
-                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal"></button>
+                <div class="wd-modal-head d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="modal-title fw-800 mb-1"><i class="bi bi-check2-circle ms-1"></i> قبول الطلب وإرسال عرض <span id="offerCode" class="font-monospace"></span></h5>
+                        <div class="small opacity-75">حدّد مدة التجهيز وشروط القبول ليراجعها المريض</div>
+                    </div>
+                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
                 </div>
                 <form id="offerForm">
                     <input type="hidden" id="offerRequestId">
-                    <div class="modal-body">
+                    <div class="modal-body p-4">
                         <div class="mb-3">
-                            <label class="form-label">زمن التجهيز المتوقع (بالدقائق)</label>
-                            <input type="number" name="eta_minutes" min="5" max="720" value="30" class="form-control" required>
+                            <label class="form-label">مدة تجهيز الطلب المتوقعة</label>
+                            <select name="eta_minutes" class="form-select" required>
+                                <option value="15">خلال 15 دقيقة (فوري)</option>
+                                <option value="30" selected>خلال 30 دقيقة</option>
+                                <option value="60">خلال ساعة</option>
+                                <option value="120">خلال ساعتين</option>
+                            </select>
                         </div>
                         <div class="mb-0">
                             <label class="form-label">شروط وملاحظات البنك للمريض</label>
-                            <textarea name="note" rows="3" class="form-control" placeholder="مثال: إحضار جواب المستشفى وصورة البطاقة..."></textarea>
+                            <textarea name="note" rows="3" class="form-control" placeholder="مثال: التوجه لشباك الطوارئ الدور الأرضي مع جواب المستشفى وصورة البطاقة..."></textarea>
                         </div>
                     </div>
-                    <div class="modal-footer">
+                    <div class="modal-footer border-0 px-4 pb-4 pt-0">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
-                        <button type="submit" class="btn btn-wd">إرسال العرض</button>
+                        <button type="submit" class="btn btn-wd px-4"><i class="bi bi-send-fill ms-1"></i> إرسال الموافقة للمريض</button>
                     </div>
                 </form>
             </div>
@@ -86,26 +153,5 @@
 @endsection
 
 @push('scripts')
-<script>
-$(document).on('click', '.js-open-offer', function () {
-    $('#offerRequestId').val($(this).data('id'));
-    $('#offerCode').text('#' + $(this).data('code'));
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('offerModal')).show();
-});
-$('#offerForm').on('submit', function (event) {
-    event.preventDefault();
-    const id = $('#offerRequestId').val();
-    $.post("{{ url('bank/requests') }}/" + id + "/offer", $(this).serialize())
-        .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر إرسال العرض'), 'error'));
-});
-$(document).on('click', '.js-decline', function () {
-    $.post("{{ url('bank/requests') }}/" + $(this).data('id') + "/decline")
-        .done(res => { wdToast(res.message); window.location.reload(); });
-});
-$(document).on('click', '.js-withdraw', function () {
-    $.post("{{ url('bank/requests') }}/" + $(this).data('id') + "/withdraw")
-        .done(res => { wdToast(res.message); window.location.reload(); });
-});
-</script>
+    @include('Bank.parts.requests-js')
 @endpush

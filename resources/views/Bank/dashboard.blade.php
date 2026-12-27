@@ -1,68 +1,162 @@
 @extends('layouts.bank.app')
 
 @section('title', 'الرئيسية والإحصائيات')
-@section('page_title', 'نظرة عامة والإحصائيات')
+@section('page_title', 'الرئيسية والإحصائيات')
+@section('page_icon', 'bi-speedometer2')
 
 @section('content')
-    @php
-        $range = $data['range'];
-        $kpis = $data['kpis'];
-    @endphp
+    <x-bank.period-filter :action="route('bank.dashboard')" :range="$data['range']" />
 
-    {{-- Period Filter --}}
-    <x-bank.period-filter :action="route('bank.dashboard')" :range="$range" />
-
-    {{-- Critical Low Stock Alert --}}
     @if($data['low_stocks']->isNotEmpty())
-        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-4">
-            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-            <strong>تنبيه نواقص:</strong>
-            @foreach($data['low_stocks']->take(8) as $stock)
-                <span class="badge bg-danger">{{ $stock->bloodProduct?->short_label }} {{ $stock->blood_type }}: {{ $stock->quantity }}</span>
-            @endforeach
-            <a href="{{ route('bank.inventory') }}" class="btn btn-sm btn-outline-dark me-auto">تحديث الرصيد</a>
+        <div class="wd-stock-alert mb-4 no-print">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill text-wd fs-5"></i>
+                <strong class="small">تنبيه نواقص بالرصيد ({{ $data['low_stocks']->count() }}):</strong>
+                @foreach($data['low_stocks']->take(7) as $stock)
+                    <span class="wd-chip red py-0 px-2 small">{{ $stock->bloodProduct?->short_label }} <span class="ltr">{{ $stock->blood_type }}</span>: {{ $stock->quantity }}</span>
+                @endforeach
+            </div>
+            <a href="{{ route('bank.inventory') }}" class="btn btn-sm btn-wd px-3">
+                <i class="bi bi-box-seam ms-1"></i> تحديث الرصيد الآن
+            </a>
         </div>
     @endif
 
-    {{-- KPI Cards --}}
     <div class="row g-3 mb-4">
-        <div class="col-6 col-xl-2"><x-stat-card icon="bi-cash-coin" :value="number_format($kpis['collected_revenue'])" label="الإيراد المحصّل (ج)" icon-bg="#E7F6EE" icon-color="#1B8A5A" /></div>
-        <div class="col-6 col-xl-2"><x-stat-card icon="bi-hourglass-split" :value="number_format($kpis['expected_revenue'])" label="إيراد متوقع (ج)" icon-bg="#FFF4E0" icon-color="#E08A00" /></div>
-        <div class="col-6 col-xl-2"><x-stat-card icon="bi-droplet-fill" :value="number_format($kpis['units_dispensed'])" label="وحدات مسلّمة" /></div>
-        <div class="col-6 col-xl-2"><x-stat-card icon="bi-calendar2-check" :value="number_format($kpis['total_bookings'])" label="إجمالي الحجوزات" icon-bg="#E8F1FB" icon-color="#1976D2" /></div>
-        <div class="col-6 col-xl-2"><x-stat-card icon="bi-graph-up-arrow" :value="$kpis['completion_rate'] . '%'" label="نسبة التسليم" icon-bg="#F3E5F5" icon-color="#7B1FA2" /></div>
-        <div class="col-6 col-xl-2"><x-stat-card icon="bi-people-fill" :value="$kpis['registered_patients']" label="عملاء مسجلون" icon-bg="#E0F7FA" icon-color="#00838F" /></div>
+        <div class="col-6 col-xl-3">
+            <div class="wd-stat">
+                <div class="ic" style="background:#E7F6EE;color:#1B8A5A"><i class="bi bi-cash-stack"></i></div>
+                <div class="min-w-0">
+                    <div class="v">{{ number_format($data['kpis']['collected_revenue']) }}</div>
+                    <div class="l">الإيراد المحصّل فعلياً (ج.م)</div>
+                    <small class="text-primary fw-bold">+ {{ number_format($data['kpis']['expected_revenue']) }} ج.م متوقع</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="wd-stat">
+                <div class="ic"><i class="bi bi-droplet-fill"></i></div>
+                <div class="min-w-0">
+                    <div class="v">{{ number_format($data['kpis']['units_requested']) }}</div>
+                    <div class="l">وحدات / أكياس مسحوبة</div>
+                    <small class="text-muted fw-semibold">تم تسليم {{ number_format($data['kpis']['units_dispensed']) }} فعلياً</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="wd-stat">
+                <div class="ic" style="background:#E8F1FB;color:#1976D2"><i class="bi bi-receipt-cutoff"></i></div>
+                <div class="min-w-0">
+                    <div class="v">{{ number_format($data['kpis']['total_bookings']) }}</div>
+                    <div class="l">إجمالي الطلبات</div>
+                    <small class="text-primary fw-bold">نسبة التسليم {{ $data['kpis']['completion_rate'] }}%</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="wd-stat">
+                <div class="ic" style="background:#FFF4E0;color:#E08A00"><i class="bi bi-people-fill"></i></div>
+                <div class="min-w-0">
+                    <div class="v">{{ number_format($data['kpis']['registered_patients']) }}</div>
+                    <div class="l">عملاء مسجلون نشطون</div>
+                    <small class="text-muted fw-semibold">{{ number_format($data['kpis']['donors_total']) }} متبرع بديل مطلوب</small>
+                </div>
+            </div>
+        </div>
     </div>
 
-    {{-- 4 Charts --}}
     <div class="row g-4 mb-4">
-        <div class="col-lg-6"><div class="wd-panel"><h6 class="fw-800 mb-3">الإيرادات اليومية المحصّلة</h6><canvas id="revenueChart" height="190"></canvas></div></div>
-        <div class="col-lg-6"><div class="wd-panel"><h6 class="fw-800 mb-3">حالة الطلبات</h6><canvas id="statusChart" height="190"></canvas></div></div>
-        <div class="col-lg-6"><div class="wd-panel"><h6 class="fw-800 mb-3">توزيع المشتقات الدموية</h6><canvas id="productChart" height="190"></canvas></div></div>
-        <div class="col-lg-6"><div class="wd-panel"><h6 class="fw-800 mb-3">الطلب حسب الفصيلة</h6><canvas id="typeChart" height="190"></canvas></div></div>
+        <div class="col-xl-8">
+            <div class="wd-panel h-100">
+                <div class="mb-3">
+                    <h2 class="wd-panel-title"><i class="bi bi-graph-up-arrow text-wd ms-1"></i> منحنى الإيرادات والطلبات</h2>
+                    <small class="text-muted">{{ $data['range_subtitle'] }}</small>
+                </div>
+                <div class="wd-chart-box"><canvas id="chartRevOrders"></canvas></div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="wd-panel h-100">
+                <h2 class="wd-panel-title mb-1"><i class="bi bi-pie-chart-fill text-wd ms-1"></i> توزيع السحب حسب المشتق</h2>
+                <small class="text-muted d-block mb-3">الكمية المسحوبة لكل مشتق دموي</small>
+                <div class="wd-chart-box"><canvas id="chartByKind"></canvas></div>
+            </div>
+        </div>
     </div>
 
-    {{-- Top 10 Registered Patients --}}
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="wd-panel h-100">
+                <h2 class="wd-panel-title mb-1"><i class="bi bi-bar-chart-fill text-wd ms-1"></i> الطلبات حسب فصيلة الدم</h2>
+                <small class="text-muted d-block mb-3">إجمالي الوحدات المسحوبة لكل فصيلة خلال الفترة</small>
+                <div class="wd-chart-box wd-chart-sm"><canvas id="chartByType"></canvas></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="wd-panel h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                    <h2 class="wd-panel-title"><i class="bi bi-wallet2 text-wd ms-1"></i> ملخص الماليات وحالة الطلبات</h2>
+                    <a href="{{ route('bank.reports') }}" class="btn btn-sm btn-link text-wd text-decoration-none fw-bold p-0 no-print">
+                        التقرير المالي التفصيلي <i class="bi bi-arrow-left"></i>
+                    </a>
+                </div>
+                <small class="text-muted d-block mb-3">المحصّل فعلياً مقابل المتوقع والملغي</small>
+                <div class="row g-2 mb-3">
+                    <div class="col-4"><div class="wd-fin-mini"><small>محصّل فعلياً</small><b class="text-success">{{ number_format($data['kpis']['collected_revenue']) }} ج</b></div></div>
+                    <div class="col-4"><div class="wd-fin-mini"><small>متوقع (نشط)</small><b class="text-warning">{{ number_format($data['kpis']['expected_revenue']) }} ج</b></div></div>
+                    <div class="col-4"><div class="wd-fin-mini"><small>ملغي</small><b class="text-danger">{{ number_format($data['kpis']['cancelled_revenue']) }} ج</b></div></div>
+                </div>
+                <div class="wd-chart-box wd-chart-xs"><canvas id="chartFinancials"></canvas></div>
+            </div>
+        </div>
+    </div>
+
     <div class="wd-panel">
-        <h6 class="fw-800 mb-3"><i class="bi bi-trophy-fill text-warning ms-1"></i> أعلى 10 عملاء مسجلين سحباً خلال الفترة</h6>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="wd-panel-title"><i class="bi bi-trophy-fill text-warning ms-1"></i> أعلى 10 مستخدمين مسجلين سحباً من البنك</h2>
+                <small class="text-muted">مرتبون حسب إجمالي الوحدات المسحوبة خلال الفترة المختارة</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="wd-chip red">{{ count($data['top_patients']) }} مستخدم</span>
+                <a href="{{ route('bank.patients') }}" class="btn btn-sm btn-wd-light no-print">
+                    كل العملاء المسجلين <i class="bi bi-arrow-left ms-1"></i>
+                </a>
+            </div>
+        </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-wd table-hover align-middle mb-0">
                 <thead>
-                    <tr><th>#</th><th>العميل</th><th>الهاتف</th><th>الفصيلة</th><th>الطلبات</th><th>الوحدات</th><th>الإجمالي (ج)</th></tr>
+                    <tr><th>#</th><th>المريض المسجل</th><th>الفصيلة</th><th>الحالة المزمنة</th><th>الطلبات</th><th>الوحدات المسحوبة</th><th>إجمالي المدفوعات</th><th>آخر طلب</th></tr>
                 </thead>
                 <tbody>
-                    @forelse($data['top_patients'] as $idx => $row)
+                    @forelse($data['top_patients'] as $row)
                         <tr>
-                            <td>{{ $idx + 1 }}</td>
-                            <td class="fw-bold">{{ $row['name'] }}</td>
-                            <td class="font-monospace">{{ $row['phone'] }}</td>
+                            <td><span class="wd-rank-badge {{ $row['rank_class'] }}">{{ $row['rank'] }}</span></td>
+                            <td>
+                                <div class="fw-bold">{{ $row['name'] }}</div>
+                                <small class="text-muted font-monospace" dir="ltr">{{ $row['phone'] }}</small>
+                            </td>
                             <td><span class="badge bg-danger">{{ $row['blood_type'] }}</span></td>
-                            <td>{{ $row['orders'] }}</td>
-                            <td>{{ $row['bags'] }}</td>
-                            <td>{{ number_format($row['amount']) }} ج</td>
+                            <td>
+                                @forelse($row['conditions'] as $condLabel)
+                                    <span class="wd-chip py-0 px-2 small">{{ $condLabel }}</span>
+                                @empty
+                                    <span class="text-muted small">لا يوجد</span>
+                                @endforelse
+                            </td>
+                            <td class="fw-bold">{{ $row['orders'] }}</td>
+                            <td><strong class="text-wd">{{ $row['bags'] }}</strong></td>
+                            <td class="fw-bold text-success">{{ number_format($row['amount']) }} ج.م</td>
+                            <td class="small text-muted">{{ $row['last_at'] }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center text-muted py-3">لا توجد بيانات في هذه الفترة.</td></tr>
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                <i class="bi bi-people fs-3 d-block mb-1 opacity-50"></i>
+                                لا توجد بيانات لعملاء مسجلين في هذه الفترة.
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -71,27 +165,5 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script>
-const charts = {{ Js::from($data['charts']) }};
-new Chart(document.getElementById('revenueChart'), {
-    type: 'line',
-    data: { labels: charts.revenue.labels, datasets: [{ label: 'ج.م', data: charts.revenue.values, borderColor: '#C62828', tension: 0.3, fill: true, backgroundColor: 'rgba(198,40,40,0.08)' }] },
-    options: { responsive: true, plugins: { legend: { display: false } } }
-});
-new Chart(document.getElementById('statusChart'), {
-    type: 'doughnut',
-    data: { labels: charts.status.labels, datasets: [{ data: charts.status.values, backgroundColor: ['#F59E0B', '#3B82F6', '#10B981', '#EF4444'] }] }
-});
-new Chart(document.getElementById('productChart'), {
-    type: 'bar',
-    data: { labels: charts.products.labels, datasets: [{ label: 'وحدات', data: charts.products.values, backgroundColor: '#1976D2' }] },
-    options: { responsive: true, plugins: { legend: { display: false } } }
-});
-new Chart(document.getElementById('typeChart'), {
-    type: 'bar',
-    data: { labels: charts.types.labels, datasets: [{ label: 'وحدات', data: charts.types.values, backgroundColor: '#C62828' }] },
-    options: { responsive: true, plugins: { legend: { display: false } } }
-});
-</script>
+    @include('Bank.parts.dashboard-js')
 @endpush

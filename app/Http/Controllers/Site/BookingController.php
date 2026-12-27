@@ -37,14 +37,20 @@ class BookingController extends SiteBaseController
         $preselectKind = (string) $request->query('kind', 'blood');
         $preselectType = (string) $request->query('type', 'A+');
         $currentPatient = patient()->user();
+        $bank = $catalog['bank'];
+        $products = $catalog['products'];
+        $hasSavedId = $currentPatient?->id_document_id !== null;
 
         return view('Site.booking', compact(
+            'bank',
+            'products',
             'catalog',
             'cities',
             'bloodTypes',
             'preselectKind',
             'preselectType',
-            'currentPatient'
+            'currentPatient',
+            'hasSavedId'
         ));
     }
 

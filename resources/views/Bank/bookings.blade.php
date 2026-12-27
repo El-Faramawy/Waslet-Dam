@@ -1,117 +1,104 @@
 @extends('layouts.bank.app')
 
-@section('title', 'الحجوزات')
-@section('page_title', 'إدارة الحجوزات الحالية والتقييمات السرية')
+@section('title', 'الحجوزات والطلبات الحالية')
+@section('page_title', 'الحجوزات والطلبات الحالية')
+@section('page_icon', 'bi-calendar2-week-fill')
 
 @section('content')
-    <form method="GET" action="{{ route('bank.bookings') }}" class="wd-panel mb-3 no-print">
-        <div class="row g-2 align-items-end">
-            <div class="col-6 col-md-3">
-                <label class="form-label small fw-bold">الحالة</label>
-                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">الكل</option>
+    <div class="wd-panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="wd-panel-title"><i class="bi bi-calendar2-week text-wd ms-1"></i> الحجوزات والطلبات الحالية</h2>
+                <small class="text-muted">راجع مستندات المريض وتفاصيل كل مشتق وخيارات المتبرعين ثم اقبل أو أكّد تسليم الطلب</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2 no-print">
+                <select class="form-select form-select-sm wd-filter-select" id="bookSourceFilter">
+                    <option value="all" {{ $source === '' ? 'selected' : '' }}>كل المصادر</option>
+                    <option value="direct" {{ $source === 'direct' ? 'selected' : '' }}>حجز مباشر</option>
+                    <option value="request" {{ $source === 'request' ? 'selected' : '' }}>طلب موحّد (أوبر)</option>
+                </select>
+                <select class="form-select form-select-sm wd-filter-select-wide" id="bookFilter">
+                    <option value="all" {{ $status === '' ? 'selected' : '' }}>كل الحالات</option>
                     <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>قيد الانتظار</option>
-                    <option value="accepted" {{ $status === 'accepted' ? 'selected' : '' }}>مقبول</option>
-                    <option value="done" {{ $status === 'done' ? 'selected' : '' }}>مكتمل</option>
+                    <option value="accepted" {{ $status === 'accepted' ? 'selected' : '' }}>مقبول (بانتظار الاستلام)</option>
+                    <option value="done" {{ $status === 'done' ? 'selected' : '' }}>تم التسليم</option>
                     <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>ملغي</option>
                 </select>
             </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label small fw-bold">المصدر</label>
-                <select name="source" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">الكل</option>
-                    <option value="direct" {{ $source === 'direct' ? 'selected' : '' }}>حجز مباشر</option>
-                    <option value="request" {{ $source === 'request' ? 'selected' : '' }}>طلب موحّد</option>
-                </select>
-            </div>
         </div>
-    </form>
 
-    <div class="wd-panel">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>الكود</th>
-                        <th>المريض</th>
-                        <th>البنود</th>
-                        <th>المبلغ</th>
-                        <th>الحالة</th>
-                        <th>إجراءات</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($bookings as $booking)
-                        <tr>
-                            <td class="font-monospace fw-bold">{{ $booking->code }}<div class="small text-muted">{{ $booking->source === 'request' ? 'طلب موحّد' : 'مباشر' }}</div></td>
-                            <td>
-                                <div class="fw-bold">{{ $booking->patient_name }}</div>
-                                <div class="small text-muted font-monospace" dir="ltr">{{ $booking->phone }}</div>
-                            </td>
-                            <td class="small">{{ $booking->items->map(fn ($item) => $item->bags . '×' . ($item->bloodProduct?->short_label ?? '') . ' ' . $item->blood_type)->implode('، ') }}</td>
-                            <td>{{ number_format($booking->total_amount) }} ج</td>
-                            <td><x-status-badge :status="$booking->status" /></td>
-                            <td>
-                                @if($booking->status === 'pending')
-                                    <button class="btn btn-sm btn-info text-white js-status" data-id="{{ $booking->id }}" data-status="accepted">قبول</button>
-                                    <button class="btn btn-sm btn-outline-danger js-status" data-id="{{ $booking->id }}" data-status="cancelled">إلغاء</button>
-                                @elseif($booking->status === 'accepted')
-                                    <button class="btn btn-sm btn-success js-status" data-id="{{ $booking->id }}" data-status="done">تأكيد التسليم</button>
-                                    <button class="btn btn-sm btn-outline-danger js-status" data-id="{{ $booking->id }}" data-status="cancelled">إلغاء</button>
-                                @elseif($booking->status === 'done' && $booking->completed_at)
-                                    @php
-                                        $unlockAt = $booking->completed_at->copy()->addHours(24);
-                                        $myRating = $booking->ratings->firstWhere('rater_type', 'bank');
-                                        $peerRating = $booking->ratings->firstWhere('rater_type', 'patient');
-                                    @endphp
-                                    @if(now()->lt($unlockAt) && $myRating === null)
-                                        <button class="btn btn-sm btn-warning js-open-rate" data-id="{{ $booking->id }}" data-code="{{ $booking->code }}">قيّم العميل</button>
-                                    @elseif(now()->lt($unlockAt))
-                                        <span class="small text-muted">محجوب (24 س)</span>
-                                    @elseif($peerRating)
-                                        <span class="small text-success fw-bold">تقييم العميل: {{ $peerRating->score }}/5 ★</span>
-                                    @endif
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="6" class="text-center text-muted py-4">لا توجد حجوزات.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-3">{{ $bookings->links() }}</div>
+        <div id="bookingsDT"></div>
     </div>
 
-    <x-rating-modal
-        id="ratePatientModal"
-        form-id="rateForm"
-        title="تقييم العميل"
-        booking-input-id="rateBookingId"
-        code-span-id="rateCode"
-        submit-text="حفظ التقييم"
-    />
+    <div class="modal fade" id="docsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="wd-modal-head d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="modal-title fw-800 mb-1" id="docsModalTitle">مستندات طلب الحجز</h5>
+                        <div class="small opacity-75" id="docsModalSub"></div>
+                    </div>
+                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="fw-800 small mb-2"><i class="bi bi-file-earmark-medical-fill text-wd ms-1"></i> جواب المستشفى / المستند الطبي</div>
+                            <div class="wd-doc-frame text-center p-2" id="previewLetterWrap"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="fw-800 small mb-2"><i class="bi bi-person-vcard-fill text-wd ms-1"></i> البطاقة الشخصية</div>
+                            <div class="wd-doc-frame text-center p-2" id="previewIdWrap"></div>
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-4 bg-light small" id="docsModalOrderInfo"></div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="ratePatientModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="wd-modal-head d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="modal-title fw-800 mb-1"><i class="bi bi-star-fill text-warning ms-1"></i> تقييم العميل <span id="rateCode" class="font-monospace"></span></h5>
+                        <div class="small opacity-75">بعد إتمام التسليم</div>
+                    </div>
+                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <form id="rateForm">
+                    <input type="hidden" id="rateBookingId">
+                    <input type="hidden" name="score" id="ratingScoreVal" value="5">
+                    <div class="modal-body p-4 text-center">
+                        <div class="wd-rating-lock mb-3 text-start">
+                            <i class="bi bi-shield-lock-fill text-wd ms-1"></i>
+                            <b>تقييم سري لمدة 24 ساعة:</b> لن يرى العميل تقييمك ولن ترى تقييمه إلا بعد مرور 24 ساعة من إتمام التسليم.
+                        </div>
+                        <div class="small fw-bold text-muted mb-2">اختر التقييم من 1 إلى 5 نجوم</div>
+                        <div class="wd-star-picker mb-3" id="bankStarPicker" role="radiogroup">
+                            @for($star = 1; $star <= 5; $star++)
+                                <button type="button" class="wd-star-btn active" data-val="{{ $star }}"><i class="bi bi-star-fill"></i></button>
+                            @endfor
+                        </div>
+                        <div class="text-start">
+                            <label class="form-label small">ملاحظة / تعليق قصير (اختياري)</label>
+                            <textarea name="comment" class="form-control" rows="3" maxlength="300" placeholder="مثال: التزم بموعد الاستلام وأحضر كامل المستندات المطلوبة..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-wd px-4"><i class="bi bi-send-check-fill ms-1"></i> إرسال التقييم السري</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
-<script>
-$(document).on('click', '.js-status', function () {
-    const id = $(this).data('id');
-    const status = $(this).data('status');
-    $.post("{{ url('bank/bookings') }}/" + id + "/status", { status: status })
-        .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر تحديث الحالة'), 'error'));
-});
-$(document).on('click', '.js-open-rate', function () {
-    $('#rateBookingId').val($(this).data('id'));
-    $('#rateCode').text('#' + $(this).data('code'));
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('ratePatientModal')).show();
-});
-$('#rateForm').on('submit', function (event) {
-    event.preventDefault();
-    $.post("{{ url('bank/bookings') }}/" + $('#rateBookingId').val() + "/rate", $(this).serialize())
-        .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ التقييم'), 'error'));
-});
-</script>
+    @include('Bank.parts.bookings-js')
 @endpush

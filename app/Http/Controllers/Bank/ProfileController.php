@@ -27,8 +27,10 @@ class ProfileController extends BankBaseController
 
         $currentBank->load(['city', 'coveredCities']);
         $cities = $this->cityRepository->getAllActive();
+        $coveredIds = $currentBank->coveredCities->pluck('id')->all();
+        $isRadius = $currentBank->coverage_mode === 'radius';
 
-        return view('Bank.profile', compact('currentBank', 'cities'));
+        return view('Bank.profile', compact('currentBank', 'cities', 'coveredIds', 'isRadius'));
     }
 
     public function updateInfo(UpdateBankProfileRequest $request): JsonResponse

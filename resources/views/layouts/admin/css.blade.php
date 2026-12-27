@@ -136,6 +136,74 @@
     }
 
     /* Custom Table Action Buttons */
+    .btn-bulk-delete {
+        background-color: #FFF1F2 !important;
+        border: 1.5px solid #FDA4AF !important;
+        color: #BE123C !important;
+        font-weight: 700 !important;
+        transition: all 0.2s ease-in-out !important;
+    }
+    .btn-bulk-delete i {
+        color: #BE123C !important;
+        transition: color 0.2s ease-in-out !important;
+    }
+    .btn-bulk-delete:hover,
+    .btn-bulk-delete:focus,
+    .btn-bulk-delete:active {
+        background-color: #DC2626 !important;
+        border-color: #DC2626 !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28) !important;
+        transform: translateY(-1px);
+    }
+    .btn-bulk-delete:hover i,
+    .btn-bulk-delete:focus i,
+    .btn-bulk-delete:active i {
+        color: #ffffff !important;
+    }
+
+    .btn-action-edit,
+    .btn-action-delete,
+    .btn-action-view {
+        min-width: 34px;
+        height: 32px;
+        border-radius: 8px !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 9px !important;
+        transition: all 0.2s ease-in-out !important;
+    }
+
+    .btn-action-edit {
+        background-color: #2563EB !important;
+        border: 1px solid #2563EB !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+    }
+    .btn-action-edit:hover,
+    .btn-action-edit:focus {
+        background-color: #1D4ED8 !important;
+        border-color: #1D4ED8 !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.36) !important;
+        transform: translateY(-1px);
+    }
+
+    .btn-action-delete {
+        background-color: #FEF2F2 !important;
+        border: 1px solid #FECACA !important;
+        color: #DC2626 !important;
+    }
+    .btn-action-delete:hover,
+    .btn-action-delete:focus {
+        background-color: #DC2626 !important;
+        border-color: #DC2626 !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 10px rgba(220, 38, 38, 0.34) !important;
+        transform: translateY(-1px);
+    }
+
     .btn-action-hours {
         background-color: #F59E0B !important;
         border-color: #D97706 !important;
@@ -910,39 +978,118 @@
         box-shadow: 0 2px 6px rgba(198, 40, 40, 0.35) !important;
     }
 
-    .custom-switch-input:checked ~ .custom-switch-indicator {
-        background: #C62828 !important;
+    .custom-control-input:checked ~ .custom-control-label::before,
+    .custom-radio .custom-control-input:checked ~ .custom-control-label::before {
         border-color: #C62828 !important;
+        background-color: #C62828 !important;
+        box-shadow: 0 2px 6px rgba(198, 40, 40, 0.3) !important;
+    }
+
+    .custom-control.custom-switch {
+        display: inline-flex;
+        align-items: center;
+        padding-right: 3.1rem !important;
+        padding-left: 0 !important;
+        min-height: 1.5rem;
+    }
+
+    .custom-control.custom-switch .custom-control-label {
+        position: relative;
+        cursor: pointer;
+        user-select: none;
+        padding-right: 0.4rem;
+    }
+
+    .custom-control.custom-switch .custom-control-label::before {
+        right: -3.1rem !important;
+        left: auto !important;
+        width: 2.6rem !important;
+        height: 1.4rem !important;
+        border-radius: 999px !important;
+        top: 0.05rem !important;
+        border: none !important;
+        background-color: #CBD5E1 !important;
+        transition: background-color 0.2s ease !important;
+    }
+
+    .custom-control.custom-switch .custom-control-label::after {
+        right: -1.82rem !important;
+        left: auto !important;
+        top: 0.2rem !important;
+        width: 1.1rem !important;
+        height: 1.1rem !important;
+        border-radius: 50% !important;
+        background-color: #ffffff !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: transform 0.2s ease !important;
+    }
+
+    .custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::before {
+        background-color: #059669 !important;
+        box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35) !important;
+    }
+
+    .custom-control.custom-switch .custom-control-input:checked ~ .custom-control-label::after {
+        transform: translateX(-1.12rem) !important;
+    }
+
+    .custom-switch-input:checked ~ .custom-switch-indicator {
+        background: #059669 !important;
+        border-color: #059669 !important;
     }
 
     .custom-switch-input:checked ~ .custom-switch-description {
-        color: #991B1B !important;
+        color: #065F46 !important;
         font-weight: 700 !important;
     }
 
     .toggle-switch-card {
-        background: #ffffff;
+        background: #F8FAFC;
         border: 1.5px solid #E2E8F0 !important;
         border-radius: 12px !important;
         cursor: pointer;
-        transition: all 0.25s ease-in-out;
+        transition: all 0.22s ease-in-out;
         user-select: none;
         margin-bottom: 0;
-        height: 100%;
+        width: 100%;
+    }
+
+    .toggle-switch-card:hover {
+        border-color: #CBD5E1 !important;
+    }
+
+    .toggle-switch-card .toggle-status-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #E2E8F0;
+        color: #64748B;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+        transition: all 0.22s ease;
     }
 
     .toggle-switch-card:has(.switch-btn-input:checked),
     .toggle-switch-card.is-checked {
-        border-color: #C62828 !important;
-        background: #FEF2F2 !important;
-        box-shadow: 0 4px 12px rgba(198, 40, 40, 0.12) !important;
+        border-color: #6EE7B7 !important;
+        background: #ECFDF5 !important;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1) !important;
+    }
+
+    .toggle-switch-card:has(.switch-btn-input:checked) .toggle-status-icon,
+    .toggle-switch-card.is-checked .toggle-status-icon {
+        background: #059669;
+        color: #ffffff;
     }
 
     .custom-switch-btn {
         position: relative;
         display: inline-block;
-        width: 48px;
-        height: 26px;
+        width: 50px;
+        height: 28px;
         flex-shrink: 0;
         margin: 0 !important;
         cursor: pointer;
@@ -961,26 +1108,26 @@
         inset: 0;
         background-color: #CBD5E1;
         transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
-        border-radius: 30px;
+        border-radius: 999px;
         margin: 0 !important;
     }
 
     .custom-switch-btn .switch-btn-slider:before {
         position: absolute;
         content: "";
-        height: 20px;
-        width: 20px;
+        height: 22px;
+        width: 22px;
         left: 3px;
         bottom: 3px;
         background-color: #ffffff;
         transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
         border-radius: 50%;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
     }
 
     .custom-switch-btn .switch-btn-input:checked + .switch-btn-slider {
-        background-color: #C62828 !important;
-        box-shadow: 0 2px 8px rgba(198, 40, 40, 0.4) !important;
+        background-color: #059669 !important;
+        box-shadow: 0 2px 8px rgba(5, 150, 105, 0.36) !important;
     }
 
     .custom-switch-btn .switch-btn-input:checked + .switch-btn-slider:before {

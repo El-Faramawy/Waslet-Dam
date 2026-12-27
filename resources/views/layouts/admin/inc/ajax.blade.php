@@ -603,7 +603,7 @@
         }
     });
 
-    $(document).off('click', '#editBtn').on('click', '#editBtn', function () {
+    $(document).off('click', '.editBtn, #editBtn').on('click', '.editBtn, #editBtn', function () {
         if (!editUrlPattern) return;
         var id = $(this).data('id');
         $('#form-load').html(loader);

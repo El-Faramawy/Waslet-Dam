@@ -5,19 +5,30 @@
             <input type="text" class="form-control form-control-solid" placeholder="الإسم" name="name"/>
         </x-form.input>
 
-        <x-form.input class="col-sm-12" title="البريد الالكترونى" :required="true">
-            <input type="email" class="form-control form-control-solid" placeholder="البريد الالكترونى" name="email"/>
+        <x-form.input class="col-sm-12" title="البريد الإلكتروني" :required="true">
+            <input type="email" class="form-control form-control-solid" placeholder="example@domain.com" name="email" dir="ltr"/>
         </x-form.input>
 
         <x-form.input class="col-sm-12" title="رقم الهاتف" :required="false">
-            <input type="text" class="form-control form-control-solid numbersOnly" placeholder="رقم الهاتف" name="phone"/>
+            <input type="text" class="form-control form-control-solid numbersOnly" placeholder="010xxxxxxxx" name="phone" dir="ltr"/>
         </x-form.input>
 
-        <div class="col-sm-12 d-flex align-items-center my-2">
+        <div class="col-sm-12 my-2">
             <input type="hidden" name="is_active" value="0">
-            <label class="custom-control custom-switch mb-0">
-                <input class="custom-control-input" type="checkbox" name="is_active" value="1" id="admin_is_active" checked>
-                <span class="custom-control-label font-weight-bold">حساب مفعل</span>
+            <label class="toggle-switch-card is-checked d-flex align-items-center justify-content-between px-3 py-3" for="admin_is_active">
+                <div class="d-flex align-items-center" style="gap: 12px;">
+                    <span class="toggle-status-icon">
+                        <i class="fe fe-user-check"></i>
+                    </span>
+                    <div>
+                        <div class="font-weight-bold text-dark" style="font-size: 14px; line-height: 1.3;">حساب مفعل</div>
+                        <small class="text-muted" style="font-size: 12px;">السماح لهذا المشرف بتسجيل الدخول إلى لوحة التحكم</small>
+                    </div>
+                </div>
+                <div class="custom-switch-btn">
+                    <input class="switch-btn-input" type="checkbox" name="is_active" value="1" id="admin_is_active" checked>
+                    <span class="switch-btn-slider"></span>
+                </div>
             </label>
         </div>
 

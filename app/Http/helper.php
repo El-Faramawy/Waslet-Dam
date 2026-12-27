@@ -69,21 +69,21 @@ if (! function_exists('tableAction')) {
         $parts = [];
 
         if ($edit) {
-            $parts[] = '<button class="btn btn-default btn-primary btn-sm mb-2 mb-xl-0 editBtn"'
+            $parts[] = '<button class="btn btn-action-edit btn-sm mb-1 mb-xl-0 editBtn"'
                 . ' data-toggle="tooltip" title="تعديل" data-id="' . $escapedId . '">'
-                . '<i class="fa fa-edit text-white"></i></button>';
+                . '<i class="fa fa-edit"></i></button>';
         }
 
         if ($delete) {
-            $parts[] = '<button class="btn btn-default btn-danger btn-sm mb-2 mb-xl-0 delete"'
+            $parts[] = '<button class="btn btn-action-delete btn-sm mb-1 mb-xl-0 delete"'
                 . ' data-toggle="tooltip" title="حذف" data-id="' . $escapedId . '">'
-                . '<i class="fa fa-trash-o text-white"></i></button>';
+                . '<i class="fa fa-trash-o"></i></button>';
         }
 
         if ($view) {
-            $parts[] = '<button class="btn btn-default btn-action-view btn-sm mb-2 mb-xl-0 view"'
+            $parts[] = '<button class="btn btn-action-view btn-sm mb-1 mb-xl-0 view"'
                 . ' data-toggle="tooltip" title="عرض" data-id="' . $escapedId . '">'
-                . '<i class="fa fa-eye text-white"></i></button>';
+                . '<i class="fa fa-eye"></i></button>';
         }
 
         return implode(' ', $parts);

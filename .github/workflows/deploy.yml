@@ -1,0 +1,198 @@
+name: Deploy Waslet Dam to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Build & Deploy via SSH
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, iconv, intl, bcmath, pdo_mysql, gd, zip, exif
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Install sshpass and rsync
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y sshpass rsync
+
+      - name: Validate required secrets & prepare server directories
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PASS: ${{ secrets.SSH_PASSWORD }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          PORT="${SSH_PORT:-65002}"
+          echo "SSH_PORT_RESOLVED=$PORT" >> "$GITHUB_ENV"
+
+          for var in SSH_HOST SSH_USER SSH_PASS DEPLOY_PATH; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub Secret: $var"
+              exit 1
+            fi
+          done
+
+          sshpass -p "$SSH_PASS" ssh -p "$PORT" -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" "
+            mkdir -p '${DEPLOY_PATH}/storage/app/public' \
+                     '${DEPLOY_PATH}/storage/app/private' \
+                     '${DEPLOY_PATH}/storage/framework/cache/data' \
+                     '${DEPLOY_PATH}/storage/framework/sessions' \
+                     '${DEPLOY_PATH}/storage/framework/views' \
+                     '${DEPLOY_PATH}/storage/logs' \
+                     '${DEPLOY_PATH}/bootstrap/cache' \
+                     '${DEPLOY_PATH}/public'
+          "
+
+      - name: Sync Laravel project directly to sub_domains/wasla-dam
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ env.SSH_PORT_RESOLVED }}
+          SSH_PASS: ${{ secrets.SSH_PASSWORD }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          sshpass -p "$SSH_PASS" rsync -avz --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.env' \
+            --exclude='.agents' \
+            --exclude='AGENTS.md' \
+            --exclude='CLAUDE.md' \
+            --exclude='node_modules' \
+            --exclude='storage' \
+            --exclude='Dockerfile' \
+            --exclude='.dockerignore' \
+            --exclude='docker' \
+            --exclude='render.yaml' \
+            --exclude='public/storage' \
+            --exclude='public/hot' \
+            -e "ssh -p ${SSH_PORT} -o StrictHostKeyChecking=no" \
+            ./ "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
+
+      - name: Configure .env, storage symlink, migrate, seed & caches on server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ env.SSH_PORT_RESOLVED }}
+          SSH_PASS: ${{ secrets.SSH_PASSWORD }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          APP_URL: ${{ secrets.APP_URL }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          APP_URL_B64=$(printf '%s' "$APP_URL" | base64 -w0)
+          DB_DATABASE_B64=$(printf '%s' "$DB_DATABASE" | base64 -w0)
+          DB_USERNAME_B64=$(printf '%s' "$DB_USERNAME" | base64 -w0)
+          DB_PASSWORD_B64=$(printf '%s' "$DB_PASSWORD" | base64 -w0)
+
+          sshpass -p "$SSH_PASS" ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" \
+            "bash -s '$DEPLOY_PATH' '$APP_URL_B64' '$DB_DATABASE_B64' '$DB_USERNAME_B64' '$DB_PASSWORD_B64'" << 'ENDSSH'
+          set -e
+
+          DEPLOY_PATH="$1"
+          APP_URL=$(printf '%s' "$2" | base64 -d)
+          DB_DATABASE=$(printf '%s' "$3" | base64 -d)
+          DB_USERNAME=$(printf '%s' "$4" | base64 -d)
+          DB_PASSWORD=$(printf '%s' "$5" | base64 -d)
+
+          # Detect PHP 8.3 binary on Hostinger
+          if [ -x /opt/alt/php83/usr/bin/php ]; then
+            PHP_BIN="/opt/alt/php83/usr/bin/php"
+          elif [ -x /usr/local/bin/php8.3 ]; then
+            PHP_BIN="/usr/local/bin/php8.3"
+          else
+            PHP_BIN="$(command -v php)"
+          fi
+
+          echo "Using PHP binary: $PHP_BIN ($($PHP_BIN -r 'echo PHP_VERSION;'))"
+
+          cd "$DEPLOY_PATH"
+
+          if [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+
+          update_env() {
+            local key="$1"
+            local val="$2"
+            "$PHP_BIN" -r '
+              $file = ".env";
+              $content = file_get_contents($file);
+              $key = $argv[1];
+              $val = $argv[2];
+              $safeVal = "\"" . addcslashes($val, "\"\\$") . "\"";
+              if (preg_match("/^" . preg_quote($key, "/") . "=/m", $content)) {
+                  $content = preg_replace("/^" . preg_quote($key, "/") . "=.*/m", $key . "=" . $safeVal, $content);
+              } elseif (preg_match("/^#\s*" . preg_quote($key, "/") . "=/m", $content)) {
+                  $content = preg_replace("/^#\s*" . preg_quote($key, "/") . "=.*/m", $key . "=" . $safeVal, $content);
+              } else {
+                  $content .= PHP_EOL . $key . "=" . $safeVal . PHP_EOL;
+              }
+              file_put_contents($file, $content);
+            ' "$key" "$val"
+          }
+
+          update_env "APP_NAME" "وصلة دم | Waslet Dam"
+          update_env "APP_ENV" "production"
+          update_env "APP_DEBUG" "false"
+          update_env "APP_LOCALE" "ar"
+          update_env "APP_FALLBACK_LOCALE" "ar"
+          update_env "DB_CONNECTION" "mysql"
+          update_env "DB_HOST" "127.0.0.1"
+          update_env "DB_PORT" "3306"
+
+          if [ -n "$APP_URL" ]; then
+            update_env "APP_URL" "$APP_URL"
+          fi
+          if [ -n "$DB_DATABASE" ]; then
+            update_env "DB_DATABASE" "$DB_DATABASE"
+          fi
+          if [ -n "$DB_USERNAME" ]; then
+            update_env "DB_USERNAME" "$DB_USERNAME"
+          fi
+          if [ -n "$DB_PASSWORD" ]; then
+            update_env "DB_PASSWORD" "$DB_PASSWORD"
+          fi
+
+          if grep -qE '^APP_KEY=(""|)$' .env; then
+            "$PHP_BIN" artisan key:generate --force
+          fi
+
+          chmod -R 775 storage bootstrap/cache
+          "$PHP_BIN" artisan storage:link --force || true
+          "$PHP_BIN" artisan migrate --force
+
+          CITY_COUNT="$("$PHP_BIN" -r '
+            require "vendor/autoload.php";
+            $app = require "bootstrap/app.php";
+            $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+            $kernel->bootstrap();
+            echo (int) Illuminate\Support\Facades\DB::table("cities")->count();
+          ' 2>/dev/null || echo "0")"
+
+          if [ "$CITY_COUNT" = "0" ]; then
+            "$PHP_BIN" artisan db:seed --force
+          fi
+
+          "$PHP_BIN" artisan optimize:clear
+          "$PHP_BIN" artisan config:cache
+          "$PHP_BIN" artisan route:cache
+          "$PHP_BIN" artisan view:cache
+          ENDSSH

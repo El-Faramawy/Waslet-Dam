@@ -107,7 +107,7 @@ jobs:
 
           chmod -R 775 storage bootstrap/cache
           "$PHP_BIN" artisan storage:link --force || true
-          "$PHP_BIN" artisan optimize:clear
+          "$PHP_BIN" artisan optimize:clear || true
           "$PHP_BIN" artisan config:cache
           "$PHP_BIN" artisan route:cache
           "$PHP_BIN" artisan view:cache

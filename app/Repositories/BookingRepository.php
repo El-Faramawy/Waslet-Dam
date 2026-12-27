@@ -118,6 +118,23 @@ class BookingRepository
             ->first();
     }
 
+    /**
+     * @param  array<int, string>  $codes
+     * @return Collection<int, Booking>
+     */
+    public function getByCodesForBank(int $bankId, array $codes): Collection
+    {
+        if ($codes === []) {
+            return new Collection();
+        }
+
+        return $this->model->newQuery()
+            ->with(['city', 'patient', 'items.bloodProduct', 'letterDocument', 'idDocument'])
+            ->where('blood_bank_id', $bankId)
+            ->whereIn('code', $codes)
+            ->get();
+    }
+
     public function findForBank(int $id, int $bankId): ?Booking
     {
         return $this->model->newQuery()

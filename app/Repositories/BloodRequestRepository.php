@@ -44,6 +44,22 @@ class BloodRequestRepository
      * @param  array<int, string>  $codes
      * @return Collection<int, BloodRequest>
      */
+    public function getByCodes(array $codes): Collection
+    {
+        if ($codes === []) {
+            return new Collection();
+        }
+
+        return $this->model->newQuery()
+            ->with(['city', 'items.bloodProduct', 'letterDocument', 'idDocument'])
+            ->whereIn('code', $codes)
+            ->get();
+    }
+
+    /**
+     * @param  array<int, string>  $codes
+     * @return Collection<int, BloodRequest>
+     */
     public function getByPatientOrCodes(?int $patientId, array $codes): Collection
     {
         return $this->model->newQuery()

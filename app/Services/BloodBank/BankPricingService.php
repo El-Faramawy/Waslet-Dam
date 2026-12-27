@@ -100,12 +100,15 @@ class BankPricingService
                 $diff = $priceVal - $baseMin;
                 $typeRows[] = [
                     'type' => $type,
+                    'is_rare' => in_array($type, ['O-', 'AB-', 'B-', 'A-'], true),
                     'rule' => $rule,
                     'allowed_ids' => is_array($rule?->allowed_tier_ids) ? $rule->allowed_tier_ids : [],
                     'price_val' => $priceVal,
+                    'effective_price' => $priceVal > 0 ? $priceVal : $baseMin,
+                    'is_custom' => $priceVal > 0,
                     'diff_label' => $priceVal > 0
                         ? (($diff >= 0 ? '+' : '') . $diff . ' ج.م')
-                        : 'افتراضي (سعر الباقة)',
+                        : 'سعر الباقة الأساسي',
                 ];
             }
 

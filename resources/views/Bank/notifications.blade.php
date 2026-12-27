@@ -35,8 +35,25 @@
                             <small class="text-muted">{{ $item['time_ago'] }}</small>
                         </div>
                         <div class="small text-muted mt-1">{{ $item['message'] }}</div>
+
+                        @if($item['detail'] !== null)
+                            <div class="wd-notif-meta-strip">
+                                <span class="badge {{ $item['detail']['status_class'] }}">{{ $item['detail']['status_label'] }}</span>
+                                <span class="font-monospace fw-bold text-wd">#{{ $item['detail']['code'] }}</span>
+                                <span class="text-dark fw-semibold"><i class="bi bi-person ms-1 text-muted"></i>{{ $item['detail']['patient_name'] }}</span>
+                                <span class="text-muted"><i class="bi bi-droplet-fill ms-1 text-wd"></i>{{ $item['detail']['items_text'] }}</span>
+                                @if($item['detail']['total_amount'] > 0)
+                                    <span class="fw-800 text-success ms-auto">{{ number_format($item['detail']['total_amount']) }} ج.م</span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
-                    <div class="flex-shrink-0">
+                    <div class="flex-shrink-0 d-flex flex-wrap align-items-center gap-2">
+                        @if($item['detail'] !== null)
+                            <button type="button" class="btn btn-sm btn-wd-outline js-open-notif-detail" data-id="{{ $item['id'] }}">
+                                <i class="bi bi-eye-fill ms-1"></i> عرض التفاصيل
+                            </button>
+                        @endif
                         @if($item['is_unread'])
                             <button type="button" class="btn btn-sm btn-wd-light js-mark-read" data-id="{{ $item['id'] }}">تحديد كمقروء</button>
                         @else
@@ -53,6 +70,32 @@
         </div>
 
         <div class="mt-3">{{ $notifications->withQueryString()->links() }}</div>
+    </div>
+
+    <div class="modal fade" id="notifDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="wd-modal-head d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="modal-title fw-800 mb-1" id="ndTitle">تفاصيل الطلب</h5>
+                        <div class="small opacity-75" id="ndSub"></div>
+                    </div>
+                    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body p-4" id="ndBody"></div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex flex-wrap justify-content-between gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">إغلاق</button>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-wd-light d-none" id="ndMarkReadBtn">
+                            <i class="bi bi-check2 ms-1"></i> تحديد كمقروء
+                        </button>
+                        <a href="#" class="btn btn-wd px-4" id="ndManageLink">
+                            <i class="bi bi-box-arrow-up-left ms-1"></i> <span>إدارة الطلب</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 @endsection
 

@@ -10,14 +10,6 @@
     @include('Admin.parts.index-css')
 @endpush
 
-@php
-    $bookingSummary = $stats['booking_summary'] ?? [];
-    $ratingSummary = $stats['rating_summary'] ?? ['average' => 0, 'count' => 0];
-    $stockByType = $stats['stock_by_type'] ?? [];
-    $stockByProduct = $stats['stock_by_product'] ?? [];
-    $totalUnits = max(0, (int) ($stats['total_units'] ?? 0));
-@endphp
-
 @section('content')
     {{-- Executive Medical Hero Banner --}}
     <div class="row mt-3">
@@ -232,22 +224,18 @@
                 </div>
                 <div class="p-4">
                     @forelse($stockByProduct as $productRow)
-                        @php
-                            $qty = (int) ($productRow['total'] ?? 0);
-                            $percent = $totalUnits > 0 ? round(($qty / $totalUnits) * 100, 1) : 0;
-                        @endphp
                         <div class="metric-progress-item">
                             <div class="metric-progress-header">
                                 <span>{{ $productRow['name'] }}</span>
                                 <span class="text-muted">
-                                    <strong class="text-dark">{{ number_format($qty) }}</strong> كيس ({{ $percent }}%)
+                                    <strong class="text-dark">{{ number_format($productRow['total']) }}</strong> كيس ({{ $productRow['percent'] }}%)
                                 </span>
                             </div>
                             <div class="progress progress-custom">
                                 <div class="progress-bar progress-bar-crimson"
                                      role="progressbar"
-                                     style="width: {{ min(100, max(2, $percent)) }}%"
-                                     aria-valuenow="{{ $percent }}"
+                                     style="width: {{ $productRow['bar_width'] }}%"
+                                     aria-valuenow="{{ $productRow['percent'] }}"
                                      aria-valuemin="0"
                                      aria-valuemax="100"></div>
                             </div>
@@ -398,136 +386,5 @@
 @endsection
 
 @push('admin_js')
-<script>
-    $(function () {
-        if (typeof ApexCharts === 'undefined') {
-            return;
-        }
-
-        var stockLabels = {{ \Illuminate\Support\Js::from(array_keys($stockByType)) }};
-        var stockValues = {{ \Illuminate\Support\Js::from(array_values($stockByType)) }};
-        var barColors = stockLabels.map(function (label) {
-            return label.indexOf('-') !== -1 ? '#881337' : '#C62828';
-        });
-
-        var stockChartEl = document.querySelector('#stockByTypeChart');
-        if (stockChartEl) {
-            new ApexCharts(stockChartEl, {
-                chart: {
-                    type: 'bar',
-                    height: 310,
-                    fontFamily: 'Cairo, sans-serif',
-                    toolbar: { show: false }
-                },
-                series: [{
-                    name: 'عدد الأكياس المتاحة',
-                    data: stockValues
-                }],
-                colors: barColors,
-                plotOptions: {
-                    bar: {
-                        distributed: true,
-                        borderRadius: 8,
-                        columnWidth: '48%',
-                        dataLabels: { position: 'top' }
-                    }
-                },
-                dataLabels: {
-                    enabled: true,
-                    offsetY: -20,
-                    style: {
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        colors: ['#0F172A']
-                    }
-                },
-                legend: { show: false },
-                xaxis: {
-                    categories: stockLabels,
-                    labels: {
-                        style: {
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            colors: '#1E293B'
-                        }
-                    }
-                },
-                yaxis: {
-                    labels: {
-                        style: {
-                            fontSize: '12px',
-                            colors: '#64748B'
-                        }
-                    }
-                },
-                grid: {
-                    borderColor: '#F1F5F9',
-                    strokeDashArray: 4
-                },
-                tooltip: {
-                    y: {
-                        formatter: function (val) {
-                            return val + ' كيس';
-                        }
-                    }
-                }
-            }).render();
-        }
-
-        var statusSeries = {{ \Illuminate\Support\Js::from([
-            (int) ($bookingSummary['pending'] ?? 0),
-            (int) ($bookingSummary['accepted'] ?? 0),
-            (int) ($bookingSummary['done'] ?? 0),
-            (int) ($bookingSummary['cancelled'] ?? 0),
-        ]) }};
-        var totalBookings = statusSeries.reduce(function (a, b) { return a + b; }, 0);
-        var donutEl = document.querySelector('#bookingsStatusDonutChart');
-
-        if (donutEl) {
-            if (totalBookings === 0) {
-                donutEl.innerHTML = '<div class="d-flex flex-column align-items-center justify-content-center text-muted" style="height:290px;"><i class="fe fe-calendar mb-2" style="font-size:32px;opacity:.45;"></i><span>لا توجد حجوزات للعرض بعد</span></div>';
-            } else {
-                new ApexCharts(donutEl, {
-                    chart: {
-                        type: 'donut',
-                        height: 310,
-                        fontFamily: 'Cairo, sans-serif'
-                    },
-                    series: statusSeries,
-                    labels: ['قيد الانتظار', 'مقبول', 'مكتمل', 'ملغي'],
-                    colors: ['#F59E0B', '#0284C7', '#059669', '#C62828'],
-                    stroke: { width: 2, colors: ['#ffffff'] },
-                    legend: {
-                        position: 'bottom',
-                        fontSize: '12.5px',
-                        fontWeight: 700
-                    },
-                    plotOptions: {
-                        pie: {
-                            donut: {
-                                size: '64%',
-                                labels: {
-                                    show: true,
-                                    total: {
-                                        show: true,
-                                        label: 'الإجمالي',
-                                        fontSize: '13px',
-                                        fontWeight: 700,
-                                        color: '#64748B'
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    dataLabels: {
-                        enabled: true,
-                        formatter: function (val) {
-                            return Math.round(val) + '%';
-                        }
-                    }
-                }).render();
-            }
-        }
-    });
-</script>
+    @include('Admin.parts.index-js')
 @endpush

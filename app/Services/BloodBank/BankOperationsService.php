@@ -7,7 +7,6 @@ namespace App\Services\BloodBank;
 use App\Exceptions\BusinessException;
 use App\Models\BloodBank;
 use App\Models\BloodRequest;
-use App\Models\BloodRequestItem;
 use App\Models\Booking;
 use App\Repositories\BloodBankRepository;
 use App\Repositories\BloodRequestOfferRepository;
@@ -41,11 +40,14 @@ class BankOperationsService
         $openRequests = $this->requestRepository->getOpenWithRelations();
 
         return $openRequests->filter(function (BloodRequest $req) use ($loadedBank): bool {
-            $items = $req->items->map(fn (BloodRequestItem $item): array => [
-                'blood_product_id' => $item->blood_product_id,
-                'blood_type' => $item->blood_type,
-                'bags' => $item->bags,
-            ])->all();
+            $items = [];
+            foreach ($req->items as $item) {
+                $items[] = [
+                    'blood_product_id' => $item->blood_product_id,
+                    'blood_type' => $item->blood_type,
+                    'bags' => $item->bags,
+                ];
+            }
 
             return $this->matcherService->matchesBank($loadedBank, $items, $req->city_id, $req->lat, $req->lng);
         })->map(function (BloodRequest $req) use ($loadedBank): array {

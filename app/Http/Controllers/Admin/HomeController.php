@@ -17,6 +17,13 @@ class HomeController extends AdminBaseController
     {
         $stats = $this->dashboardService->getDashboardStats();
 
-        return view('Admin.index', compact('stats'));
+        return view('Admin.index', [
+            'stats' => $stats,
+            'bookingSummary' => $stats['booking_summary'] ?? [],
+            'ratingSummary' => $stats['rating_summary'] ?? ['average' => 0, 'count' => 0],
+            'stockByType' => $stats['stock_by_type'] ?? [],
+            'stockByProduct' => $stats['stock_by_product'] ?? [],
+            'totalUnits' => $stats['total_units'] ?? 0,
+        ]);
     }
 }

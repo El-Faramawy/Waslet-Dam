@@ -236,6 +236,151 @@ th.wd-dt-sort.is-sorted .wd-sort-ic { opacity: 1; color: var(--wd-red); }
   background-position: left .65rem center !important;
 }
 
+/* Active state for Product Kind Pills (Inventory & Pricing subtabs) */
+.wd-kind-pills .btn {
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.wd-kind-pills .btn:hover {
+  border-color: rgba(198, 40, 40, .45);
+  color: var(--wd-red);
+  background: var(--wd-red-softer);
+}
+.wd-kind-pills .btn.active,
+.wd-kind-pills .btn[aria-selected="true"] {
+  border-color: var(--wd-red) !important;
+  background: linear-gradient(135deg, var(--wd-red-2), var(--wd-red)) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 14px rgba(198, 40, 40, .24);
+}
+.wd-kind-pills .btn.active i,
+.wd-kind-pills .btn[aria-selected="true"] i {
+  color: #fff !important;
+}
+.wd-kind-pills .btn.active .badge,
+.wd-kind-pills .btn[aria-selected="true"] .badge {
+  background: rgba(255, 255, 255, .24) !important;
+  color: #fff !important;
+}
+
+/* Unified Filter Toolbar Box (Bookings & Patients) */
+.wd-filter-toolbar {
+  background: var(--wd-bg);
+  border: 1px solid var(--wd-border);
+  border-radius: 16px;
+  padding: .85rem 1rem;
+}
+.wd-filter-toolbar .form-label {
+  font-size: .76rem;
+  font-weight: 800;
+  color: var(--wd-muted);
+  margin-bottom: .3rem;
+}
+.wd-filter-toolbar .form-select {
+  border-radius: 11px;
+  background-color: #fff;
+  padding-right: .8rem !important;
+  padding-left: 2.25rem !important;
+  background-position: left .65rem center !important;
+}
+
+/* Clean Unified Table Action Buttons */
+.wd-act-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+.wd-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  height: 31px;
+  padding: 0 .68rem;
+  border-radius: 9px;
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: transform .12s, background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.wd-act-btn:hover { transform: translateY(-1px); }
+.wd-act-btn.docs {
+  background: #F1F5F9;
+  color: #334155;
+  border-color: #CBD5E1;
+}
+.wd-act-btn.docs:hover {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+.wd-act-btn.accept {
+  background: #2563EB;
+  color: #fff;
+}
+.wd-act-btn.accept:hover {
+  background: #1D4ED8;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, .25);
+}
+.wd-act-btn.done {
+  background: #059669;
+  color: #fff;
+}
+.wd-act-btn.done:hover {
+  background: #047857;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(5, 150, 105, .25);
+}
+.wd-act-btn.cancel {
+  background: #FFF1F2;
+  color: #BE123C;
+  border-color: #FECDD3;
+}
+.wd-act-btn.cancel:hover {
+  background: #E11D48;
+  color: #fff;
+  border-color: #E11D48;
+}
+.wd-act-btn.rate {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: #FDE68A;
+}
+.wd-act-btn.rate:hover {
+  background: #F59E0B;
+  color: #fff;
+  border-color: #F59E0B;
+}
+
+/* Patient Phone Link under Name */
+.wd-phone-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--wd-muted);
+  text-decoration: none;
+  margin-top: 2px;
+}
+.wd-phone-sub:hover { color: var(--wd-red); }
+
+/* Notification Inline Order Summary Strip */
+.wd-notif-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .65rem;
+  margin-top: .55rem;
+  padding: .45rem .7rem;
+  background: var(--wd-bg);
+  border: 1px solid var(--wd-border);
+  border-radius: 11px;
+  font-size: .79rem;
+}
+
 /* Full Notifications Page */
 .wd-notif-page-item {
   display: flex;

@@ -50,11 +50,40 @@
             .done(res => { wdToast(res.message); window.location.reload(); });
     });
 
+    function refreshPriceRow($input) {
+        const baseMin = Number($input.closest('.js-prices-form').data('base-min') || 0);
+        const val = Math.max(0, Number($input.val() || 0));
+        const $row = $input.closest('.js-price-row');
+        const effective = val > 0 ? val : baseMin;
+        $row.find('.js-effective')
+            .text(effective.toLocaleString('ar-EG') + ' ج.م')
+            .toggleClass('text-wd', val > 0)
+            .toggleClass('text-dark', val <= 0);
+        $row.find('.js-diff').text(
+            val > 0 ? ((val - baseMin >= 0 ? '+' : '') + (val - baseMin) + ' ج.م') : 'سعر الباقة الأساسي'
+        );
+    }
+
     $(document).on('input', '.js-price-input', function () {
-        const baseMin = Number($(this).closest('.js-prices-form').data('base-min') || 0);
-        const val = Number($(this).val() || 0);
-        const $diff = $(this).closest('.js-price-row').find('.js-diff');
-        $diff.text(val > 0 ? ((val - baseMin >= 0 ? '+' : '') + (val - baseMin) + ' ج.م') : 'افتراضي (سعر الباقة)');
+        refreshPriceRow($(this));
+    });
+
+    $(document).on('click', '.js-fill-all-prices', function () {
+        const $form = $(this).closest('.js-prices-form');
+        const bulk = Math.max(0, Number($form.find('.js-bulk-price-val').val() || 0));
+        $form.find('.js-price-input').each(function () {
+            $(this).val(bulk);
+            refreshPriceRow($(this));
+        });
+    });
+
+    $(document).on('click', '.js-reset-all-prices', function () {
+        const $form = $(this).closest('.js-prices-form');
+        $form.find('.js-bulk-price-val').val('');
+        $form.find('.js-price-input').each(function () {
+            $(this).val(0);
+            refreshPriceRow($(this));
+        });
     });
 
     $('.js-prices-form').on('submit', function (event) {

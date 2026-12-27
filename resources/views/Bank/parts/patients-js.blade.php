@@ -14,9 +14,10 @@
         searchMatch: (r, q) => (r.name + ' ' + r.phone + ' ' + r.blood_type + ' ' + r.city + ' ' + r.conditions.join(' ')).toLowerCase().indexOf(q) !== -1,
         columns: [
             {
-                key: 'name', label: 'العميل', sortable: true,
-                render: r => '<div class="fw-bold">' + esc(r.name) + '</div>' +
-                    '<div class="small text-muted font-monospace" dir="ltr">' + esc(r.phone) + '</div>'
+                key: 'name', label: 'العميل والهاتف', sortable: true,
+                render: r => '<div class="fw-bold text-dark lh-sm">' + esc(r.name) + '</div>' +
+                    '<a href="tel:' + esc(r.phone) + '" class="wd-phone-sub">' +
+                    '<i class="bi bi-telephone-fill"></i><span class="font-monospace" dir="ltr">' + esc(r.phone) + '</span></a>'
             },
             { key: 'blood_type', label: 'الفصيلة', sortable: true, render: r => '<span class="badge bg-danger ltr">' + esc(r.blood_type) + '</span>' },
             { key: 'city', label: 'المحافظة', sortable: true, render: r => esc(r.city) },
@@ -35,6 +36,7 @@
     function applyFilters() {
         const type = $('#patType').val();
         const chronic = $('#patChronic').val();
+        $('#resetPatFilters').toggleClass('d-none', type === 'all' && chronic === 'all');
         dt.setData(allRows.filter(r => {
             if (type !== 'all' && r.blood_type !== type) return false;
             if (chronic === 'any_chronic' && r.conditions.length === 0) return false;
@@ -47,6 +49,11 @@
     }
 
     $('#patType, #patChronic').on('change', applyFilters);
+    $('#resetPatFilters').on('click', function () {
+        $('#patType').val('all');
+        $('#patChronic').val('all');
+        applyFilters();
+    });
     applyFilters();
 })();
 </script>

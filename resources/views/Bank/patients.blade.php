@@ -6,29 +6,38 @@
 
 @section('content')
     <div class="wd-panel mb-3 no-print">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <select class="form-select form-select-sm wd-filter-select-wide" id="patType" aria-label="فلتر الفصيلة">
-                    <option value="all">كل الفصائل</option>
-                    @foreach($bloodTypes as $type)
-                        <option value="{{ $type }}" {{ $bloodType === $type ? 'selected' : '' }}>{{ $type }}</option>
-                    @endforeach
-                </select>
-                <select class="form-select form-select-sm wd-filter-select-wide" id="patChronic" aria-label="فلتر الأمراض المزمنة">
-                    <option value="all">كل الحالات الصحية</option>
-                    <option value="any_chronic">أصحاب الأمراض المزمنة فقط</option>
-                    @foreach($conditions as $condition)
-                        <option value="cond_{{ $condition->id }}">{{ $condition->label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('bank.patients.export') }}" class="btn btn-sm btn-success">
-                    <i class="bi bi-file-earmark-spreadsheet-fill ms-1"></i> تصدير Excel (CSV)
-                </a>
-                <button type="button" onclick="window.print()" class="btn btn-sm btn-wd-outline">
-                    <i class="bi bi-printer-fill ms-1"></i> طباعة
-                </button>
+        <div class="wd-filter-toolbar">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label for="patType" class="form-label">الفصيلة</label>
+                    <select class="form-select form-select-sm w-100" id="patType" aria-label="فلتر الفصيلة">
+                        <option value="all">كل الفصائل</option>
+                        @foreach($bloodTypes as $type)
+                            <option value="{{ $type }}" {{ $bloodType === $type ? 'selected' : '' }}>{{ $type }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4 col-lg-4">
+                    <label for="patChronic" class="form-label">الحالة الصحية / الأمراض المزمنة</label>
+                    <select class="form-select form-select-sm w-100" id="patChronic" aria-label="فلتر الأمراض المزمنة">
+                        <option value="all">كل الحالات الصحية</option>
+                        <option value="any_chronic">أصحاب الأمراض المزمنة فقط</option>
+                        @foreach($conditions as $condition)
+                            <option value="cond_{{ $condition->id }}">{{ $condition->label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 col-lg-5 d-flex flex-wrap justify-content-md-end gap-2">
+                    <button type="button" class="btn btn-sm btn-light border d-none" id="resetPatFilters">
+                        <i class="bi bi-arrow-counterclockwise ms-1"></i> إعادة ضبط
+                    </button>
+                    <a href="{{ route('bank.patients.export') }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-spreadsheet-fill ms-1"></i> تصدير Excel (CSV)
+                    </a>
+                    <button type="button" onclick="window.print()" class="btn btn-sm btn-wd-outline">
+                        <i class="bi bi-printer-fill ms-1"></i> طباعة
+                    </button>
+                </div>
             </div>
         </div>
     </div>

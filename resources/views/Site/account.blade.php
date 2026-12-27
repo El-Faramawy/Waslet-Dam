@@ -142,14 +142,6 @@
         </main>
     @else
         {{-- Authenticated Patient Account View --}}
-        @php
-            $patient = $accountData['patient'];
-            $bookings = $accountData['bookings'];
-            $requests = $accountData['requests'];
-            $selectedConditions = $patient->chronicConditions->pluck('id')->all();
-            $defaultProductIds = $patient->default_product_ids ?? [];
-        @endphp
-
         @include('layouts.site.navbar')
 
         <header class="wd-dash-hero">
@@ -159,11 +151,11 @@
                         <img src="{{ asset('Site/assets/img/logo.png') }}" class="wd-sub-logo" alt="وصلة دم">
                         <div>
                             <div class="small opacity-75 mb-1"><i class="bi bi-person-check-fill ms-1"></i> حساب مريض محفوظ</div>
-                            <h1 class="h3 fw-900 mb-1">{{ $patient->name }}</h1>
+                            <h1 class="h3 fw-900 mb-1">{{ $accountData['patient']->name }}</h1>
                             <div class="small">
-                                @if($patient->blood_type)<span class="badge bg-light text-danger ms-1">{{ $patient->blood_type }}</span>@endif
-                                <span>{{ $patient->phone }}</span>
-                                @if($patient->city)<span> · {{ $patient->city->name }}</span>@endif
+                                @if($accountData['patient']->blood_type)<span class="badge bg-light text-danger ms-1">{{ $accountData['patient']->blood_type }}</span>@endif
+                                <span>{{ $accountData['patient']->phone }}</span>
+                                @if($accountData['patient']->city)<span> · {{ $accountData['patient']->city->name }}</span>@endif
                             </div>
                         </div>
                     </div>
@@ -192,7 +184,7 @@
                                         <h2 class="wd-panel-title"><i class="bi bi-broadcast text-wd ms-1"></i> الطلبات الموحّدة</h2>
                                         <a href="{{ url('request') }}" class="btn btn-sm btn-wd-light">+ طلب جديد</a>
                                     </div>
-                                    @forelse($requests as $req)
+                                    @forelse($accountData['requests'] as $req)
                                         <div class="p-3 border rounded-3 mb-2">
                                             <div class="d-flex justify-content-between align-items-center mb-1">
                                                 <strong class="font-monospace">{{ $req->code }}</strong>
@@ -216,30 +208,25 @@
                                         <h2 class="wd-panel-title"><i class="bi bi-calendar2-check text-wd ms-1"></i> الحجوزات</h2>
                                         <a href="{{ route('home') }}" class="btn btn-sm btn-wd-light">+ بحث وحجز</a>
                                     </div>
-                                    @forelse($bookings as $booking)
+                                    @forelse($accountData['bookings'] as $entry)
                                         <div class="p-3 border rounded-3 mb-2">
                                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <strong class="font-monospace">{{ $booking->code }}</strong>
-                                                <x-status-badge :status="$booking->status" />
+                                                <strong class="font-monospace">{{ $entry['booking']->code }}</strong>
+                                                <x-status-badge :status="$entry['booking']->status" />
                                             </div>
-                                            <div class="small fw-bold">{{ $booking->bloodBank?->name }}</div>
-                                            <div class="small text-muted">{{ $booking->total_bags }} أكياس · {{ number_format($booking->total_amount) }} ج</div>
-                                            @if($booking->status === 'done' && $booking->completed_at)
-                                                @php
-                                                    $unlockAt = $booking->completed_at->copy()->addHours(24);
-                                                    $myRating = $booking->ratings->firstWhere('rater_type', 'patient');
-                                                    $peerRating = $booking->ratings->firstWhere('rater_type', 'bank');
-                                                @endphp
+                                            <div class="small fw-bold">{{ $entry['booking']->bloodBank?->name }}</div>
+                                            <div class="small text-muted">{{ $entry['booking']->total_bags }} أكياس · {{ number_format($entry['booking']->total_amount) }} ج</div>
+                                            @if($entry['rating_state'] !== 'none')
                                                 <div class="mt-2 pt-2 border-top small">
-                                                    @if(now()->lt($unlockAt) && $myRating === null)
+                                                    @if($entry['rating_state'] === 'can_rate')
                                                         <button type="button" class="btn btn-sm btn-warning js-open-rate"
-                                                                data-booking-id="{{ $booking->id }}" data-code="{{ $booking->code }}">
+                                                                data-booking-id="{{ $entry['booking']->id }}" data-code="{{ $entry['booking']->code }}">
                                                             <i class="bi bi-star-fill ms-1"></i> قيّم البنك (سري 24 ساعة)
                                                         </button>
-                                                    @elseif(now()->lt($unlockAt))
+                                                    @elseif($entry['rating_state'] === 'locked')
                                                         <span class="text-muted"><i class="bi bi-shield-lock-fill ms-1"></i> تم التقييم — يُكشف بعد 24 ساعة</span>
-                                                    @elseif($peerRating)
-                                                        <span class="text-success">تقييم البنك لك: <strong>{{ $peerRating->score }} / 5 ★</strong></span>
+                                                    @elseif($entry['rating_state'] === 'revealed')
+                                                        <span class="text-success">تقييم البنك لك: <strong>{{ $entry['peer_score'] }} / 5 ★</strong></span>
                                                     @endif
                                                 </div>
                                             @endif
@@ -261,10 +248,10 @@
                                     <label class="form-label fw-bold">البطاقة الشخصية</label>
                                     <input type="file" class="form-control mb-2 js-doc-upload" data-slot="id" accept="image/*">
                                     <div id="doc-preview-id" class="small">
-                                        @if($patient->idDocument)
-                                            <img src="{{ get_file($patient->idDocument->path) }}" class="img-thumbnail mb-2" style="max-height:160px">
+                                        @if($accountData['patient']->idDocument)
+                                            <img src="{{ get_file($accountData['patient']->idDocument->path) }}" class="img-thumbnail mb-2" style="max-height:160px">
                                             <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ $patient->idDocument->original_name }} (مستخدم {{ $patient->idDocument->uses_count }} مرة)</span>
+                                                <span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ $accountData['patient']->idDocument->original_name }} (مستخدم {{ $accountData['patient']->idDocument->uses_count }} مرة)</span>
                                                 <button type="button" class="btn btn-sm btn-outline-danger js-doc-remove" data-slot="id">إزالة</button>
                                             </div>
                                         @else
@@ -277,10 +264,10 @@
                                     <label class="form-label fw-bold">التقرير الطبي (اختياري)</label>
                                     <input type="file" class="form-control mb-2 js-doc-upload" data-slot="report" accept="image/*">
                                     <div id="doc-preview-report" class="small">
-                                        @if($patient->reportDocument)
-                                            <img src="{{ get_file($patient->reportDocument->path) }}" class="img-thumbnail mb-2" style="max-height:160px">
+                                        @if($accountData['patient']->reportDocument)
+                                            <img src="{{ get_file($accountData['patient']->reportDocument->path) }}" class="img-thumbnail mb-2" style="max-height:160px">
                                             <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ $patient->reportDocument->original_name }}</span>
+                                                <span class="text-success"><i class="bi bi-check-circle-fill"></i> {{ $accountData['patient']->reportDocument->original_name }}</span>
                                                 <button type="button" class="btn btn-sm btn-outline-danger js-doc-remove" data-slot="report">إزالة</button>
                                             </div>
                                         @else
@@ -297,15 +284,15 @@
                             <h2 class="wd-panel-title mb-3"><i class="bi bi-heart-pulse-fill text-wd ms-1"></i> البيانات الشخصية والحالة الصحية</h2>
                             <form id="pProfileForm">
                                 <div class="row g-3">
-                                    <div class="col-md-6"><label class="form-label">الاسم بالكامل</label><input type="text" class="form-control" name="name" value="{{ $patient->name }}" required></div>
-                                    <div class="col-md-6"><label class="form-label">رقم الموبايل</label><input type="text" class="form-control bg-light" value="{{ $patient->phone }}" readonly></div>
-                                    <div class="col-md-4"><label class="form-label">الرقم القومي</label><input type="text" class="form-control text-end" name="national_id" dir="ltr" maxlength="14" value="{{ $patient->national_id }}"></div>
+                                    <div class="col-md-6"><label class="form-label">الاسم بالكامل</label><input type="text" class="form-control" name="name" value="{{ $accountData['patient']->name }}" required></div>
+                                    <div class="col-md-6"><label class="form-label">رقم الموبايل</label><input type="text" class="form-control bg-light" value="{{ $accountData['patient']->phone }}" readonly></div>
+                                    <div class="col-md-4"><label class="form-label">الرقم القومي</label><input type="text" class="form-control text-end" name="national_id" dir="ltr" maxlength="14" value="{{ $accountData['patient']->national_id }}"></div>
                                     <div class="col-md-4">
                                         <label class="form-label">فصيلة الدم</label>
                                         <select class="form-select" name="blood_type">
                                             <option value="">غير محددة</option>
                                             @foreach($bloodTypes as $type)
-                                                <option value="{{ $type }}" {{ $patient->blood_type === $type ? 'selected' : '' }}>{{ $type }}</option>
+                                                <option value="{{ $type }}" {{ $accountData['patient']->blood_type === $type ? 'selected' : '' }}>{{ $type }}</option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -314,18 +301,18 @@
                                         <select class="form-select" name="city_id">
                                             <option value="">اختر المحافظة...</option>
                                             @foreach($cities as $city)
-                                                <option value="{{ $city->id }}" {{ $patient->city_id === $city->id ? 'selected' : '' }}>{{ $city->name }}</option>
+                                                <option value="{{ $city->id }}" {{ $accountData['patient']->city_id === $city->id ? 'selected' : '' }}>{{ $city->name }}</option>
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="col-md-6"><label class="form-label">العنوان</label><input type="text" class="form-control" name="address" value="{{ $patient->address }}"></div>
-                                    <div class="col-md-6"><label class="form-label">المستشفى المعالج</label><input type="text" class="form-control" name="hospital" value="{{ $patient->hospital }}"></div>
+                                    <div class="col-md-6"><label class="form-label">العنوان</label><input type="text" class="form-control" name="address" value="{{ $accountData['patient']->address }}"></div>
+                                    <div class="col-md-6"><label class="form-label">المستشفى المعالج</label><input type="text" class="form-control" name="hospital" value="{{ $accountData['patient']->hospital }}"></div>
                                     <div class="col-12">
                                         <label class="form-label d-block mb-2">الأمراض المزمنة</label>
                                         <div class="wd-check-grid">
                                             @foreach($conditions as $condition)
                                                 <label class="wd-check-chip">
-                                                    <input type="checkbox" name="chronic_condition_ids[]" value="{{ $condition->id }}" {{ in_array($condition->id, $selectedConditions, true) ? 'checked' : '' }}>
+                                                    <input type="checkbox" name="chronic_condition_ids[]" value="{{ $condition->id }}" {{ in_array($condition->id, $accountData['selected_conditions'], true) ? 'checked' : '' }}>
                                                     <span>{{ $condition->label }}</span>
                                                 </label>
                                             @endforeach
@@ -336,7 +323,7 @@
                                         <div class="wd-check-grid">
                                             @foreach($products as $product)
                                                 <label class="wd-check-chip">
-                                                    <input type="checkbox" name="default_product_ids[]" value="{{ $product->id }}" {{ in_array($product->id, $defaultProductIds, true) ? 'checked' : '' }}>
+                                                    <input type="checkbox" name="default_product_ids[]" value="{{ $product->id }}" {{ in_array($product->id, $accountData['default_product_ids'], true) ? 'checked' : '' }}>
                                                     <span>{{ $product->short_label }}</span>
                                                 </label>
                                             @endforeach
@@ -365,91 +352,5 @@
 @endsection
 
 @push('scripts')
-<script>
-$('input[name="authTab"]').on('change', function () {
-    const isReg = $(this).val() === 'register';
-    $('#pLoginWrap').toggleClass('d-none', isReg);
-    $('#pRegisterWrap').toggleClass('d-none', !isReg);
-});
-
-$('#pLoginForm').on('submit', function (event) {
-    event.preventDefault();
-    $.post({{ Js::from(route('site.login')) }}, $(this).serialize())
-        .done(function (res) { window.location.href = res.data.redirect; })
-        .fail(function (xhr) {
-            $('#pLoginError').text(wdFirstError(xhr, 'فشل تسجيل الدخول')).removeClass('d-none');
-        });
-});
-
-$('#pRegisterForm').on('submit', function (event) {
-    event.preventDefault();
-    $.post({{ Js::from(route('site.register')) }}, $(this).serialize())
-        .done(function (res) { window.location.href = res.data.redirect; })
-        .fail(function (xhr) {
-            $('#pRegError').text(wdFirstError(xhr, 'برجاء مراجعة البيانات')).removeClass('d-none');
-        });
-});
-
-$('#pProfileForm').on('submit', function (event) {
-    event.preventDefault();
-    $.post({{ Js::from(route('site.account.update')) }}, $(this).serialize())
-        .done(function (res) { wdToast(res.message); })
-        .fail(function (xhr) { wdToast(wdFirstError(xhr, 'تعذر حفظ التغييرات، تأكد من البيانات'), 'error'); });
-});
-
-$('.js-doc-upload').on('change', function () {
-    const file = this.files[0];
-    if (!file) return;
-    const slot = $(this).data('slot');
-    const data = new FormData();
-    data.append('slot', slot);
-    data.append('file', file);
-    $.ajax({
-        url: {{ Js::from(route('site.documents.store')) }},
-        method: 'POST',
-        data: data,
-        processData: false,
-        contentType: false
-    }).done(function (res) {
-        wdToast(res.message);
-        $('#doc-preview-' + slot).html(
-            '<img src="' + res.data.document.url + '" class="img-thumbnail mb-2" style="max-height:160px">' +
-            '<div class="small text-success"><i class="bi bi-check-circle-fill"></i> ' + $('<div>').text(res.data.document.name).html() +
-            ' (مستخدم ' + res.data.document.uses_count + ' مرة)</div>'
-        );
-    }).fail(function () {
-        wdToast('فشل رفع الصورة (الحد الأقصى 4MB)', 'error');
-    });
-});
-
-$(document).on('click', '.js-doc-remove', function () {
-    const slot = $(this).data('slot');
-    $.ajax({
-        url: "{{ url('account/documents') }}/" + slot,
-        method: 'DELETE'
-    }).done(function (res) {
-        wdToast(res.message);
-        $('#doc-preview-' + slot).html('<span class="text-muted">تمت الإزالة.</span>');
-    });
-});
-
-$(document).on('click', '.js-open-rate', function () {
-    $('#rateBookingId').val($(this).data('booking-id'));
-    $('#rateCodeLabel').text('#' + $(this).data('code'));
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('rateBankModal')).show();
-});
-
-$('#rateBankForm').on('submit', function (event) {
-    event.preventDefault();
-    const id = $('#rateBookingId').val();
-    $.post("{{ url('bookings') }}/" + id + "/rate", $(this).serialize())
-        .done(function (res) {
-            wdToast(res.message);
-            window.location.reload();
-        })
-        .fail(function (xhr) {
-            wdToast(wdFirstError(xhr, 'تعذر حفظ التقييم.'), 'error');
-        });
-});
-</script>
+    @include('Site.parts.account-js')
 @endpush

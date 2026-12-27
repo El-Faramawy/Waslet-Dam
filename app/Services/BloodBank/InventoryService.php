@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Services\BloodBank;
 
 use App\Models\BloodBank;
+use App\Models\BloodProduct;
 use App\Repositories\BankActivityLogRepository;
 use App\Repositories\BankPricingTierRepository;
+use App\Repositories\BankTypePriceRepository;
 use App\Repositories\BloodProductRepository;
 use App\Repositories\BloodStockRepository;
 use App\Repositories\BookingRepository;
 use App\Services\BloodBank\BloodBankSearchService as SearchSvc;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class InventoryService
@@ -20,7 +23,8 @@ class InventoryService
         protected BloodProductRepository $productRepository,
         protected BankActivityLogRepository $logRepository,
         protected BookingRepository $bookingRepository,
-        protected BankPricingTierRepository $tierRepository
+        protected BankPricingTierRepository $tierRepository,
+        protected BankTypePriceRepository $typePriceRepository
     ) {
     }
 
@@ -50,40 +54,11 @@ class InventoryService
         }
 
         $tiersByProduct = $this->tierRepository->getByBank($bank->id)->groupBy('blood_product_id');
-        $productTabs = [];
-
-        foreach ($products as $product) {
-            $tiers = $tiersByProduct->get($product->id, collect());
-            $minPrice = $tiers->isNotEmpty() ? (int) $tiers->min('price_per_bag') : (int) $product->base_price;
-            $maxPrice = $tiers->isNotEmpty() ? (int) $tiers->max('price_per_bag') : (int) $product->base_price;
-            $priceText = $minPrice === $maxPrice
-                ? number_format($minPrice) . ' ج.م'
-                : number_format($minPrice) . ' – ' . number_format($maxPrice) . ' ج.م';
-
-            $rows = [];
-            foreach (SearchSvc::BLOOD_TYPES as $type) {
-                $qty = (int) ($matrix[$product->id][$type] ?? 0);
-                $rows[] = [
-                    'type' => $type,
-                    'qty' => $qty,
-                    'pct' => min(100, (int) round(($qty / 25) * 100)),
-                    'lvl_bar' => $qty === 0 ? 'low' : ($qty <= 5 ? 'mid' : 'high'),
-                    'lvl_cls' => $qty === 0 ? 'bg-danger' : ($qty <= 5 ? 'bg-warning text-dark' : 'bg-success'),
-                    'lvl_label' => $qty === 0 ? 'نافد' : ($qty <= 5 ? 'منخفض' : 'متوفر'),
-                ];
-            }
-
-            $productTabs[] = [
-                'product' => $product,
-                'total' => array_sum($matrix[$product->id] ?? []),
-                'price_text' => $priceText,
-                'rows' => $rows,
-            ];
-        }
+        $pricesByProduct = $this->typePriceRepository->getByBank($bank->id)->groupBy('blood_product_id');
 
         return [
             'products' => $products,
-            'product_tabs' => $productTabs,
+            'product_tabs' => $this->buildProductTabs($products, $matrix, $tiersByProduct, $pricesByProduct),
             'blood_types' => SearchSvc::BLOOD_TYPES,
             'matrix' => $matrix,
             'blood_total' => $bloodTotal,
@@ -91,6 +66,91 @@ class InventoryService
             'low_count' => $lowCount,
             'pending_bookings' => $this->bookingRepository->countPendingByBank($bank->id),
             'logs' => $this->logRepository->getLatestForBank($bank->id, 25),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, BloodProduct>  $products
+     * @param  array<int, array<string, int>>  $matrix
+     * @param  Collection<int, Collection<int, mixed>>  $tiersByProduct
+     * @param  Collection<int, Collection<int, mixed>>  $pricesByProduct
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildProductTabs(
+        Collection $products,
+        array $matrix,
+        Collection $tiersByProduct,
+        Collection $pricesByProduct
+    ): array {
+        $productTabs = [];
+
+        foreach ($products as $product) {
+            $tiers = $tiersByProduct->get($product->id, collect());
+            $typePrices = $pricesByProduct->get($product->id, collect())->keyBy('blood_type');
+            $priceText = $this->formatPriceRange($product, $tiers);
+            $productRows = $matrix[$product->id] ?? [];
+            $rows = [];
+            foreach (SearchSvc::BLOOD_TYPES as $type) {
+                $customPrice = (int) ($typePrices->get($type)?->price ?? 0);
+                $rows[] = $this->buildStockRow($type, (int) ($productRows[$type] ?? 0), $customPrice, $priceText);
+            }
+
+            $productTabs[] = [
+                'product' => $product,
+                'total' => array_sum($productRows),
+                'price_text' => $priceText,
+                'rows' => $rows,
+            ];
+        }
+
+        return $productTabs;
+    }
+
+    /**
+     * @param  Collection<int, mixed>  $tiers
+     */
+    protected function formatPriceRange(BloodProduct $product, Collection $tiers): string
+    {
+        $basePrice = (int) $product->base_price;
+        $minPrice = $tiers->isNotEmpty() ? (int) $tiers->min('price_per_bag') : $basePrice;
+        $maxPrice = $tiers->isNotEmpty() ? (int) $tiers->max('price_per_bag') : $basePrice;
+
+        if ($minPrice === $maxPrice) {
+            return number_format($minPrice) . ' ج.م';
+        }
+
+        return number_format($minPrice) . ' – ' . number_format($maxPrice) . ' ج.م';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildStockRow(string $type, int $qty, int $customPrice, string $defaultRange): array
+    {
+        $levelBar = 'high';
+        $levelCls = 'bg-success';
+        $levelLabel = 'متوفر';
+
+        if ($qty === 0) {
+            $levelBar = 'low';
+            $levelCls = 'bg-danger';
+            $levelLabel = 'نافد';
+        }
+        if ($qty > 0 && $qty <= 5) {
+            $levelBar = 'mid';
+            $levelCls = 'bg-warning text-dark';
+            $levelLabel = 'منخفض';
+        }
+
+        return [
+            'type' => $type,
+            'qty' => $qty,
+            'pct' => min(100, (int) round(($qty / 25) * 100)),
+            'lvl_bar' => $levelBar,
+            'lvl_cls' => $levelCls,
+            'lvl_label' => $levelLabel,
+            'has_custom_price' => $customPrice > 0,
+            'price_display' => $customPrice > 0 ? number_format($customPrice) . ' ج.م' : $defaultRange,
         ];
     }
 

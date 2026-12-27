@@ -26,9 +26,11 @@
                         </button>
                     </div>
 
-                    <div class="wd-kind-pills" role="tablist">
+                    <div class="nav wd-kind-pills" role="tablist">
                         @foreach($overview['product_tabs'] as $index => $tab)
                             <button type="button"
+                                    role="tab"
+                                    aria-selected="{{ $index === 0 ? 'true' : 'false' }}"
                                     class="btn js-inv-tab {{ $index === 0 ? 'active' : '' }}"
                                     data-bs-toggle="pill"
                                     data-bs-target="#inv-{{ $tab['product']->id }}">
@@ -75,7 +77,12 @@
                                                         <button type="button" class="btn btn-sm btn-wd-outline js-save-stock me-1">حفظ</button>
                                                     </div>
                                                 </td>
-                                                <td class="fw-bold text-wd small">{{ $tab['price_text'] }}</td>
+                                                <td class="fw-bold text-wd small">
+                                                    <div>{{ $row['price_display'] }}</div>
+                                                    @if($row['has_custom_price'])
+                                                        <span class="badge bg-danger-subtle text-danger fw-semibold" style="font-size:.68rem">سعر مخصّص للفصيلة</span>
+                                                    @endif
+                                                </td>
                                             </tr>
                                         @endforeach
                                     </tbody>

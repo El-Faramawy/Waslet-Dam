@@ -172,7 +172,7 @@ class BankAnalyticsService
         usort($grouped, fn (array $left, array $right): int => $right['bags'] <=> $left['bags']);
 
         $top = array_slice($grouped, 0, 10);
-        foreach ($top as $idx => $entry) {
+        foreach (array_keys($top) as $idx) {
             $top[$idx]['rank'] = $idx + 1;
             $top[$idx]['rank_class'] = match ($idx) {
                 0 => 'r1',

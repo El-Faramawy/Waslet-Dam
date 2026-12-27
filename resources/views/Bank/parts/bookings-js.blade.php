@@ -32,9 +32,10 @@
                     '<span class="wd-chip py-0 px-2 small">' + (r.source === 'request' ? 'طلب موحّد' : 'حجز مباشر') + '</span>'
             },
             {
-                key: 'patient_name', label: 'المريض', sortable: true,
-                render: r => '<div class="fw-bold">' + esc(r.patient_name) + '</div>' +
-                    '<div class="small text-muted font-monospace" dir="ltr">' + esc(r.phone) + '</div>'
+                key: 'patient_name', label: 'المريض والهاتف', sortable: true,
+                render: r => '<div class="fw-bold text-dark lh-sm">' + esc(r.patient_name) + '</div>' +
+                    '<a href="tel:' + esc(r.phone) + '" class="wd-phone-sub">' +
+                    '<i class="bi bi-telephone-fill"></i><span class="font-monospace" dir="ltr">' + esc(r.phone) + '</span></a>'
             },
             {
                 key: 'items_text', label: 'البنود والمشتقات', sortable: false,
@@ -50,22 +51,22 @@
             {
                 key: 'actions', label: 'إجراءات', sortable: false, className: 'no-print', tdClass: 'no-print',
                 render: r => {
-                    let out = '<div class="d-flex flex-wrap gap-1">';
+                    let out = '<div class="wd-act-group">';
                     if (r.letter_url || r.id_url) {
-                        out += '<button type="button" class="btn btn-sm btn-light border js-open-docs" data-id="' + r.id + '" title="عرض المستندات"><i class="bi bi-file-earmark-medical"></i></button>';
+                        out += '<button type="button" class="wd-act-btn docs js-open-docs" data-id="' + r.id + '" title="معاينة المستندات المرفقة"><i class="bi bi-file-earmark-medical"></i> المستندات</button>';
                     }
                     if (r.status === 'pending') {
-                        out += '<button class="btn btn-sm btn-info text-white js-status" data-id="' + r.id + '" data-status="accepted">قبول</button>';
-                        out += '<button class="btn btn-sm btn-outline-danger js-status" data-id="' + r.id + '" data-status="cancelled">إلغاء</button>';
+                        out += '<button type="button" class="wd-act-btn accept js-status" data-id="' + r.id + '" data-status="accepted"><i class="bi bi-check2"></i> قبول</button>';
+                        out += '<button type="button" class="wd-act-btn cancel js-status" data-id="' + r.id + '" data-status="cancelled"><i class="bi bi-x-lg"></i> إلغاء</button>';
                     } else if (r.status === 'accepted') {
-                        out += '<button class="btn btn-sm btn-success js-status" data-id="' + r.id + '" data-status="done">تأكيد التسليم</button>';
-                        out += '<button class="btn btn-sm btn-outline-danger js-status" data-id="' + r.id + '" data-status="cancelled">إلغاء</button>';
+                        out += '<button type="button" class="wd-act-btn done js-status" data-id="' + r.id + '" data-status="done"><i class="bi bi-check2-circle"></i> تأكيد التسليم</button>';
+                        out += '<button type="button" class="wd-act-btn cancel js-status" data-id="' + r.id + '" data-status="cancelled"><i class="bi bi-x-lg"></i> إلغاء</button>';
                     } else if (r.rating_state === 'can_rate') {
-                        out += '<button class="btn btn-sm btn-warning js-open-rate" data-id="' + r.id + '" data-code="' + esc(r.code) + '"><i class="bi bi-star-fill ms-1"></i>قيّم العميل</button>';
+                        out += '<button type="button" class="wd-act-btn rate js-open-rate" data-id="' + r.id + '" data-code="' + esc(r.code) + '"><i class="bi bi-star-fill"></i> قيّم العميل</button>';
                     } else if (r.rating_state === 'locked') {
-                        out += '<span class="small text-muted align-self-center"><i class="bi bi-shield-lock-fill ms-1"></i>محجوب (24 س)</span>';
+                        out += '<span class="badge bg-light text-muted border px-2 py-1"><i class="bi bi-shield-lock-fill ms-1"></i>محجوب (24 س)</span>';
                     } else if (r.rating_state === 'revealed') {
-                        out += '<span class="small text-success fw-bold align-self-center">تقييم العميل: ' + r.peer_score + '/5 ★</span>';
+                        out += '<span class="badge bg-success-subtle text-success px-2 py-1"><i class="bi bi-star-fill ms-1"></i>تقييم العميل: ' + r.peer_score + '/5</span>';
                     }
                     return out + '</div>';
                 }
@@ -76,12 +77,24 @@
     function applyFilters() {
         const src = $('#bookSourceFilter').val();
         const st = $('#bookFilter').val();
+        $('#bookStatusPills .btn').removeClass('active');
+        $('#bookStatusPills .btn[data-status="' + st + '"]').addClass('active');
+        $('#resetBookFilters').toggleClass('d-none', src === 'all' && st === 'all');
         dt.setData(allRows.filter(r =>
             (src === 'all' || r.source === src) && (st === 'all' || r.status === st)
         ));
     }
 
     $('#bookSourceFilter, #bookFilter').on('change', applyFilters);
+    $('#bookStatusPills').on('click', '.btn', function () {
+        $('#bookFilter').val($(this).data('status'));
+        applyFilters();
+    });
+    $('#resetBookFilters').on('click', function () {
+        $('#bookSourceFilter').val('all');
+        $('#bookFilter').val('all');
+        applyFilters();
+    });
     applyFilters();
 
     $(document).on('click', '.js-open-docs', function () {

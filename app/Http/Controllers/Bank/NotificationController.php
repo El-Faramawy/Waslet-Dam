@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Bank;
 
-use App\Models\BankNotification;
 use App\Models\BloodBank;
 use App\Services\BloodBank\BankPortalViewService;
 use App\Services\Notification\NotificationService;
@@ -27,8 +26,7 @@ class NotificationController extends BankBaseController
 
         $filter = (string) $request->query('filter', 'all');
         $notifications = $this->notifService->getBankNotifications($currentBank->id, $filter);
-        $notifItems = $notifications->getCollection()
-            ->map(fn (BankNotification $notif): array => $this->viewService->formatNotification($notif));
+        $notifItems = $this->viewService->formatNotificationsPage($currentBank, $notifications->getCollection());
         $unreadCount = $this->notifService->countUnread($currentBank->id);
 
         return view('Bank.notifications', compact('currentBank', 'notifications', 'notifItems', 'filter', 'unreadCount'));

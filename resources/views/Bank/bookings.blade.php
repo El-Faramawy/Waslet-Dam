@@ -6,24 +6,48 @@
 
 @section('content')
     <div class="wd-panel">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div>
                 <h2 class="wd-panel-title"><i class="bi bi-calendar2-week text-wd ms-1"></i> الحجوزات والطلبات الحالية</h2>
                 <small class="text-muted">راجع مستندات المريض وتفاصيل كل مشتق وخيارات المتبرعين ثم اقبل أو أكّد تسليم الطلب</small>
             </div>
-            <div class="d-flex flex-wrap gap-2 no-print">
-                <select class="form-select form-select-sm wd-filter-select" id="bookSourceFilter">
-                    <option value="all" {{ $source === '' ? 'selected' : '' }}>كل المصادر</option>
-                    <option value="direct" {{ $source === 'direct' ? 'selected' : '' }}>حجز مباشر</option>
-                    <option value="request" {{ $source === 'request' ? 'selected' : '' }}>طلب موحّد (أوبر)</option>
-                </select>
-                <select class="form-select form-select-sm wd-filter-select-wide" id="bookFilter">
-                    <option value="all" {{ $status === '' ? 'selected' : '' }}>كل الحالات</option>
-                    <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>قيد الانتظار</option>
-                    <option value="accepted" {{ $status === 'accepted' ? 'selected' : '' }}>مقبول (بانتظار الاستلام)</option>
-                    <option value="done" {{ $status === 'done' ? 'selected' : '' }}>تم التسليم</option>
-                    <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>ملغي</option>
-                </select>
+            <div class="wd-filter-pills no-print" id="bookStatusPills" role="group" aria-label="تصفية سريعة بالحالة">
+                <button type="button" class="btn {{ $status === '' ? 'active' : '' }}" data-status="all">الكل</button>
+                <button type="button" class="btn {{ $status === 'pending' ? 'active' : '' }}" data-status="pending">قيد الانتظار</button>
+                <button type="button" class="btn {{ $status === 'accepted' ? 'active' : '' }}" data-status="accepted">مقبول</button>
+                <button type="button" class="btn {{ $status === 'done' ? 'active' : '' }}" data-status="done">تم التسليم</button>
+                <button type="button" class="btn {{ $status === 'cancelled' ? 'active' : '' }}" data-status="cancelled">ملغي</button>
+            </div>
+        </div>
+
+        <div class="wd-filter-toolbar mb-3 no-print">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label for="bookSourceFilter" class="form-label">مصدر الطلب</label>
+                    <select class="form-select form-select-sm w-100" id="bookSourceFilter">
+                        <option value="all" {{ $source === '' ? 'selected' : '' }}>كل المصادر</option>
+                        <option value="direct" {{ $source === 'direct' ? 'selected' : '' }}>حجز مباشر</option>
+                        <option value="request" {{ $source === 'request' ? 'selected' : '' }}>طلب موحّد (أوبر)</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label for="bookFilter" class="form-label">حالة الحجز</label>
+                    <select class="form-select form-select-sm w-100" id="bookFilter">
+                        <option value="all" {{ $status === '' ? 'selected' : '' }}>كل الحالات</option>
+                        <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>قيد الانتظار</option>
+                        <option value="accepted" {{ $status === 'accepted' ? 'selected' : '' }}>مقبول (بانتظار الاستلام)</option>
+                        <option value="done" {{ $status === 'done' ? 'selected' : '' }}>تم التسليم</option>
+                        <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>ملغي</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 col-lg-6 d-flex flex-wrap justify-content-md-end gap-2">
+                    <button type="button" class="btn btn-sm btn-light border d-none" id="resetBookFilters">
+                        <i class="bi bi-arrow-counterclockwise ms-1"></i> إعادة ضبط الفلاتر
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn btn-sm btn-wd-outline">
+                        <i class="bi bi-printer-fill ms-1"></i> طباعة الجدول
+                    </button>
+                </div>
             </div>
         </div>
 

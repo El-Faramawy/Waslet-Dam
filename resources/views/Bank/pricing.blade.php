@@ -19,17 +19,20 @@
                     @php $rows = $pricing['tiers']->get($product->id, collect()); @endphp
                     <form class="border rounded-4 p-3 mb-3 js-tiers-form">
                         <input type="hidden" name="blood_product_id" value="{{ $product->id }}">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                             <h6 class="fw-800 mb-0">{{ $product->label }}</h6>
-                            <button type="submit" class="btn btn-sm btn-wd">حفظ باقات {{ $product->short_label }}</button>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary js-add-tier">+ إضافة باقة</button>
+                                <button type="submit" class="btn btn-sm btn-wd">حفظ باقات {{ $product->short_label }}</button>
+                            </div>
                         </div>
-                        <div class="d-flex flex-column gap-2">
+                        <div class="d-flex flex-column gap-2 js-tier-rows">
                             @forelse($rows as $i => $tier)
-                                <div class="row g-2 align-items-center">
+                                <div class="row g-2 align-items-center js-tier-row">
                                     <input type="hidden" name="tiers[{{ $i }}][id]" value="{{ $tier->id }}">
-                                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" name="tiers[{{ $i }}][title]" value="{{ $tier->title }}" required></div>
-                                    <div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[{{ $i }}][price_per_bag]" value="{{ $tier->price_per_bag }}" min="0" required></div>
-                                    <div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[{{ $i }}][donors_per_bag]" value="{{ $tier->donors_per_bag }}" min="0"></div>
+                                    <div class="col-md-3"><input type="text" class="form-control form-control-sm" name="tiers[{{ $i }}][title]" value="{{ $tier->title }}" placeholder="عنوان الباقة" required></div>
+                                    <div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[{{ $i }}][price_per_bag]" value="{{ $tier->price_per_bag }}" min="0" placeholder="السعر" required></div>
+                                    <div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[{{ $i }}][donors_per_bag]" value="{{ $tier->donors_per_bag }}" min="0" placeholder="متبرعون"></div>
                                     <div class="col-md-2">
                                         <select class="form-select form-select-sm" name="tiers[{{ $i }}][donor_scope]">
                                             <option value="none" {{ $tier->donor_scope === 'none' ? 'selected' : '' }}>بدون متبرعين</option>
@@ -38,9 +41,10 @@
                                         </select>
                                     </div>
                                     <div class="col-md-2"><input type="text" class="form-control form-control-sm" name="tiers[{{ $i }}][badge]" value="{{ $tier->badge }}" placeholder="شارة"></div>
+                                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-tier" title="حذف الباقة"><i class="bi bi-trash"></i></button></div>
                                 </div>
                             @empty
-                                <div class="small text-muted">لا توجد باقات مضافة لهذا المشتق.</div>
+                                <div class="small text-muted js-tier-empty">لا توجد باقات مضافة لهذا المشتق — اضغط «+ إضافة باقة».</div>
                             @endforelse
                         </div>
                     </form>
@@ -117,18 +121,41 @@
 
 @push('scripts')
 <script>
+let tierSeed = Date.now();
+$(document).on('click', '.js-add-tier', function () {
+    const $wrap = $(this).closest('.js-tiers-form').find('.js-tier-rows');
+    $wrap.find('.js-tier-empty').remove();
+    const idx = 'n' + (tierSeed++);
+    $wrap.append(
+        '<div class="row g-2 align-items-center js-tier-row">' +
+        '<div class="col-md-3"><input type="text" class="form-control form-control-sm" name="tiers[' + idx + '][title]" placeholder="عنوان الباقة" required></div>' +
+        '<div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[' + idx + '][price_per_bag]" value="0" min="0" placeholder="السعر" required></div>' +
+        '<div class="col-md-2"><input type="number" class="form-control form-control-sm" name="tiers[' + idx + '][donors_per_bag]" value="0" min="0" placeholder="متبرعون"></div>' +
+        '<div class="col-md-2"><select class="form-select form-select-sm" name="tiers[' + idx + '][donor_scope]">' +
+        '<option value="none">بدون متبرعين</option><option value="any">أي فصيلة</option><option value="same">نفس الفصيلة</option>' +
+        '</select></div>' +
+        '<div class="col-md-2"><input type="text" class="form-control form-control-sm" name="tiers[' + idx + '][badge]" placeholder="شارة"></div>' +
+        '<div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-tier" title="حذف الباقة"><i class="bi bi-trash"></i></button></div>' +
+        '</div>'
+    );
+});
+
+$(document).on('click', '.js-remove-tier', function () {
+    $(this).closest('.js-tier-row').remove();
+});
+
 $('.js-tiers-form').on('submit', function (event) {
     event.preventDefault();
     $.post({{ Js::from(route('bank.pricing.tiers')) }}, $(this).serialize())
         .done(res => wdToast(res.message))
-        .fail(() => wdToast('تعذر حفظ الباقات', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ الباقات'), 'error'));
 });
 
 $('#presetForm').on('submit', function (event) {
     event.preventDefault();
     $.post({{ Js::from(route('bank.pricing.presets')) }}, $(this).serialize())
         .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(() => wdToast('تعذر حفظ القالب', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ القالب'), 'error'));
 });
 
 $(document).on('click', '.js-del-preset', function () {
@@ -149,7 +176,7 @@ $('.js-prices-form').on('submit', function (event) {
     event.preventDefault();
     $.post({{ Js::from(route('bank.pricing.type-prices')) }}, $(this).serialize())
         .done(res => wdToast(res.message))
-        .fail(() => wdToast('تعذر حفظ الأسعار', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ الأسعار'), 'error'));
 });
 </script>
 @endpush

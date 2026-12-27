@@ -35,6 +35,8 @@ class BloodRequestController extends SiteBaseController
         $bloodTypes = BloodBankSearchService::BLOOD_TYPES;
         $trackCode = (string) $request->query('code', '');
         $tracked = $trackCode !== '' ? $this->requestRepository->findByCode($trackCode) : null;
+        $preselectKind = (string) $request->query('kind', 'blood');
+        $preselectType = (string) $request->query('type', 'A+');
         $currentPatient = patient()->user();
 
         return view('Site.request', compact(
@@ -42,6 +44,8 @@ class BloodRequestController extends SiteBaseController
             'cities',
             'bloodTypes',
             'tracked',
+            'preselectKind',
+            'preselectType',
             'currentPatient'
         ));
     }

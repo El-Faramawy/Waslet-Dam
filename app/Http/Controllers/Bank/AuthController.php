@@ -20,7 +20,7 @@ class AuthController extends BankBaseController
     public function showLogin(): View|RedirectResponse
     {
         if (bank()->check()) {
-            return redirect()->route('bank.inventory');
+            return redirect()->route('bank.dashboard');
         }
 
         return view('Bank.auth.login');

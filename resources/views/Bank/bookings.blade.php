@@ -100,7 +100,7 @@ $(document).on('click', '.js-status', function () {
     const status = $(this).data('status');
     $.post("{{ url('bank/bookings') }}/" + id + "/status", { status: status })
         .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(() => wdToast('تعذر تحديث الحالة', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر تحديث الحالة'), 'error'));
 });
 $(document).on('click', '.js-open-rate', function () {
     $('#rateBookingId').val($(this).data('id'));
@@ -111,7 +111,7 @@ $('#rateForm').on('submit', function (event) {
     event.preventDefault();
     $.post("{{ url('bank/bookings') }}/" + $('#rateBookingId').val() + "/rate", $(this).serialize())
         .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(xhr => wdToast((xhr.responseJSON?.errors && xhr.responseJSON.errors[0]) || 'تعذر حفظ التقييم', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ التقييم'), 'error'));
 });
 </script>
 @endpush

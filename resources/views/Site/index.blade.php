@@ -105,14 +105,21 @@
                                 </div>
                                 <div class="wd-products" id="productGrid" role="radiogroup" aria-label="نوع المشتق">
                                     @foreach($products as $index => $product)
+                                        @php
+                                            $prodTotal = array_sum($summary['availability'][$product->code] ?? []);
+                                        @endphp
                                         <div>
                                             <input type="radio" class="btn-check js-product" name="product"
                                                    id="prod-{{ $product->code }}" value="{{ $product->code }}"
+                                                   data-unit="{{ $product->unit }}"
                                                    {{ $index === 0 ? 'checked' : '' }}>
-                                            <label class="wd-product-card" for="prod-{{ $product->code }}">
-                                                <span class="ic"><i class="bi {{ $product->icon }}"></i></span>
-                                                <span class="nm">{{ $product->short_label }}</span>
-                                                <small class="sub">{{ $product->label_en }}</small>
+                                            <label class="wd-product-btn" for="prod-{{ $product->code }}">
+                                                <i class="bi {{ $product->icon }}"></i>
+                                                <span class="pl">{{ $product->short_label }}</span>
+                                                <span class="pe">{{ $product->label_en }}</span>
+                                                <span class="pc {{ $prodTotal === 0 ? 'zero' : '' }}">
+                                                    {{ $prodTotal > 0 ? number_format($prodTotal) . ' ' . $product->unit . ' متاح' : 'غير متوفر' }}
+                                                </span>
                                             </label>
                                         </div>
                                     @endforeach
@@ -150,18 +157,24 @@
                                     <small class="text-muted fw-semibold d-none d-sm-inline">الرقم أسفل الفصيلة = إجمالي الأكياس المتاحة</small>
                                 </div>
                                 <div class="wd-types" id="typeGrid" role="radiogroup" aria-label="فصيلة الدم">
+                                    @php
+                                        $firstProduct = $products->first();
+                                        $firstCode = $firstProduct?->code ?? 'blood';
+                                        $firstUnit = $firstProduct?->unit ?? 'كيس';
+                                    @endphp
                                     @foreach($bloodTypes as $index => $bloodType)
                                         @php
-                                            $firstCode = $products->first()?->code ?? 'blood';
-                                            $count = $summary['availability'][$firstCode][$bloodType] ?? 0;
+                                            $count = (int) ($summary['availability'][$firstCode][$bloodType] ?? 0);
                                         @endphp
                                         <div>
                                             <input type="radio" class="btn-check js-type" name="blood_type"
                                                    id="bt-{{ $index }}" value="{{ $bloodType }}"
                                                    {{ $bloodType === 'A+' ? 'checked' : '' }}>
-                                            <label class="wd-type-card {{ $count === 0 ? 'zero' : '' }}" for="bt-{{ $index }}" data-type="{{ $bloodType }}">
-                                                <span class="ltr">{{ $bloodType }}</span>
-                                                <small class="js-type-count">{{ $count }} متاح</small>
+                                            <label class="wd-type-btn w-100" for="bt-{{ $index }}" data-type="{{ $bloodType }}">
+                                                <span class="t">{{ $bloodType }}</span>
+                                                <span class="c js-type-count {{ $count === 0 ? 'zero' : '' }}">
+                                                    {{ $count > 0 ? number_format($count) . ' ' . $firstUnit : 'غير متوفر' }}
+                                                </span>
                                             </label>
                                         </div>
                                     @endforeach
@@ -250,15 +263,20 @@
     const requestUrl = {{ Js::from(url('request')) }};
     let userLat = null;
     let userLng = null;
+    let hasSearched = false;
+    let geoTried = false;
 
     function updateTypeCounts() {
-        const prod = $('input[name="product"]:checked').val();
+        const $checkedProd = $('input[name="product"]:checked');
+        const prod = $checkedProd.val();
+        const unit = $checkedProd.data('unit') || 'كيس';
         const map = availability[prod] || {};
-        $('.wd-type-card').each(function () {
+        $('.wd-type-btn').each(function () {
             const type = $(this).data('type');
             const count = Number(map[type] || 0);
-            $(this).toggleClass('zero', count === 0);
-            $(this).find('.js-type-count').text(count + ' متاح');
+            const $count = $(this).find('.js-type-count');
+            $count.toggleClass('zero', count === 0);
+            $count.text(count > 0 ? count.toLocaleString('ar-EG') + ' ' + unit : 'غير متوفر');
         });
     }
 
@@ -271,7 +289,7 @@
         const $head = $('#resultsHead');
         $('#resultsSummary').html(
             '<span class="wd-pill">' + items.length + ' بنك دم متاح</span>' +
-            '<span class="wd-pill bg-light text-dark">' + escapeHtml(prodLabel) + ' · ' + escapeHtml(bloodType) + '</span>'
+            '<span class="wd-pill bg-light text-dark">' + escapeHtml(prodLabel) + ' · <span class="ltr">' + escapeHtml(bloodType) + '</span></span>'
         );
         $head.removeClass('d-none');
 
@@ -317,24 +335,19 @@
         $grid.html(html);
     }
 
-    function runSearch() {
-        const mode = $('input[name="orderMode"]:checked').val();
+    function executeSearchRequest(shouldScroll) {
         const product = $('input[name="product"]:checked').val();
         const bloodType = $('input[name="blood_type"]:checked').val();
         const filter = $('input[name="filter"]:checked').val();
         const cityId = $('#govSelect').val();
         const sort = $('#sortSelect').val();
 
-        if (mode === 'broadcast') {
-            window.location.href = requestUrl + '?kind=' + encodeURIComponent(product) + '&type=' + encodeURIComponent(bloodType);
+        if (!product || !bloodType) {
+            wdToast('برجاء اختيار المشتق وفصيلة الدم أولاً', 'error');
             return;
         }
 
-        if (filter === 'gov' && !cityId) {
-            wdToast('برجاء اختيار المحافظة أولاً', 'error');
-            return;
-        }
-
+        hasSearched = true;
         $('#resultsGrid').html('<div class="col-12 text-center py-5"><div class="spinner-border text-danger"></div></div>');
         $.get(searchUrl, {
             product: product,
@@ -345,40 +358,98 @@
             lat: userLat,
             lng: userLng
         }).done(function (res) {
-            const label = $('label[for="prod-' + product + '"] .nm').text();
+            const label = $('label[for="prod-' + product + '"] .pl').text();
             renderResults((res.data && res.data.results) || [], label, bloodType);
-            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
-        }).fail(function () {
-            wdToast('حدث خطأ أثناء البحث، حاول مرة أخرى', 'error');
+            if (shouldScroll) {
+                document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+            }
+        }).fail(function (xhr) {
+            wdToast(wdFirstError(xhr, 'حدث خطأ أثناء البحث، حاول مرة أخرى'), 'error');
         });
     }
 
-    $('input[name="product"]').on('change', updateTypeCounts);
+    function runSearch(shouldScroll) {
+        const mode = $('input[name="orderMode"]:checked').val();
+        const product = $('input[name="product"]:checked').val();
+        const bloodType = $('input[name="blood_type"]:checked').val();
+        const filter = $('input[name="filter"]:checked').val();
+        const cityId = $('#govSelect').val();
+
+        if (mode === 'broadcast') {
+            window.location.href = requestUrl + '?kind=' + encodeURIComponent(product) + '&type=' + encodeURIComponent(bloodType);
+            return;
+        }
+
+        if (filter === 'gov' && !cityId) {
+            $('#govSelect').addClass('is-invalid').focus();
+            wdToast('برجاء اختيار المحافظة أولاً', 'error');
+            return;
+        }
+
+        if (filter === 'nearest' && !geoTried && navigator.geolocation) {
+            geoTried = true;
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    userLat = pos.coords.latitude;
+                    userLng = pos.coords.longitude;
+                    executeSearchRequest(shouldScroll);
+                },
+                function () {
+                    executeSearchRequest(shouldScroll);
+                },
+                { timeout: 3500, maximumAge: 600000 }
+            );
+            return;
+        }
+
+        executeSearchRequest(shouldScroll);
+    }
+
+    $('input[name="product"]').on('change', function () {
+        updateTypeCounts();
+        if (hasSearched && $('input[name="orderMode"]:checked').val() === 'direct') {
+            runSearch(false);
+        }
+    });
+    $('input[name="blood_type"]').on('change', function () {
+        if (hasSearched && $('input[name="orderMode"]:checked').val() === 'direct') {
+            runSearch(false);
+        }
+    });
     $('input[name="orderMode"]').on('change', function () {
         const isBroadcast = $(this).val() === 'broadcast';
         $('#searchFiltersCol').toggleClass('d-none', isBroadcast);
         $('#broadcastHint').toggleClass('d-none', !isBroadcast);
+        $('#typeStepNum').text(isBroadcast ? '2' : '3');
         $('#searchBtn').html(isBroadcast
             ? '<i class="bi bi-broadcast ms-1"></i> متابعة وإرسال طلب موحّد لكل البنوك'
             : '<i class="bi bi-search ms-1"></i> ابحث عن بنوك الدم المتاحة');
     });
     $('#govSelect').on('change', function () {
+        $(this).removeClass('is-invalid');
         if ($(this).val()) {
             $('#fGov').prop('checked', true);
+            if (hasSearched && $('input[name="orderMode"]:checked').val() === 'direct') {
+                runSearch(false);
+            }
         }
     });
-    $('#fNearest').on('change', function () {
-        if (navigator.geolocation && userLat === null) {
-            navigator.geolocation.getCurrentPosition(function (pos) {
-                userLat = pos.coords.latitude;
-                userLng = pos.coords.longitude;
-            });
+    $('input[name="filter"]').on('change', function () {
+        if ($(this).val() !== 'gov') {
+            $('#govSelect').removeClass('is-invalid');
+            if (hasSearched) {
+                runSearch(false);
+            }
         }
     });
-    $('#sortSelect').on('change', runSearch);
+    $('#sortSelect').on('change', function () {
+        if (hasSearched) {
+            runSearch(false);
+        }
+    });
     $('#searchForm').on('submit', function (event) {
         event.preventDefault();
-        runSearch();
+        runSearch(true);
     });
 })();
 </script>

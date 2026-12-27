@@ -41,7 +41,7 @@
                             <span class="badge bg-primary align-self-center">عرض مرسل ({{ $offer->eta_minutes }} د)</span>
                             <button type="button" class="btn btn-sm btn-outline-danger ms-auto js-withdraw" data-id="{{ $req->id }}">سحب العرض</button>
                         @else
-                            <span class="badge bg-secondary">{{ $offer->status }}</span>
+                            <x-status-badge :status="$offer->status" />
                         @endif
                     </div>
                 </div>
@@ -97,7 +97,7 @@ $('#offerForm').on('submit', function (event) {
     const id = $('#offerRequestId').val();
     $.post("{{ url('bank/requests') }}/" + id + "/offer", $(this).serialize())
         .done(res => { wdToast(res.message); window.location.reload(); })
-        .fail(() => wdToast('تعذر إرسال العرض', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر إرسال العرض'), 'error'));
 });
 $(document).on('click', '.js-decline', function () {
     $.post("{{ url('bank/requests') }}/" + $(this).data('id') + "/decline")

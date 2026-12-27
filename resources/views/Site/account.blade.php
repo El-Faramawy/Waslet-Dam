@@ -377,8 +377,7 @@ $('#pLoginForm').on('submit', function (event) {
     $.post({{ Js::from(route('site.login')) }}, $(this).serialize())
         .done(function (res) { window.location.href = res.data.redirect; })
         .fail(function (xhr) {
-            const msg = xhr.responseJSON?.message || (xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors).flat()[0] : 'فشل تسجيل الدخول');
-            $('#pLoginError').text(msg).removeClass('d-none');
+            $('#pLoginError').text(wdFirstError(xhr, 'فشل تسجيل الدخول')).removeClass('d-none');
         });
 });
 
@@ -387,8 +386,7 @@ $('#pRegisterForm').on('submit', function (event) {
     $.post({{ Js::from(route('site.register')) }}, $(this).serialize())
         .done(function (res) { window.location.href = res.data.redirect; })
         .fail(function (xhr) {
-            const msg = xhr.responseJSON?.errors ? Object.values(xhr.responseJSON.errors).flat()[0] : 'برجاء مراجعة البيانات';
-            $('#pRegError').text(msg).removeClass('d-none');
+            $('#pRegError').text(wdFirstError(xhr, 'برجاء مراجعة البيانات')).removeClass('d-none');
         });
 });
 
@@ -396,7 +394,7 @@ $('#pProfileForm').on('submit', function (event) {
     event.preventDefault();
     $.post({{ Js::from(route('site.account.update')) }}, $(this).serialize())
         .done(function (res) { wdToast(res.message); })
-        .fail(function () { wdToast('تعذر حفظ التغييرات، تأكد من البيانات', 'error'); });
+        .fail(function (xhr) { wdToast(wdFirstError(xhr, 'تعذر حفظ التغييرات، تأكد من البيانات'), 'error'); });
 });
 
 $('.js-doc-upload').on('change', function () {
@@ -450,8 +448,7 @@ $('#rateBankForm').on('submit', function (event) {
             window.location.reload();
         })
         .fail(function (xhr) {
-            const msg = (xhr.responseJSON?.errors && xhr.responseJSON.errors[0]) || 'تعذر حفظ التقييم.';
-            wdToast(msg, 'error');
+            wdToast(wdFirstError(xhr, 'تعذر حفظ التقييم.'), 'error');
         });
 });
 </script>

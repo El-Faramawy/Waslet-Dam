@@ -29,7 +29,7 @@
                             <div class="small text-muted">
                                 {{ $tracked->city?->name }} ·
                                 {{ $tracked->urgency === 'urgent' ? 'حالة طارئة / عاجل' : 'طلب عادي' }} ·
-                                الحالة: <strong>{{ $tracked->status }}</strong>
+                                الحالة: <x-status-badge :status="$tracked->status" />
                             </div>
                         </div>
                         @if($tracked->booking)
@@ -158,12 +158,16 @@
 (function () {
     const products = {{ Js::from($products->values()) }};
     const bloodTypes = {{ Js::from($bloodTypes) }};
+    const preKind = {{ Js::from($preselectKind ?? 'blood') }};
+    const preType = {{ Js::from($preselectType ?? 'A+') }};
     let idx = 0;
 
-    function buildReqRow() {
+    function buildReqRow(selectedProdCode, selectedType) {
         const i = idx++;
-        const prodOpts = products.map(p => '<option value="' + p.id + '">' + $('<div>').text(p.label).html() + '</option>').join('');
-        const typeOpts = bloodTypes.map(t => '<option value="' + t + '"' + (t === 'A+' ? ' selected' : '') + '>' + t + '</option>').join('');
+        const defaultProd = products.find(p => p.code === selectedProdCode) || products[0];
+        const defaultType = bloodTypes.includes(selectedType) ? selectedType : 'A+';
+        const prodOpts = products.map(p => '<option value="' + p.id + '"' + (defaultProd && p.id === defaultProd.id ? ' selected' : '') + '>' + $('<div>').text(p.label).html() + '</option>').join('');
+        const typeOpts = bloodTypes.map(t => '<option value="' + t + '"' + (t === defaultType ? ' selected' : '') + '>' + t + '</option>').join('');
         return '<div class="row g-2 align-items-end border rounded-3 p-2 bg-light js-req-row">' +
             '<div class="col-md-5"><label class="form-label small">المشتق</label><select class="form-select" name="items[' + i + '][blood_product_id]">' + prodOpts + '</select></div>' +
             '<div class="col-5 col-md-3"><label class="form-label small">الفصيلة</label><select class="form-select" name="items[' + i + '][blood_type]">' + typeOpts + '</select></div>' +
@@ -173,10 +177,10 @@
     }
 
     if ($('#reqRows').length) {
-        $('#reqRows').append(buildReqRow());
+        $('#reqRows').append(buildReqRow(preKind, preType));
     }
     $('#reqAddRowBtn').on('click', function () {
-        $('#reqRows').append(buildReqRow());
+        $('#reqRows').append(buildReqRow(preKind, preType));
     });
     $(document).on('click', '.js-del-req-row', function () {
         if ($('.js-req-row').length <= 1) return;
@@ -210,10 +214,7 @@
             wdToast(res.message);
             window.location.href = res.data.redirect;
         }).fail(function (xhr) {
-            const msg = (xhr.responseJSON?.errors && xhr.responseJSON.errors[0])
-                || (xhr.responseJSON?.errors && Object.values(xhr.responseJSON.errors).flat()[0])
-                || 'تعذر إرسال الطلب، تأكد من البيانات.';
-            wdToast(msg, 'error');
+            wdToast(wdFirstError(xhr, 'تعذر إرسال الطلب، تأكد من البيانات.'), 'error');
         }).always(function () {
             $btn.prop('disabled', false);
         });
@@ -228,8 +229,7 @@
                 window.location.reload();
             })
             .fail(function (xhr) {
-                const msg = (xhr.responseJSON?.errors && xhr.responseJSON.errors[0]) || 'تعذر قبول العرض.';
-                wdToast(msg, 'error');
+                wdToast(wdFirstError(xhr, 'تعذر قبول العرض.'), 'error');
                 $btn.prop('disabled', false);
             });
     });

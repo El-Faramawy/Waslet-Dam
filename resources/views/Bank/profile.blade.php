@@ -81,13 +81,13 @@ $('#infoForm').on('submit', function (event) {
     event.preventDefault();
     $.post({{ Js::from(route('bank.profile.info')) }}, $(this).serialize())
         .done(res => wdToast(res.message))
-        .fail(() => wdToast('تعذر حفظ البيانات', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ البيانات'), 'error'));
 });
 $('#coverageForm').on('submit', function (event) {
     event.preventDefault();
     $.post({{ Js::from(route('bank.profile.coverage')) }}, $(this).serialize())
         .done(res => wdToast(res.message))
-        .fail(() => wdToast('تعذر حفظ النطاق', 'error'));
+        .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ النطاق'), 'error'));
 });
 </script>
 @endpush

@@ -159,7 +159,7 @@ $(document).on('click', '.js-save-stock', function () {
         if (qty === 0) $badge.addClass('bg-danger').text('نافد');
         else if (qty <= 5) $badge.addClass('bg-warning text-dark').text('منخفض');
         else $badge.addClass('bg-success').text('متوفر');
-    }).fail(function () { wdToast('تعذر تحديث الرصيد', 'error'); });
+    }).fail(function (xhr) { wdToast(wdFirstError(xhr, 'تعذر تحديث الرصيد'), 'error'); });
 });
 
 $('#batchForm').on('submit', function (event) {
@@ -169,7 +169,7 @@ $('#batchForm').on('submit', function (event) {
             wdToast(res.message);
             window.location.reload();
         })
-        .fail(function () { wdToast('تعذر تنفيذ الدفعة', 'error'); });
+        .fail(function (xhr) { wdToast(wdFirstError(xhr, 'تعذر تنفيذ الدفعة'), 'error'); });
 });
 </script>
 @endpush

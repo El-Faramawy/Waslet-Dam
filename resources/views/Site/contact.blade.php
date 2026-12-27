@@ -128,9 +128,7 @@ $('#clientContactForm').on('submit', function (event) {
             wdToast(res.message || 'تم إرسال رسالتك بنجاح');
         })
         .fail(function (xhr) {
-            const errors = xhr.responseJSON?.errors || [];
-            const firstMsg = Array.isArray(errors) ? errors[0] : Object.values(errors).flat()[0];
-            wdToast(firstMsg || 'برجاء مراجعة الحقول المطلوبة', 'error');
+            wdToast(wdFirstError(xhr, 'برجاء مراجعة الحقول المطلوبة'), 'error');
         })
         .always(function () {
             $btn.prop('disabled', false);

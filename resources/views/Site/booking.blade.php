@@ -294,11 +294,7 @@
             $('#bookingSuccessCard').removeClass('d-none');
             wdToast(res.message);
         }).fail(function (xhr) {
-            const msg = (xhr.responseJSON?.errors && xhr.responseJSON.errors[0])
-                || (xhr.responseJSON?.errors && Object.values(xhr.responseJSON.errors).flat()[0])
-                || xhr.responseJSON?.message
-                || 'تعذر تأكيد الحجز، راجع البيانات والرصيد.';
-            wdToast(msg, 'error');
+            wdToast(wdFirstError(xhr, 'تعذر تأكيد الحجز، راجع البيانات والرصيد.'), 'error');
         }).always(function () {
             $btn.prop('disabled', false);
         });

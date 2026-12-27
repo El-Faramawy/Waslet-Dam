@@ -15,9 +15,7 @@
         columns: [
             {
                 key: 'name', label: 'العميل والهاتف', sortable: true,
-                render: r => '<div class="fw-bold text-dark lh-sm">' + esc(r.name) + '</div>' +
-                    '<a href="tel:' + esc(r.phone) + '" class="wd-phone-sub">' +
-                    '<i class="bi bi-telephone-fill"></i><span class="font-monospace" dir="ltr">' + esc(r.phone) + '</span></a>'
+                render: r => '<div class="fw-bold text-dark lh-sm">' + esc(r.name) + '</div>' + wdPhoneHtml(r.phone)
             },
             { key: 'blood_type', label: 'الفصيلة', sortable: true, render: r => '<span class="badge bg-danger ltr">' + esc(r.blood_type) + '</span>' },
             { key: 'city', label: 'المحافظة', sortable: true, render: r => esc(r.city) },

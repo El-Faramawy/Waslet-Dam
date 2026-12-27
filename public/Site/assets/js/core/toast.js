@@ -46,4 +46,76 @@
     }
     return fallback || 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.';
   };
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return fallbackCopy(text);
+      });
+    }
+    return fallbackCopy(text);
+  }
+
+  function fallbackCopy(text) {
+    return new Promise(function (resolve) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      resolve();
+    });
+  }
+
+  function escPhone(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.wdPhoneHtml = function (phone, extraClass) {
+    var raw = $.trim(String(phone == null ? '' : phone));
+    if (!raw || raw === '-') {
+      return '<span class="text-muted small">-</span>';
+    }
+    if (raw.indexOf('*') !== -1) {
+      return '<span class="small text-muted font-monospace" dir="ltr">' + escPhone(raw) + '</span>';
+    }
+    var dial = raw.replace(/[^0-9+]/g, '');
+    var cls = extraClass || 'wd-phone-sub';
+    return '<span class="wd-phone-wrap">' +
+      '<a href="tel:' + escPhone(dial) + '" class="' + cls + '">' +
+      '<i class="bi bi-telephone-fill"></i><span class="font-monospace" dir="ltr">' + escPhone(raw) + '</span></a>' +
+      '<button type="button" class="wd-copy-btn js-copy-phone no-print" data-copy="' + escPhone(raw) + '" title="نسخ الرقم" aria-label="نسخ الرقم">' +
+      '<i class="bi bi-copy"></i></button>' +
+      '</span>';
+  };
+
+  $(document).on('click', '.js-copy-phone', function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    var $btn = $(this);
+    var val = String($btn.attr('data-copy') || '').trim();
+    if (!val) return;
+    copyText(val).then(function () {
+      $btn.addClass('copied').html('<i class="bi bi-check2"></i>');
+      window.wdToast('تم نسخ الرقم: ' + val, 'success');
+      setTimeout(function () {
+        $btn.removeClass('copied').html('<i class="bi bi-copy"></i>');
+      }, 1600);
+    });
+  });
+
+  // Guarantee active highlight sync on all Bootstrap pill kind-bars
+  $(document).on('click shown.bs.tab', '.wd-kind-pills [data-bs-toggle="pill"]', function () {
+    var $btn = $(this);
+    var $group = $btn.closest('.wd-kind-pills');
+    $group.find('[data-bs-toggle="pill"]').removeClass('active').attr('aria-selected', 'false');
+    $btn.addClass('active').attr('aria-selected', 'true');
+  });
 })(window, jQuery);

@@ -262,6 +262,12 @@ th.wd-dt-sort.is-sorted .wd-sort-ic { opacity: 1; color: var(--wd-red); }
   color: #fff !important;
 }
 
+/* Inventory progress bar fallback aliases */
+.wd-level { height: 8px; background: #e9ecef; }
+.wd-level > span.high, .wd-level > span.lvl-high { background: var(--wd-success); }
+.wd-level > span.mid, .wd-level > span.lvl-mid { background: var(--wd-warning); }
+.wd-level > span.low, .wd-level > span.lvl-low { background: var(--wd-red-2); }
+
 /* Unified Filter Toolbar Box (Bookings & Patients) */
 .wd-filter-toolbar {
   background: var(--wd-bg);
@@ -283,89 +289,49 @@ th.wd-dt-sort.is-sorted .wd-sort-ic { opacity: 1; color: var(--wd-red); }
   background-position: left .65rem center !important;
 }
 
-/* Clean Unified Table Action Buttons */
-.wd-act-group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .35rem;
-}
-.wd-act-btn {
+/* Patient Phone Link + Copy Icon */
+.wd-phone-wrap {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: .3rem;
-  height: 31px;
-  padding: 0 .68rem;
-  border-radius: 9px;
-  font-size: .78rem;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-  border: 1px solid transparent;
-  transition: transform .12s, background .15s, border-color .15s, color .15s, box-shadow .15s;
+  margin-top: 2px;
 }
-.wd-act-btn:hover { transform: translateY(-1px); }
-.wd-act-btn.docs {
-  background: #F1F5F9;
-  color: #334155;
-  border-color: #CBD5E1;
-}
-.wd-act-btn.docs:hover {
-  background: #E2E8F0;
-  color: #0F172A;
-}
-.wd-act-btn.accept {
-  background: #2563EB;
-  color: #fff;
-}
-.wd-act-btn.accept:hover {
-  background: #1D4ED8;
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, .25);
-}
-.wd-act-btn.done {
-  background: #059669;
-  color: #fff;
-}
-.wd-act-btn.done:hover {
-  background: #047857;
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(5, 150, 105, .25);
-}
-.wd-act-btn.cancel {
-  background: #FFF1F2;
-  color: #BE123C;
-  border-color: #FECDD3;
-}
-.wd-act-btn.cancel:hover {
-  background: #E11D48;
-  color: #fff;
-  border-color: #E11D48;
-}
-.wd-act-btn.rate {
-  background: #FEF3C7;
-  color: #92400E;
-  border-color: #FDE68A;
-}
-.wd-act-btn.rate:hover {
-  background: #F59E0B;
-  color: #fff;
-  border-color: #F59E0B;
-}
-
-/* Patient Phone Link under Name */
 .wd-phone-sub {
   display: inline-flex;
   align-items: center;
   gap: .25rem;
-  font-size: .78rem;
+  font-size: .79rem;
   font-weight: 700;
   color: var(--wd-muted);
   text-decoration: none;
-  margin-top: 2px;
 }
 .wd-phone-sub:hover { color: var(--wd-red); }
+.wd-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--wd-border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--wd-muted);
+  font-size: .74rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.wd-copy-btn:hover {
+  color: var(--wd-red);
+  border-color: rgba(198, 40, 40, .4);
+  background: var(--wd-red-softer);
+}
+.wd-copy-btn.copied {
+  color: #059669;
+  border-color: #A7F3D0;
+  background: #ECFDF5;
+}
 
 /* Notification Inline Order Summary Strip */
 .wd-notif-meta-strip {

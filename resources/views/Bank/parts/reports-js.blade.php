@@ -27,7 +27,7 @@
             { key: 'code', label: 'الكود', sortable: true, render: r => '<span class="font-monospace fw-bold text-wd">' + esc(r.code) + '</span>' },
             {
                 key: 'patient_name', label: 'العميل', sortable: true,
-                render: r => '<div class="fw-bold">' + esc(r.patient_name) + '</div><small class="text-muted font-monospace" dir="ltr">' + esc(r.phone) + '</small>'
+                render: r => '<div class="fw-bold">' + esc(r.patient_name) + '</div>' + wdPhoneHtml(r.phone)
             },
             { key: 'items_text', label: 'البنود', sortable: false, render: r => '<span class="small">' + esc(r.items_text) + '</span>' },
             { key: 'total_amount', label: 'المبلغ (ج.م)', sortable: true, sortValue: r => r.total_amount, render: r => '<strong class="text-success">' + Number(r.total_amount).toLocaleString('ar-EG') + ' ج</strong>' },
@@ -46,8 +46,7 @@
             { key: 'code', label: 'الكود', sortable: true, render: r => '<span class="font-monospace fw-bold text-wd">' + esc(r.code) + '</span>' },
             {
                 key: 'patient_name', label: 'العميل / الهاتف', sortable: true,
-                render: r => '<div class="fw-bold">' + esc(r.patient_name) + (r.is_registered ? ' <span class="badge bg-info-subtle text-info">مسجل</span>' : '') + '</div>' +
-                    '<div class="small text-muted font-monospace" dir="ltr">' + esc(r.phone) + '</div>'
+                render: r => '<div class="fw-bold">' + esc(r.patient_name) + (r.is_registered ? ' <span class="badge bg-info-subtle text-info">مسجل</span>' : '') + '</div>' + wdPhoneHtml(r.phone)
             },
             { key: 'source', label: 'المصدر', sortable: true, render: r => r.source === 'request' ? 'طلب موحّد' : 'حجز مباشر' },
             { key: 'items_text', label: 'البنود', sortable: false, render: r => '<span class="small">' + esc(r.items_text) + '</span>' },

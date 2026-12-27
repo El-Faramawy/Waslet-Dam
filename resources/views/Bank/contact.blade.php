@@ -11,19 +11,29 @@
                 <div class="wd-panel">
                     <h2 class="wd-panel-title mb-3"><i class="bi bi-headset text-wd ms-1"></i> قنوات الدعم الفني لبنوك الدم</h2>
                     <div class="d-flex flex-column gap-3">
-                        <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border">
-                            <span class="wd-notif-page-ic"><i class="bi bi-telephone-fill"></i></span>
-                            <div>
-                                <div class="small text-muted fw-bold">الخط الساخن للدعم (24/7)</div>
-                                <a href="tel:{{ setting()->phone ?: '19999' }}" class="fw-900 text-wd fs-5 text-decoration-none"><span class="ltr">{{ setting()->phone ?: '19999' }}</span></a>
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting()->phone ?: '19999') }}" class="d-flex align-items-center justify-content-between gap-3 p-3 rounded-4 bg-light border text-decoration-none">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="wd-notif-page-ic"><i class="bi bi-telephone-fill"></i></span>
+                                <div>
+                                    <div class="small text-muted fw-bold">الخط الساخن للدعم (24/7) — اضغط للاتصال</div>
+                                    <span class="fw-900 text-wd fs-5 ltr d-inline-block">{{ setting()->phone ?: '19999' }}</span>
+                                </div>
                             </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border">
-                            <span class="wd-notif-page-ic selected"><i class="bi bi-whatsapp"></i></span>
-                            <div>
-                                <div class="small text-muted fw-bold">واتساب الشركاء والمستشفيات</div>
-                                <a href="https://wa.me/{{ whatsappNumber(setting()->phone ?: '01000000000') }}" target="_blank" class="fw-800 text-success text-decoration-none"><span class="ltr">{{ setting()->phone ?: '01000000000' }}</span></a>
+                            <button type="button" class="wd-copy-btn js-copy-phone flex-shrink-0" data-copy="{{ setting()->phone ?: '19999' }}" title="نسخ الرقم" aria-label="نسخ الرقم">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </a>
+                        <div class="d-flex align-items-center justify-content-between gap-3 p-3 rounded-4 bg-light border">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="wd-notif-page-ic selected"><i class="bi bi-whatsapp"></i></span>
+                                <div>
+                                    <div class="small text-muted fw-bold">واتساب الشركاء والمستشفيات</div>
+                                    <a href="https://wa.me/{{ whatsappNumber(setting()->phone ?: '01000000000') }}" target="_blank" class="fw-800 text-success text-decoration-none"><span class="ltr">{{ setting()->phone ?: '01000000000' }}</span></a>
+                                </div>
                             </div>
+                            <button type="button" class="wd-copy-btn js-copy-phone flex-shrink-0" data-copy="{{ setting()->phone ?: '01000000000' }}" title="نسخ الرقم" aria-label="نسخ الرقم">
+                                <i class="bi bi-copy"></i>
+                            </button>
                         </div>
                         <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border">
                             <span class="wd-notif-page-ic new_booking"><i class="bi bi-envelope-fill"></i></span>

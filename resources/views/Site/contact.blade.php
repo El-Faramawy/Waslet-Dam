@@ -16,26 +16,36 @@
             <div class="row g-4">
                 <div class="col-lg-5">
                     <div class="d-flex flex-column gap-3">
-                        <div class="wd-panel d-flex align-items-start gap-3">
-                            <div class="wd-stat m-0 p-0 border-0 shadow-none bg-transparent">
-                                <div class="ic"><i class="bi bi-telephone-fill"></i></div>
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting()->phone ?: '19999') }}" class="wd-panel d-flex align-items-center justify-content-between gap-3 text-decoration-none">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="wd-stat m-0 p-0 border-0 shadow-none bg-transparent">
+                                    <div class="ic"><i class="bi bi-telephone-fill"></i></div>
+                                </div>
+                                <div>
+                                    <h2 class="h6 fw-800 mb-1 text-dark">خط الطوارئ والدعم</h2>
+                                    <p class="small text-muted mb-1">متاح 24 ساعة — اضغط للاتصال المباشر</p>
+                                    <span class="fw-900 text-wd fs-5 ltr d-inline-block">{{ setting()->phone ?: '19999' }}</span>
+                                </div>
                             </div>
-                            <div>
-                                <h2 class="h6 fw-800 mb-1">خط الطوارئ والدعم</h2>
-                                <p class="small text-muted mb-1">متاح 24 ساعة للحالات العاجلة</p>
-                                <a href="tel:{{ setting()->phone ?: '19999' }}" class="fw-900 text-wd fs-5 text-decoration-none"><span class="ltr">{{ setting()->phone ?: '19999' }}</span></a>
-                            </div>
-                        </div>
+                            <button type="button" class="wd-copy-btn js-copy-phone flex-shrink-0" data-copy="{{ setting()->phone ?: '19999' }}" title="نسخ الرقم" aria-label="نسخ الرقم">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </a>
 
-                        <div class="wd-panel d-flex align-items-start gap-3">
-                            <div class="wd-stat m-0 p-0 border-0 shadow-none bg-transparent">
-                                <div class="ic" style="background:#E7F6EE;color:#1B8A5A"><i class="bi bi-whatsapp"></i></div>
+                        <div class="wd-panel d-flex align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="wd-stat m-0 p-0 border-0 shadow-none bg-transparent">
+                                    <div class="ic" style="background:#E7F6EE;color:#1B8A5A"><i class="bi bi-whatsapp"></i></div>
+                                </div>
+                                <div>
+                                    <h2 class="h6 fw-800 mb-1">واتساب خدمة المرضى</h2>
+                                    <p class="small text-muted mb-1">رد سريع على استفسارات الحجز</p>
+                                    <a href="https://wa.me/{{ whatsappNumber(setting()->phone ?: '01000000000') }}" target="_blank" class="fw-800 text-success text-decoration-none"><span class="ltr">{{ setting()->phone ?: '01000000000' }}</span></a>
+                                </div>
                             </div>
-                            <div>
-                                <h2 class="h6 fw-800 mb-1">واتساب خدمة المرضى</h2>
-                                <p class="small text-muted mb-1">رد سريع على استفسارات الحجز</p>
-                                <a href="https://wa.me/{{ whatsappNumber(setting()->phone ?: '01000000000') }}" target="_blank" class="fw-800 text-success text-decoration-none"><span class="ltr">{{ setting()->phone ?: '01000000000' }}</span></a>
-                            </div>
+                            <button type="button" class="wd-copy-btn js-copy-phone flex-shrink-0" data-copy="{{ setting()->phone ?: '01000000000' }}" title="نسخ الرقم" aria-label="نسخ الرقم">
+                                <i class="bi bi-copy"></i>
+                            </button>
                         </div>
 
                         <div class="wd-panel d-flex align-items-start gap-3">

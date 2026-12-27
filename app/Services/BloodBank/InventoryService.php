@@ -127,17 +127,17 @@ class InventoryService
      */
     protected function buildStockRow(string $type, int $qty, int $customPrice, string $defaultRange): array
     {
-        $levelBar = 'high';
+        $levelBar = 'lvl-high';
         $levelCls = 'bg-success';
         $levelLabel = 'متوفر';
 
         if ($qty === 0) {
-            $levelBar = 'low';
+            $levelBar = 'lvl-low';
             $levelCls = 'bg-danger';
             $levelLabel = 'نافد';
         }
         if ($qty > 0 && $qty <= 5) {
-            $levelBar = 'mid';
+            $levelBar = 'lvl-mid';
             $levelCls = 'bg-warning text-dark';
             $levelLabel = 'منخفض';
         }

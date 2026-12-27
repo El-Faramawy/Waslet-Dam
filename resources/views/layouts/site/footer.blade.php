@@ -20,7 +20,15 @@
             <div class="col-6 col-lg-4">
                 <h6 class="text-white fw-bold mb-3">للطوارئ والدعم</h6>
                 <ul class="list-unstyled small d-grid gap-2">
-                    <li><i class="bi bi-telephone-fill text-danger ms-1"></i> {{ setting()->phone ?: '123' }}</li>
+                    <li class="d-flex align-items-center gap-2">
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting()->phone ?: '123') }}" class="text-white text-decoration-none d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-telephone-fill text-danger ms-1"></i>
+                            <span class="ltr">{{ setting()->phone ?: '123' }}</span>
+                        </a>
+                        <button type="button" class="wd-copy-btn js-copy-phone" data-copy="{{ setting()->phone ?: '123' }}" title="نسخ الرقم" aria-label="نسخ الرقم">
+                            <i class="bi bi-copy"></i>
+                        </button>
+                    </li>
                     <li><i class="bi bi-envelope-fill text-danger ms-1"></i> <span class="ltr">{{ setting()->email ?: 'help@wasletdam.eg' }}</span></li>
                     <li><i class="bi bi-clock-fill text-danger ms-1"></i> الدعم متاح على مدار 24 ساعة</li>
                 </ul>

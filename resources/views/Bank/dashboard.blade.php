@@ -135,7 +135,7 @@
                             <td><span class="wd-rank-badge {{ $row['rank_class'] }}">{{ $row['rank'] }}</span></td>
                             <td>
                                 <div class="fw-bold">{{ $row['name'] }}</div>
-                                <small class="text-muted font-monospace" dir="ltr">{{ $row['phone'] }}</small>
+                                <x-phone-copy :phone="$row['phone']" />
                             </td>
                             <td><span class="badge bg-danger">{{ $row['blood_type'] }}</span></td>
                             <td>

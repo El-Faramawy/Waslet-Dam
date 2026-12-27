@@ -34,7 +34,7 @@
         }
 
         const phoneHtml = detail.kind === 'booking'
-            ? '<a href="tel:' + esc(detail.phone) + '" class="fw-bold text-wd text-decoration-none font-monospace" dir="ltr">' + esc(detail.phone) + '</a>'
+            ? wdPhoneHtml(detail.phone, 'fw-bold text-wd text-decoration-none d-inline-flex align-items-center gap-1')
             : '<span class="font-monospace text-muted" dir="ltr">' + esc(detail.phone) + '</span>';
 
         return '<div class="d-flex flex-wrap align-items-center gap-2 mb-3">' +

@@ -13,16 +13,16 @@
             const $bar = $row.find('.js-level-bar');
             const pct = Math.min(100, Math.round((qty / 25) * 100));
             $badge.removeClass('bg-danger bg-warning bg-success text-dark');
-            $bar.removeClass('low mid high').css('width', pct + '%');
+            $bar.removeClass('lvl-low lvl-mid lvl-high low mid high').css('width', pct + '%');
             if (qty === 0) {
                 $badge.addClass('bg-danger').text('نافد');
-                $bar.addClass('low');
+                $bar.addClass('lvl-low');
             } else if (qty <= 5) {
                 $badge.addClass('bg-warning text-dark').text('منخفض');
-                $bar.addClass('mid');
+                $bar.addClass('lvl-mid');
             } else {
                 $badge.addClass('bg-success').text('متوفر');
-                $bar.addClass('high');
+                $bar.addClass('lvl-high');
             }
             $row.find('.js-qty-label').text(qty + ' ' + ($row.data('unit') || 'وحدة'));
         }).fail(function (xhr) {

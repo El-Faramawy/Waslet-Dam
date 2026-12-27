@@ -33,9 +33,7 @@
             },
             {
                 key: 'patient_name', label: 'المريض والهاتف', sortable: true,
-                render: r => '<div class="fw-bold text-dark lh-sm">' + esc(r.patient_name) + '</div>' +
-                    '<a href="tel:' + esc(r.phone) + '" class="wd-phone-sub">' +
-                    '<i class="bi bi-telephone-fill"></i><span class="font-monospace" dir="ltr">' + esc(r.phone) + '</span></a>'
+                render: r => '<div class="fw-bold text-dark lh-sm">' + esc(r.patient_name) + '</div>' + wdPhoneHtml(r.phone)
             },
             {
                 key: 'items_text', label: 'البنود والمشتقات', sortable: false,
@@ -51,18 +49,18 @@
             {
                 key: 'actions', label: 'إجراءات', sortable: false, className: 'no-print', tdClass: 'no-print',
                 render: r => {
-                    let out = '<div class="wd-act-group">';
+                    let out = '<div class="d-flex flex-wrap align-items-center gap-1">';
                     if (r.letter_url || r.id_url) {
-                        out += '<button type="button" class="wd-act-btn docs js-open-docs" data-id="' + r.id + '" title="معاينة المستندات المرفقة"><i class="bi bi-file-earmark-medical"></i> المستندات</button>';
+                        out += '<button type="button" class="btn btn-sm btn-light border text-dark fw-semibold js-open-docs" data-id="' + r.id + '" title="معاينة المستندات المرفقة"><i class="bi bi-file-earmark-medical text-wd ms-1"></i>المستندات</button>';
                     }
                     if (r.status === 'pending') {
-                        out += '<button type="button" class="wd-act-btn accept js-status" data-id="' + r.id + '" data-status="accepted"><i class="bi bi-check2"></i> قبول</button>';
-                        out += '<button type="button" class="wd-act-btn cancel js-status" data-id="' + r.id + '" data-status="cancelled"><i class="bi bi-x-lg"></i> إلغاء</button>';
+                        out += '<button type="button" class="btn btn-sm btn-primary fw-bold js-status" data-id="' + r.id + '" data-status="accepted"><i class="bi bi-check2 ms-1"></i>قبول</button>';
+                        out += '<button type="button" class="btn btn-sm btn-outline-danger fw-semibold js-status" data-id="' + r.id + '" data-status="cancelled"><i class="bi bi-x-lg ms-1"></i>إلغاء</button>';
                     } else if (r.status === 'accepted') {
-                        out += '<button type="button" class="wd-act-btn done js-status" data-id="' + r.id + '" data-status="done"><i class="bi bi-check2-circle"></i> تأكيد التسليم</button>';
-                        out += '<button type="button" class="wd-act-btn cancel js-status" data-id="' + r.id + '" data-status="cancelled"><i class="bi bi-x-lg"></i> إلغاء</button>';
+                        out += '<button type="button" class="btn btn-sm btn-success fw-bold js-status" data-id="' + r.id + '" data-status="done"><i class="bi bi-check2-circle ms-1"></i>تأكيد التسليم</button>';
+                        out += '<button type="button" class="btn btn-sm btn-outline-danger fw-semibold js-status" data-id="' + r.id + '" data-status="cancelled"><i class="bi bi-x-lg ms-1"></i>إلغاء</button>';
                     } else if (r.rating_state === 'can_rate') {
-                        out += '<button type="button" class="wd-act-btn rate js-open-rate" data-id="' + r.id + '" data-code="' + esc(r.code) + '"><i class="bi bi-star-fill"></i> قيّم العميل</button>';
+                        out += '<button type="button" class="btn btn-sm btn-warning text-dark fw-bold js-open-rate" data-id="' + r.id + '" data-code="' + esc(r.code) + '"><i class="bi bi-star-fill ms-1"></i>قيّم العميل</button>';
                     } else if (r.rating_state === 'locked') {
                         out += '<span class="badge bg-light text-muted border px-2 py-1"><i class="bi bi-shield-lock-fill ms-1"></i>محجوب (24 س)</span>';
                     } else if (r.rating_state === 'revealed') {

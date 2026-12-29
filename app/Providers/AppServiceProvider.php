@@ -9,6 +9,7 @@ use App\Models\BloodBank;
 use App\Repositories\BankNotificationRepository;
 use App\Repositories\BookingRepository;
 use App\Repositories\ContactMessageRepository;
+use App\Services\BloodBank\BankOperationsService;
 use App\Services\BloodBank\BankPortalViewService;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Pagination\Paginator;
@@ -40,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
                 $view->with([
                     'bankUnreadCount' => 0,
                     'bankPendingCount' => 0,
+                    'bankIncomingCount' => 0,
                     'bankRecentNotifs' => collect(),
                     'bankCoverageLabel' => 'المحافظة',
                     'shellBank' => null,
@@ -51,13 +53,18 @@ class AppServiceProvider extends ServiceProvider
             $currentBank->loadMissing(['city', 'coveredCities']);
             $notifRepo = app(BankNotificationRepository::class);
             $bookingRepo = app(BookingRepository::class);
+            $opsService = app(BankOperationsService::class);
             $viewService = app(BankPortalViewService::class);
             $recentNotifs = $notifRepo->getLatestForBank($currentBank->id, 8)
                 ->map(fn (BankNotification $notif): array => $viewService->formatNotification($notif));
+            $incomingCount = $opsService->getIncomingRequests($currentBank)
+                ->filter(fn (array $entry): bool => $entry['state_key'] !== 'declined')
+                ->count();
 
             $view->with([
                 'bankUnreadCount' => $notifRepo->countUnread($currentBank->id),
-                'bankPendingCount' => $bookingRepo->countPendingByBank($currentBank->id),
+                'bankPendingCount' => $bookingRepo->countActiveByBank($currentBank->id),
+                'bankIncomingCount' => $incomingCount,
                 'bankRecentNotifs' => $recentNotifs,
                 'bankCoverageLabel' => $viewService->formatCoverageLabel($currentBank),
                 'shellBank' => $currentBank,

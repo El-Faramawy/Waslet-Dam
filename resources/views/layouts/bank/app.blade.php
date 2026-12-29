@@ -39,8 +39,8 @@
                     <div class="wd-sidebar-label">المتابعة والعمليات</div>
                     <x-bank.sidebar-link route="bank.dashboard" icon="bi-speedometer2" label="الرئيسية والإحصائيات" />
                     <x-bank.sidebar-link route="bank.inventory" icon="bi-box-seam-fill" label="إدارة الرصيد" />
-                    <x-bank.sidebar-link route="bank.requests" icon="bi-broadcast" label="الطلبات الجديدة" />
-                    <x-bank.sidebar-link route="bank.bookings" icon="bi-calendar2-week-fill" label="الحجوزات والطلبات الحالية" :badge="$bankPendingCount" badge-class="bg-danger" />
+                    <x-bank.sidebar-link route="bank.requests" icon="bi-broadcast" label="الطلبات الجديدة" :badge="$bankIncomingCount" badge-id="sideRequestsBadge" badge-class="bg-danger" />
+                    <x-bank.sidebar-link route="bank.bookings" icon="bi-calendar2-week-fill" label="الحجوزات والطلبات الحالية" :badge="$bankPendingCount" badge-id="sideBookingsBadge" badge-class="bg-danger" />
 
                     <div class="wd-sidebar-label mt-3">السجلات والتسعير</div>
                     <x-bank.sidebar-link route="bank.patients" icon="bi-people-fill" label="العملاء المسجلون" />
@@ -48,7 +48,7 @@
                     <x-bank.sidebar-link route="bank.pricing" icon="bi-tags-fill" label="الأسعار وشروط المتبرعين" />
 
                     <div class="wd-sidebar-label mt-3">الدعم والمساعدة</div>
-                    <x-bank.sidebar-link route="bank.notifications" icon="bi-bell-fill" label="الإشعارات" :badge="$bankUnreadCount" badge-class="bg-danger" data-badge-class="js-unread-badge" />
+                    <x-bank.sidebar-link route="bank.notifications" icon="bi-bell-fill" label="الإشعارات" :badge="$bankUnreadCount" badge-id="sideNotifBadge" badge-class="bg-danger" data-badge-class="js-unread-badge" />
                     <x-bank.sidebar-link route="bank.contact" icon="bi-headset" label="تواصل معنا والدعم" />
                 </nav>
 
@@ -70,9 +70,7 @@
                     <div class="d-flex align-items-center gap-2 min-w-0">
                         <button class="btn btn-light border wd-icon-btn wd-menu-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#dashSidebar" aria-controls="dashSidebar" aria-label="القائمة">
                             <i class="bi bi-list fs-4"></i>
-                            @if($bankPendingCount > 0)
-                                <span class="wd-nav-badge">{{ $bankPendingCount }}</span>
-                            @endif
+                            <span id="mobileMenuBadge" class="wd-nav-badge {{ ($bankIncomingCount + $bankPendingCount) <= 0 ? 'd-none' : '' }}">{{ $bankIncomingCount + $bankPendingCount }}</span>
                         </button>
                         <div class="min-w-0">
                             <h1 class="h5 fw-900 m-0 text-truncate">@yield('page_title', 'لوحة بنك الدم')</h1>
@@ -94,18 +92,14 @@
                         <div class="dropdown">
                             <button class="btn btn-light border wd-notif-btn wd-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="الإشعارات" title="الإشعارات">
                                 <i class="bi bi-bell-fill text-wd fs-5"></i>
-                                @if($bankUnreadCount > 0)
-                                    <span class="wd-nav-badge js-unread-badge">{{ $bankUnreadCount }}</span>
-                                @endif
+                                <span id="topNotifBadge" class="wd-nav-badge js-unread-badge {{ $bankUnreadCount <= 0 ? 'd-none' : '' }}">{{ $bankUnreadCount }}</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-start shadow border-0 rounded-4 wd-notif-menu">
                                 <div class="d-flex justify-content-between align-items-center px-2 py-2 border-bottom mb-1">
                                     <span class="fw-800 small"><i class="bi bi-bell text-wd ms-1"></i> الإشعارات اللحظية</span>
-                                    @if($bankUnreadCount > 0)
-                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small fw-bold js-top-mark-all">تحديد الكل كمقروء</button>
-                                    @endif
+                                    <button type="button" id="topMarkAllBtn" class="btn btn-link btn-sm p-0 text-decoration-none small fw-bold js-top-mark-all {{ $bankUnreadCount <= 0 ? 'd-none' : '' }}">تحديد الكل كمقروء</button>
                                 </div>
-                                <div>
+                                <div id="topNotifList">
                                     @forelse($bankRecentNotifs as $notif)
                                         <a href="{{ $notif['route'] }}" class="wd-notif-item {{ $notif['is_unread'] ? 'unread' : '' }}">
                                             <span class="ic {{ $notif['type'] }}"><i class="bi {{ $notif['icon'] }}"></i></span>
@@ -177,9 +171,7 @@
                         <b>@yield('page_title', 'لوحة بنك الدم')</b>
                     </span>
                     <span class="wd-section-bar-hint">
-                        @if($bankPendingCount > 0)
-                            <span class="badge bg-danger rounded-pill">{{ $bankPendingCount }}</span>
-                        @endif
+                        <span id="mobileSectionBadge" class="badge bg-danger rounded-pill {{ ($bankIncomingCount + $bankPendingCount) <= 0 ? 'd-none' : '' }}">{{ $bankIncomingCount + $bankPendingCount }}</span>
                         كل الأقسام <i class="bi bi-grid-3x3-gap-fill"></i>
                     </span>
                 </button>
@@ -210,6 +202,7 @@
                 });
         });
     </script>
+    @include('Bank.parts.live-poller-js')
     @stack('scripts')
 </body>
 </html>

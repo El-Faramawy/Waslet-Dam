@@ -60,17 +60,29 @@
                             <x-site.step-header step="2" title="المستندات المطلوبة" subtitle="تُفحص الصور ببصمة SHA-256 لمنع تكرار رفع نفس الصورة على السيرفر" />
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-bold">جواب المستشفى / التقرير الطبي</label>
-                                    <input type="file" name="letter_file" class="form-control" accept="image/*">
+                                    <label class="form-label fw-bold">
+                                        جواب المستشفى / التقرير الطبي
+                                        @if($hasSavedLetter)
+                                            <span class="badge bg-success-subtle text-success me-1">محفوظ بحسابك</span>
+                                        @else
+                                            <span class="text-danger">*</span>
+                                        @endif
+                                    </label>
+                                    <input type="file" name="letter_file" class="form-control" accept="image/*" {{ $hasSavedLetter ? '' : 'required' }}>
+                                    @if($hasSavedLetter)
+                                        <small class="text-success d-block mt-1">سيتم استخدام صورة جواب المستشفى المحفوظة تلقائياً إن لم ترفع صورة جديدة.</small>
+                                    @endif
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-bold">
                                         البطاقة الشخصية
                                         @if($hasSavedId)
                                             <span class="badge bg-success-subtle text-success me-1">محفوظة بحسابك</span>
+                                        @else
+                                            <span class="text-danger">*</span>
                                         @endif
                                     </label>
-                                    <input type="file" name="id_file" class="form-control" accept="image/*">
+                                    <input type="file" name="id_file" class="form-control" accept="image/*" {{ $hasSavedId ? '' : 'required' }}>
                                     @if($hasSavedId)
                                         <small class="text-success d-block mt-1">سيتم استخدام صورة البطاقة المحفوظة تلقائياً إن لم ترفع صورة جديدة.</small>
                                     @endif

@@ -12,6 +12,7 @@ use App\Repositories\BankTypePriceRepository;
 use App\Repositories\BankTypeRuleRepository;
 use App\Repositories\BloodBankRepository;
 use App\Repositories\BloodProductRepository;
+use App\Services\Booking\BookingItemPricer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -54,6 +55,12 @@ class BankPricingService
         )->all();
 
         $typePrices = [];
+        $typeDiffs = [];
+        foreach ($products as $product) {
+            foreach (BloodBankSearchService::BLOOD_TYPES as $bloodType) {
+                $typeDiffs[$product->id][$bloodType] = BookingItemPricer::computeTypeDiff($loaded, $product->id, $bloodType);
+            }
+        }
         foreach ($loaded->typePrices as $row) {
             $typePrices[$row->blood_product_id][$row->blood_type] = (int) $row->price;
         }
@@ -72,6 +79,7 @@ class BankPricingService
             'stocks' => $stocks,
             'tiers' => $tiers,
             'type_prices' => $typePrices,
+            'type_diffs' => $typeDiffs,
             'type_rules' => $typeRules,
         ];
     }
@@ -92,23 +100,23 @@ class BankPricingService
             $prodRules = $rulesByProd->get($product->id, collect())->keyBy('blood_type');
             $prodPrices = $pricesByProd->get($product->id, collect())->keyBy('blood_type');
             $baseMin = (int) ($prodTiers->min('price_per_bag') ?? $product->base_price);
+            $positiveRefs = $prodPrices->filter(fn (object $item): bool => (int) $item->price > 0);
+            $refMin = $positiveRefs->isNotEmpty() ? (int) $positiveRefs->min('price') : $baseMin;
 
             $typeRows = [];
             foreach (BloodBankSearchService::BLOOD_TYPES as $type) {
                 $rule = $prodRules->get($type);
-                $priceVal = (int) ($prodPrices->get($type)?->price ?? 0);
-                $diff = $priceVal - $baseMin;
+                $savedPrice = (int) ($prodPrices->get($type)?->price ?? 0);
+                $priceVal = $savedPrice > 0 ? $savedPrice : $refMin;
+                $diff = max(0, $priceVal - $refMin);
                 $typeRows[] = [
                     'type' => $type,
                     'is_rare' => in_array($type, ['O-', 'AB-', 'B-', 'A-'], true),
                     'rule' => $rule,
                     'allowed_ids' => is_array($rule?->allowed_tier_ids) ? $rule->allowed_tier_ids : [],
                     'price_val' => $priceVal,
-                    'effective_price' => $priceVal > 0 ? $priceVal : $baseMin,
-                    'is_custom' => $priceVal > 0,
-                    'diff_label' => $priceVal > 0
-                        ? (($diff >= 0 ? '+' : '') . $diff . ' ج.م')
-                        : 'سعر الباقة الأساسي',
+                    'diff' => $diff,
+                    'diff_label' => $diff > 0 ? ('+' . number_format($diff) . ' ج.م فوق الخيارات') : 'السعر الأساسي (0 زيادة)',
                 ];
             }
 
@@ -116,6 +124,7 @@ class BankPricingService
                 'product' => $product,
                 'tiers' => $prodTiers,
                 'base_min' => $baseMin,
+                'ref_min' => $refMin,
                 'type_rows' => $typeRows,
             ];
         }

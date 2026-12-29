@@ -18,7 +18,7 @@
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" data-bs-toggle="pill" data-bs-target="#sub-prices" type="button" role="tab">
-                <i class="bi bi-currency-exchange"></i> أسعار كل فصيلة (لكل مشتق)
+                <i class="bi bi-currency-exchange"></i> فروق أسعار الفصائل النادرة
             </button>
         </li>
     </ul>
@@ -217,8 +217,8 @@
         <div class="tab-pane fade" id="sub-prices" role="tabpanel">
             <div class="wd-panel">
                 <div class="mb-3">
-                    <h2 class="wd-panel-title"><i class="bi bi-currency-exchange text-wd ms-1"></i> أسعار كل فصيلة (لكل مشتق)</h2>
-                    <small class="text-muted">حدّد سعراً مستقلاً لكل فصيلة في كل مشتق (سواء للفصائل العادية أو النادرة) — اتركه 0 لاستخدام سعر الباقة الافتراضي، ويُحسب الفرق تلقائياً دون تغيير باقي الخانات</small>
+                    <h2 class="wd-panel-title"><i class="bi bi-currency-exchange text-wd ms-1"></i> فروق أسعار الفصائل النادرة (لكل مشتق)</h2>
+                    <small class="text-muted">يُحسب الفرق عن أقل سعر مرجعي محفوظ في الجدول ويُضاف تلقائياً فوق أسعار خيارات الشراء والمتبرعين في التبويب الأول (لا يُستبدل سعر الخيارات — بل تُضاف الزيادة فقط للفصائل النادرة)</small>
                 </div>
 
                 <div class="nav wd-kind-pills mb-3" role="tablist">
@@ -232,34 +232,27 @@
                 <div class="tab-content">
                     @foreach($pricing['products_data'] as $idx => $entry)
                         <div class="tab-pane fade {{ $idx === 0 ? 'show active' : '' }}" id="prices-p-{{ $entry['product']->id }}">
-                            <form class="js-prices-form" data-base-min="{{ $entry['base_min'] }}">
+                            <form class="js-prices-form" data-ref-min="{{ $entry['ref_min'] }}">
                                 <input type="hidden" name="blood_product_id" value="{{ $entry['product']->id }}">
 
-                                <div class="wd-filter-toolbar mb-3">
-                                    <div class="row g-2 align-items-end">
-                                        <div class="col-12 col-sm-5 col-md-4">
-                                            <label class="form-label">تطبيق سعر موحّد على كل الفصائل (ج.م)</label>
-                                            <input type="number" min="0" class="form-control form-control-sm js-bulk-price-val" placeholder="مثال: {{ $entry['base_min'] }}">
-                                        </div>
-                                        <div class="col-12 col-sm-7 col-md-8 d-flex flex-wrap gap-2">
-                                            <button type="button" class="btn btn-sm btn-wd-outline js-fill-all-prices">
-                                                <i class="bi bi-lightning-charge-fill ms-1"></i> تعبئة كل الفصائل
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-light border js-reset-all-prices">
-                                                <i class="bi bi-arrow-counterclockwise ms-1"></i> إرجاع للافتراضي (0)
-                                            </button>
-                                        </div>
-                                    </div>
+                                <div class="alert alert-light border small d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                    <span>
+                                        <i class="bi bi-info-circle-fill text-wd ms-1"></i>
+                                        السعر المرجعي الأساسي المحفوظ حالياً لـ <strong>{{ $entry['product']->short_label }}</strong> هو
+                                        <strong class="text-wd">{{ number_format($entry['ref_min']) }} ج.م</strong> — أي قيمة أعلى منه تُضاف كزيادة على كل خيار شراء لهذه الفصيلة.
+                                    </span>
+                                    <button type="button" class="btn btn-sm btn-light border js-reset-all-prices">
+                                        <i class="bi bi-arrow-counterclockwise ms-1"></i> مساواة الكل (بدون فروق)
+                                    </button>
                                 </div>
 
-                                <div class="table-responsive mb-3">
+                                <div class="table-responsive mb-3" style="max-width:740px">
                                     <table class="table table-wd align-middle mb-0">
                                         <thead>
                                             <tr>
                                                 <th>الفصيلة</th>
-                                                <th style="min-width:190px">السعر المخصّص للفصيلة (ج.م)</th>
-                                                <th>السعر الفعلي للمريض</th>
-                                                <th>الفرق عن الأساسي ({{ number_format($entry['base_min']) }} ج)</th>
+                                                <th style="min-width:190px">السعر المرجعي (ج.م)</th>
+                                                <th>الزيادة المضافة على خيارات المشتق</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -275,19 +268,22 @@
                                                         <input type="hidden" name="prices[{{ $ti }}][blood_type]" value="{{ $row['type'] }}">
                                                     </td>
                                                     <td style="max-width:210px">
-                                                        <input type="number" min="0" class="form-control form-control-sm js-price-input" name="prices[{{ $ti }}][price]" value="{{ $row['price_val'] }}" placeholder="0 = افتراضي">
+                                                        <input type="number" min="0" class="form-control form-control-sm js-price-input" name="prices[{{ $ti }}][price]" value="{{ $row['price_val'] }}" required>
                                                     </td>
-                                                    <td class="js-effective fw-800 {{ $row['is_custom'] ? 'text-wd' : 'text-dark' }}">
-                                                        {{ number_format($row['effective_price']) }} ج.م
+                                                    <td class="js-diff fw-bold small">
+                                                        @if($row['diff'] > 0)
+                                                            <span class="badge bg-danger-subtle text-danger px-2 py-1">{{ $row['diff_label'] }}</span>
+                                                        @else
+                                                            <span class="text-muted">{{ $row['diff_label'] }}</span>
+                                                        @endif
                                                     </td>
-                                                    <td class="js-diff fw-bold small text-muted">{{ $row['diff_label'] }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
                                     </table>
                                 </div>
                                 <button type="submit" class="btn btn-wd px-5">
-                                    <i class="bi bi-save ms-1"></i> حفظ أسعار فصائل {{ $entry['product']->short_label }}
+                                    <i class="bi bi-save ms-1"></i> حفظ فروق فصائل {{ $entry['product']->short_label }}
                                 </button>
                             </form>
                         </div>

@@ -31,9 +31,14 @@ class OfferAcceptanceService
 
     /**
      * @param  array<int, string>  $sessionCodes
+     * @param  array<int|string, int>  $selectedOptions
      */
-    public function acceptOffer(BloodRequestOffer $offer, ?Patient $patient, array $sessionCodes): Booking
-    {
+    public function acceptOffer(
+        BloodRequestOffer $offer,
+        ?Patient $patient,
+        array $sessionCodes,
+        array $selectedOptions = []
+    ): Booking {
         $bloodRequest = $offer->bloodRequest;
         $isOwner = ($patient !== null && $bloodRequest->patient_id === $patient->id)
             || in_array($bloodRequest->code, $sessionCodes, true);
@@ -46,8 +51,8 @@ class OfferAcceptanceService
             throw new BusinessException('هذا الطلب أو العرض لم يعد متاحاً.', 422);
         }
 
-        return DB::transaction(function () use ($bloodRequest, $offer): Booking {
-            $itemRows = $this->deductAndBuildBookingItems($bloodRequest, $offer);
+        return DB::transaction(function () use ($bloodRequest, $offer, $selectedOptions): Booking {
+            $itemRows = $this->deductAndBuildBookingItems($bloodRequest, $offer, $selectedOptions);
             $booking = $this->createAcceptedBooking($bloodRequest, $offer, $itemRows);
 
             $this->offerRepository->update($offer, ['status' => 'selected']);
@@ -75,6 +80,9 @@ class OfferAcceptanceService
         $totalAmount = array_sum(array_column($itemRows, 'subtotal'));
         $totalDonors = array_sum(array_column($itemRows, 'donors_required'));
 
+        $uniqueTitles = array_values(array_unique(array_filter(array_column($itemRows, 'tier_title'))));
+        $tierSummary = count($uniqueTitles) === 1 ? (string) $uniqueTitles[0] : 'عرض مقبول (مختلط)';
+
         $booking = $this->bookingRepository->create([
             'code' => 'WD-' . random_int(10000, 99999),
             'blood_bank_id' => $offer->blood_bank_id,
@@ -88,7 +96,7 @@ class OfferAcceptanceService
             'total_bags' => $totalBags,
             'total_amount' => $totalAmount,
             'donors_required' => $totalDonors,
-            'tier_title' => 'عرض مقبول',
+            'tier_title' => $tierSummary,
             'donor_summary' => $totalDonors > 0 ? $totalDonors . ' متبرع مطلوب' : 'بدون متبرعين',
             'status' => 'accepted',
             'letter_document_id' => $bloodRequest->letter_document_id,
@@ -102,11 +110,15 @@ class OfferAcceptanceService
     }
 
     /**
+     * @param  array<int|string, int>  $selectedOptions
      * @return array<int, array<string, mixed>>
      */
-    protected function deductAndBuildBookingItems(BloodRequest $bloodRequest, BloodRequestOffer $offer): array
-    {
-        $offerMap = collect($offer->item_offers ?? [])->keyBy('blood_product_id');
+    protected function deductAndBuildBookingItems(
+        BloodRequest $bloodRequest,
+        BloodRequestOffer $offer,
+        array $selectedOptions
+    ): array {
+        $offerItems = collect($offer->item_offers ?? []);
         $bookingItems = [];
 
         foreach ($bloodRequest->items as $item) {
@@ -121,25 +133,63 @@ class OfferAcceptanceService
             }
 
             $this->stockRepository->decrement($stock, $item->bags);
-            $detail = (array) ($offerMap->get($item->blood_product_id) ?? []);
-            $unitPrice = (int) ($detail['unit_price'] ?? $item->bloodProduct?->base_price ?? 0);
-            $donors = (int) ($detail['donors_required'] ?? 0);
+            $matched = (array) ($offerItems->first(
+                fn (array $row): bool => (int) ($row['request_item_id'] ?? 0) === $item->id
+                    || ((int) ($row['blood_product_id'] ?? 0) === $item->blood_product_id
+                        && (string) ($row['blood_type'] ?? '') === $item->blood_type)
+            ) ?? []);
+
+            $chosen = $this->resolveSelectedOption(
+                $matched,
+                (int) ($selectedOptions[$item->id] ?? $selectedOptions[(string) $item->id] ?? 0),
+                (int) ($item->bloodProduct?->base_price ?? 0)
+            );
+            $unitPrice = (int) $chosen['price_per_bag'];
+            $donors = (int) $chosen['donors_per_bag'] * (int) $item->bags;
 
             $bookingItems[] = [
                 'blood_product_id' => $item->blood_product_id,
                 'blood_type' => $item->blood_type,
                 'bags' => $item->bags,
-                'tier_id' => $detail['tier_id'] ?? null,
-                'tier_title' => $detail['tier_title'] ?? 'عرض البنك',
+                'tier_id' => $chosen['tier_id'],
+                'tier_title' => $chosen['title'],
                 'unit_price' => $unitPrice,
-                'subtotal' => $unitPrice * $item->bags,
+                'subtotal' => $unitPrice * (int) $item->bags,
                 'donors_required' => $donors,
-                'donor_scope' => (string) ($detail['donor_scope'] ?? 'none'),
-                'term_snapshot' => $detail['term'] ?? $offer->note,
+                'donor_scope' => $chosen['donor_scope'],
+                'term_snapshot' => (string) ($matched['term_text'] ?? $matched['term'] ?? $offer->note ?? ''),
             ];
         }
 
         return $bookingItems;
+    }
+
+    /**
+     * @param  array<string, mixed>  $matched
+     * @return array{tier_id: int|null, title: string, price_per_bag: int, donors_per_bag: int, donor_scope: string}
+     */
+    protected function resolveSelectedOption(array $matched, int $chosenIdx, int $fallbackBasePrice): array
+    {
+        $options = isset($matched['options']) && is_array($matched['options']) ? array_values($matched['options']) : [];
+        if ($options !== []) {
+            $pick = $options[$chosenIdx] ?? $options[0];
+
+            return [
+                'tier_id' => isset($pick['tier_id']) && $pick['tier_id'] !== '' ? (int) $pick['tier_id'] : null,
+                'title' => (string) ($pick['title'] ?? 'عرض البنك'),
+                'price_per_bag' => max(0, (int) ($pick['price_per_bag'] ?? 0)),
+                'donors_per_bag' => max(0, (int) ($pick['donors_per_bag'] ?? 0)),
+                'donor_scope' => (string) ($pick['donor_scope'] ?? 'none'),
+            ];
+        }
+
+        return [
+            'tier_id' => isset($matched['tier_id']) && $matched['tier_id'] !== '' ? (int) $matched['tier_id'] : null,
+            'title' => (string) ($matched['tier_title'] ?? 'عرض البنك'),
+            'price_per_bag' => max(0, (int) ($matched['unit_price'] ?? $fallbackBasePrice)),
+            'donors_per_bag' => max(0, (int) ($matched['donors_required'] ?? 0)),
+            'donor_scope' => (string) ($matched['donor_scope'] ?? 'none'),
+        ];
     }
 
     protected function sendAcceptanceNotifications(

@@ -4,7 +4,7 @@
     const bloodTypes = {{ Js::from($bloodTypes) }};
     const stocks = {{ Js::from($catalog['stocks']) }};
     const tiers = {{ Js::from($catalog['tiers']) }};
-    const typePrices = {{ Js::from($catalog['type_prices']) }};
+    const typeDiffs = {{ Js::from($catalog['type_diffs']) }};
     const typeRules = {{ Js::from($catalog['type_rules']) }};
     const defaultTerms = {{ Js::from($bank->terms_text ?? '') }};
     const preKind = {{ Js::from($preselectKind) }};
@@ -55,15 +55,18 @@
         }
 
         const prevTier = Number($row.find('.js-row-tier:checked').val() || 0);
+        const typeDiff = Number((typeDiffs[prodId] && typeDiffs[prodId][bType]) || 0);
         const tierHtml = rowTiers.length ? rowTiers.map((t, i) => {
             const checked = prevTier ? (t.id === prevTier) : (i === 0);
-            const unitP = (typePrices[prodId] && typePrices[prodId][bType]) ? typePrices[prodId][bType] : t.price_per_bag;
+            const unitP = Math.max(0, Number(t.price_per_bag) + typeDiff);
+            const donorTxt = t.donors_per_bag > 0
+                ? ' · ' + t.donors_per_bag + ' متبرع (' + (t.donor_scope === 'same' ? 'نفس الفصيلة' : 'أي فصيلة') + ')'
+                : ' · بدون متبرعين';
             return '<label class="btn btn-sm ' + (checked ? 'btn-danger' : 'btn-outline-secondary') + ' me-1 mb-1">' +
                 '<input type="radio" class="btn-check js-row-tier" name="items[' + idx + '][tier_id]" value="' + t.id + '"' +
                 ' data-price="' + unitP + '" data-donors="' + t.donors_per_bag + '" data-title="' + escapeHtml(t.title) + '"' +
                 (checked ? ' checked' : '') + '>' +
-                escapeHtml(t.title) + ' — ' + unitP + ' ج' +
-                (t.donors_per_bag > 0 ? ' (' + t.donors_per_bag + ' متبرع/كيس)' : '') +
+                escapeHtml(t.title) + ' — ' + unitP.toLocaleString('ar-EG') + ' ج' + donorTxt +
                 '</label>';
         }).join('') : '<span class="badge bg-secondary">السعر الأساسي فقط</span>';
 
@@ -85,8 +88,8 @@
             const bType = $row.find('.js-row-type').val();
             const bags = Math.max(1, Number($row.find('.js-row-bags').val() || 1));
             const $tier = $row.find('.js-row-tier:checked');
-            const customP = (typePrices[prod.id] && typePrices[prod.id][bType]) ? Number(typePrices[prod.id][bType]) : 0;
-            const unitPrice = $tier.length ? Number($tier.data('price')) : (customP || Number(prod.base_price));
+            const typeDiff = Number((typeDiffs[prod.id] && typeDiffs[prod.id][bType]) || 0);
+            const unitPrice = $tier.length ? Number($tier.data('price')) : (Number(prod.base_price) + typeDiff);
             const donors = $tier.length ? Number($tier.data('donors')) * bags : 0;
             const sub = unitPrice * bags;
 

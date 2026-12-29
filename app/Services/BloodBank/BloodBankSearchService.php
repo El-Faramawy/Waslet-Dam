@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\BloodBank;
 
-use App\Models\BankTypePrice;
 use App\Models\BloodBank;
 use App\Models\BloodProduct;
 use App\Models\BloodStock;
 use App\Repositories\BloodBankRepository;
 use App\Repositories\BloodProductRepository;
 use App\Repositories\BookingRatingRepository;
+use App\Services\Booking\BookingItemPricer;
 use Illuminate\Support\Collection;
 
 class BloodBankSearchService
@@ -164,24 +164,33 @@ class BloodBankSearchService
         }
 
         $distance = $this->resolveDistance($bank, $userLat, $userLng);
-        $minPrice = $this->resolveMinPrice($bank, $product, $bloodType);
+        $pricingInfo = BookingItemPricer::previewForProduct($bank, $product, $bloodType);
 
         return [
             'id' => $bank->id,
             'code' => $bank->code,
             'name' => $bank->name,
+            'kind' => $bank->kind ?? 'hospital',
+            'kind_label' => $this->resolveKindLabel((string) ($bank->kind ?? 'hospital')),
             'hospital_name' => $bank->hospital_name,
             'city_name' => $bank->city?->name ?? '-',
+            'coverage_label' => $this->resolveCoverageLabel($bank),
             'address' => $bank->address,
             'phone' => $bank->phone,
             'hours' => $bank->hours,
+            'lat' => $bank->lat ?? $bank->city?->lat,
+            'lng' => $bank->lng ?? $bank->city?->lng,
             'is_verified' => (bool) $bank->is_verified,
             'quantity' => $quantity,
             'unit' => $product->unit,
+            'product_short' => $product->short_label,
             'blood_type' => $bloodType,
             'product_code' => $product->code,
             'product_label' => $product->label,
-            'min_price' => $minPrice,
+            'min_price' => $pricingInfo['min_price'],
+            'tiers' => $pricingInfo['tiers'],
+            'term_text' => $pricingInfo['term_text'],
+            'updated_ago' => $stock?->updated_at?->diffForHumans() ?? 'الآن',
             'distance_km' => $distance,
             'rating_avg' => $rating['average'],
             'rating_count' => $rating['count'],
@@ -220,23 +229,27 @@ class BloodBankSearchService
         return $this->distanceKm($userLat, $userLng, (float) $bankLat, (float) $bankLng);
     }
 
-    protected function resolveMinPrice(BloodBank $bank, BloodProduct $product, string $bloodType): int
+    protected function resolveKindLabel(string $kind): string
     {
-        $typePrice = $bank->typePrices->first(
-            fn (BankTypePrice $row): bool => $row->blood_product_id === $product->id
-                && $row->blood_type === $bloodType
-        );
+        return match ($kind) {
+            'center' => 'مركز نقل دم',
+            'bank' => 'بنك دم',
+            default => 'مستشفى',
+        };
+    }
 
-        if ($typePrice !== null && $typePrice->price > 0) {
-            return (int) $typePrice->price;
+    protected function resolveCoverageLabel(BloodBank $bank): string
+    {
+        if ($bank->coverage_mode === 'radius') {
+            return 'نطاق ' . (int) ($bank->radius_km ?: 100) . ' كم';
         }
 
-        $productTiers = $bank->pricingTiers->where('blood_product_id', $product->id);
-        if ($productTiers->isNotEmpty()) {
-            return (int) $productTiers->min('price_per_bag');
+        $covered = $bank->coveredCities;
+        if ($covered->isEmpty()) {
+            return $bank->city?->name ?? '-';
         }
 
-        return (int) $product->base_price;
+        return $covered->pluck('name')->take(2)->implode('، ');
     }
 
     /**

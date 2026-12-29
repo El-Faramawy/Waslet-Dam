@@ -1050,6 +1050,15 @@ td.ltr, th.ltr { display: table-cell; }
 .wd-copy-btn:hover { color: var(--wd-red); border-color: rgba(198,40,40,.4); background: var(--wd-red-softer); }
 .wd-copy-btn.copied { color: #059669; border-color: #A7F3D0; background: #ECFDF5; }
 
+/* Comfortable RTL sort dropdown width */
+.wd-sort-select {
+  min-width: 172px;
+  width: auto;
+  padding-right: .85rem !important;
+  padding-left: 2.35rem !important;
+  background-position: left .7rem center !important;
+}
+
 /* Patient welcome strip (prefilled data) */
 .wd-patient-strip {
   display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;

@@ -27,6 +27,14 @@ class BookingRepository
             ->count();
     }
 
+    public function countActiveByBank(int $bankId): int
+    {
+        return $this->model->newQuery()
+            ->where('blood_bank_id', $bankId)
+            ->whereIn('status', ['pending', 'accepted'])
+            ->count();
+    }
+
     /**
      * @param  array<string, mixed>  $filters
      */

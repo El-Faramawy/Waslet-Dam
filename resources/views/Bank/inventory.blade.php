@@ -80,7 +80,7 @@
                                                 <td class="fw-bold text-wd small">
                                                     <div>{{ $row['price_display'] }}</div>
                                                     @if($row['has_custom_price'])
-                                                        <span class="badge bg-danger-subtle text-danger fw-semibold" style="font-size:.68rem">سعر مخصّص للفصيلة</span>
+                                                        <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold" style="font-size:.68rem">{{ $row['diff_label'] }}</span>
                                                     @endif
                                                 </td>
                                             </tr>

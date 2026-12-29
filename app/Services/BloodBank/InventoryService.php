@@ -87,18 +87,28 @@ class InventoryService
         foreach ($products as $product) {
             $tiers = $tiersByProduct->get($product->id, collect());
             $typePrices = $pricesByProduct->get($product->id, collect())->keyBy('blood_type');
-            $priceText = $this->formatPriceRange($product, $tiers);
+            $positiveRefs = $typePrices->filter(fn (object $item): bool => (int) $item->price > 0);
+            $refMin = $positiveRefs->isNotEmpty() ? (int) $positiveRefs->min('price') : 0;
+            $baseMin = $tiers->isNotEmpty() ? (int) $tiers->min('price_per_bag') : (int) $product->base_price;
+            $baseMax = $tiers->isNotEmpty() ? (int) $tiers->max('price_per_bag') : (int) $product->base_price;
             $productRows = $matrix[$product->id] ?? [];
             $rows = [];
             foreach (SearchSvc::BLOOD_TYPES as $type) {
-                $customPrice = (int) ($typePrices->get($type)?->price ?? 0);
-                $rows[] = $this->buildStockRow($type, (int) ($productRows[$type] ?? 0), $customPrice, $priceText);
+                $savedRef = (int) ($typePrices->get($type)?->price ?? 0);
+                $diff = ($refMin > 0 && $savedRef > $refMin) ? ($savedRef - $refMin) : 0;
+                $rows[] = $this->buildStockRow(
+                    $type,
+                    (int) ($productRows[$type] ?? 0),
+                    $baseMin + $diff,
+                    $baseMax + $diff,
+                    $diff
+                );
             }
 
             $productTabs[] = [
                 'product' => $product,
                 'total' => array_sum($productRows),
-                'price_text' => $priceText,
+                'price_text' => $this->formatRangeLabel($baseMin, $baseMax),
                 'rows' => $rows,
             ];
         }
@@ -106,15 +116,8 @@ class InventoryService
         return $productTabs;
     }
 
-    /**
-     * @param  Collection<int, mixed>  $tiers
-     */
-    protected function formatPriceRange(BloodProduct $product, Collection $tiers): string
+    protected function formatRangeLabel(int $minPrice, int $maxPrice): string
     {
-        $basePrice = (int) $product->base_price;
-        $minPrice = $tiers->isNotEmpty() ? (int) $tiers->min('price_per_bag') : $basePrice;
-        $maxPrice = $tiers->isNotEmpty() ? (int) $tiers->max('price_per_bag') : $basePrice;
-
         if ($minPrice === $maxPrice) {
             return number_format($minPrice) . ' ج.م';
         }
@@ -125,7 +128,7 @@ class InventoryService
     /**
      * @return array<string, mixed>
      */
-    protected function buildStockRow(string $type, int $qty, int $customPrice, string $defaultRange): array
+    protected function buildStockRow(string $type, int $qty, int $minPrice, int $maxPrice, int $diff): array
     {
         $levelBar = 'lvl-high';
         $levelCls = 'bg-success';
@@ -149,8 +152,9 @@ class InventoryService
             'lvl_bar' => $levelBar,
             'lvl_cls' => $levelCls,
             'lvl_label' => $levelLabel,
-            'has_custom_price' => $customPrice > 0,
-            'price_display' => $customPrice > 0 ? number_format($customPrice) . ' ج.م' : $defaultRange,
+            'has_custom_price' => $diff > 0,
+            'diff_label' => $diff > 0 ? ('+' . number_format($diff) . ' ج فرق ندرة') : '',
+            'price_display' => $this->formatRangeLabel($minPrice, $maxPrice),
         ];
     }
 

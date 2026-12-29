@@ -51,37 +51,24 @@
     });
 
     function refreshPriceRow($input) {
-        const baseMin = Number($input.closest('.js-prices-form').data('base-min') || 0);
+        const refMin = Number($input.closest('.js-prices-form').data('ref-min') || 0);
         const val = Math.max(0, Number($input.val() || 0));
-        const $row = $input.closest('.js-price-row');
-        const effective = val > 0 ? val : baseMin;
-        $row.find('.js-effective')
-            .text(effective.toLocaleString('ar-EG') + ' ج.م')
-            .toggleClass('text-wd', val > 0)
-            .toggleClass('text-dark', val <= 0);
-        $row.find('.js-diff').text(
-            val > 0 ? ((val - baseMin >= 0 ? '+' : '') + (val - baseMin) + ' ج.م') : 'سعر الباقة الأساسي'
-        );
+        const diff = Math.max(0, val - refMin);
+        const $cell = $input.closest('.js-price-row').find('.js-diff');
+        $cell.html(diff > 0
+            ? '<span class="badge bg-danger-subtle text-danger px-2 py-1">+' + diff.toLocaleString('ar-EG') + ' ج.م فوق الخيارات</span>'
+            : '<span class="text-muted">السعر الأساسي (0 زيادة)</span>');
     }
 
     $(document).on('input', '.js-price-input', function () {
         refreshPriceRow($(this));
     });
 
-    $(document).on('click', '.js-fill-all-prices', function () {
-        const $form = $(this).closest('.js-prices-form');
-        const bulk = Math.max(0, Number($form.find('.js-bulk-price-val').val() || 0));
-        $form.find('.js-price-input').each(function () {
-            $(this).val(bulk);
-            refreshPriceRow($(this));
-        });
-    });
-
     $(document).on('click', '.js-reset-all-prices', function () {
         const $form = $(this).closest('.js-prices-form');
-        $form.find('.js-bulk-price-val').val('');
+        const refMin = Number($form.data('ref-min') || 0);
         $form.find('.js-price-input').each(function () {
-            $(this).val(0);
+            $(this).val(refMin);
             refreshPriceRow($(this));
         });
     });
@@ -89,7 +76,7 @@
     $('.js-prices-form').on('submit', function (event) {
         event.preventDefault();
         $.post({{ Js::from(route('bank.pricing.type-prices')) }}, $(this).serialize())
-            .done(res => wdToast(res.message))
+            .done(res => { wdToast(res.message); window.location.reload(); })
             .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ الأسعار'), 'error'));
     });
 })();

@@ -34,6 +34,7 @@ Route::post('/bookings', [BookingController::class, 'store'])->name('site.bookin
 // Uber-like Broadcast Requests & Offers
 Route::get('/request', [BloodRequestController::class, 'index'])->name('site.request');
 Route::get('/request.html', fn () => redirect()->route('site.request'));
+Route::get('/requests/{code}/offers', [BloodRequestController::class, 'liveOffers'])->name('site.request.offers');
 Route::post('/requests', [BloodRequestController::class, 'store'])->name('site.request.store');
 Route::post('/requests/select-offer', [BloodRequestController::class, 'selectOffer'])->name('site.request.select-offer');
 

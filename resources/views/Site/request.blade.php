@@ -46,38 +46,15 @@
                     </div>
                 </div>
 
-                <h3 class="h5 fw-900 mb-3">عروض بنوك الدم ({{ $tracked->offers->count() }})</h3>
-                <div class="row g-3">
-                    @forelse($tracked->offers as $offer)
-                        <div class="col-md-6">
-                            <div class="wd-panel h-100 d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <div>
-                                        <h4 class="h6 fw-900 mb-1">{{ $offer->bloodBank?->name }}</h4>
-                                        <div class="small text-muted">{{ $offer->bloodBank?->city?->name }} · زمن التجهيز: {{ $offer->eta_minutes }} دقيقة</div>
-                                    </div>
-                                    <x-status-badge :status="$offer->status" />
-                                </div>
-                                @if($offer->note)
-                                    <p class="small text-secondary mb-3">{{ $offer->note }}</p>
-                                @endif
-                                @if($tracked->status === 'open' && $offer->status === 'offered')
-                                    <button type="button" class="btn btn-wd mt-auto js-select-offer" data-offer-id="{{ $offer->id }}">
-                                        <i class="bi bi-check2-circle ms-1"></i> قبول هذا العرض وتأكيد الحجز
-                                    </button>
-                                @endif
-                            </div>
-                        </div>
-                    @empty
-                        <div class="col-12">
-                            <div class="wd-panel text-center py-5">
-                                <div class="display-5 text-muted mb-2"><i class="bi bi-hourglass-split"></i></div>
-                                <h4 class="h6 fw-800">تم إرسال طلبك للبنوك المؤهلة</h4>
-                                <p class="small text-muted mb-0">حدّث الصفحة بعد قليل للاطلاع على عروض القبول فور وصولها.</p>
-                            </div>
-                        </div>
-                    @endforelse
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h3 class="h5 fw-900 mb-0">عروض بنوك الدم (<span id="offersCount">{{ count($trackedOffers) }}</span>)</h3>
+                    @if($tracked->status === 'open')
+                        <span class="badge bg-success-subtle text-success px-3 py-2 fw-bold">
+                            <i class="bi bi-broadcast ms-1"></i> يتم تحديث العروض تلقائياً فور وصولها
+                        </span>
+                    @endif
                 </div>
+                <div class="row g-3" id="offersGrid"></div>
             @else
                 {{-- Create Broadcast Request View --}}
                 <form id="requestForm" enctype="multipart/form-data">
@@ -124,13 +101,39 @@
                             </section>
 
                             <section class="wd-panel">
-                                <x-site.step-header step="3" title="المستندات وبيانات التواصل" subtitle="تُحفظ المستندات ببصمة SHA-256 بدون تكرار" />
+                                <x-site.step-header step="3" title="المستندات وبيانات التواصل" subtitle="تُفحص الصور ببصمة SHA-256 لمنع تكرار رفع نفس الصورة على السيرفر" />
                                 <div class="row g-3">
-                                    <div class="col-md-6"><label class="form-label">الاسم بالكامل</label><input type="text" name="patient_name" class="form-control" value="{{ $currentPatient?->name }}" required></div>
-                                    <div class="col-md-6"><label class="form-label">رقم الموبايل</label><input type="tel" name="phone" class="form-control text-end" dir="ltr" value="{{ $currentPatient?->phone }}" required maxlength="11"></div>
-                                    <div class="col-md-12"><label class="form-label">المستشفى (اختياري)</label><input type="text" name="hospital" class="form-control" value="{{ $currentPatient?->hospital }}"></div>
-                                    <div class="col-md-6"><label class="form-label">جواب المستشفى</label><input type="file" name="letter_file" class="form-control" accept="image/*"></div>
-                                    <div class="col-md-6"><label class="form-label">البطاقة الشخصية</label><input type="file" name="id_file" class="form-control" accept="image/*"></div>
+                                    <div class="col-md-6"><label class="form-label">الاسم بالكامل <span class="text-danger">*</span></label><input type="text" name="patient_name" class="form-control" value="{{ $currentPatient?->name }}" required minlength="3"></div>
+                                    <div class="col-md-6"><label class="form-label">رقم الموبايل <span class="text-danger">*</span></label><input type="tel" name="phone" class="form-control text-end" dir="ltr" placeholder="01xxxxxxxxx" value="{{ $currentPatient?->phone }}" required maxlength="11"></div>
+                                    <div class="col-md-12"><label class="form-label">المستشفى المحوَّل إليها (اختياري)</label><input type="text" name="hospital" class="form-control" value="{{ $currentPatient?->hospital }}"></div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            جواب المستشفى / التقرير الطبي
+                                            @if($hasSavedLetter)
+                                                <span class="badge bg-success-subtle text-success me-1">محفوظ بحسابك</span>
+                                            @else
+                                                <span class="text-danger">*</span>
+                                            @endif
+                                        </label>
+                                        <input type="file" name="letter_file" class="form-control" accept="image/*" {{ $hasSavedLetter ? '' : 'required' }}>
+                                        @if($hasSavedLetter)
+                                            <small class="text-success d-block mt-1">سيتم استخدام صورة جواب المستشفى المحفوظة تلقائياً إن لم ترفع صورة جديدة.</small>
+                                        @endif
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">
+                                            البطاقة الشخصية
+                                            @if($hasSavedId)
+                                                <span class="badge bg-success-subtle text-success me-1">محفوظة بحسابك</span>
+                                            @else
+                                                <span class="text-danger">*</span>
+                                            @endif
+                                        </label>
+                                        <input type="file" name="id_file" class="form-control" accept="image/*" {{ $hasSavedId ? '' : 'required' }}>
+                                        @if($hasSavedId)
+                                            <small class="text-success d-block mt-1">سيتم استخدام صورة البطاقة المحفوظة تلقائياً إن لم ترفع صورة جديدة.</small>
+                                        @endif
+                                    </div>
                                 </div>
                             </section>
                         </div>

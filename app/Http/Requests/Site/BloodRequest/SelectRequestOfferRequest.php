@@ -20,6 +20,8 @@ class SelectRequestOfferRequest extends FormRequest
     {
         return [
             'offer_id' => ['required', 'integer', 'exists:blood_request_offers,id'],
+            'selected_options' => ['nullable', 'array'],
+            'selected_options.*' => ['integer', 'min:0'],
         ];
     }
 }

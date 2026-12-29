@@ -8,8 +8,11 @@
     <div class="wd-panel">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
-                <h2 class="wd-panel-title"><i class="bi bi-broadcast text-wd ms-1"></i> الطلبات الجديدة المطابقة لنطاقك ورصيدك</h2>
-                <small class="text-muted">اقبل الطلب وأرسل زمن التجهيز وشروط القبول ليختار المريض الأنسب له</small>
+                <h2 class="wd-panel-title">
+                    <i class="bi bi-broadcast text-wd ms-1"></i> الطلبات الجديدة المطابقة لنطاقك ورصيدك
+                    <span class="badge bg-success-subtle text-success small fw-bold me-2"><i class="bi bi-arrow-repeat ms-1"></i> تحديث تلقائي</span>
+                </h2>
+                <small class="text-muted">اختر الخيارات المتاحة وعدّل سعر كل كيس إن لزم، ثم أرسل العرض ليختار المريض الأنسب له</small>
             </div>
             <select class="form-select form-select-sm wd-filter-select-wide" id="reqFilter" aria-label="تصفية الطلبات">
                 <option value="all">كل الطلبات ({{ $entries->count() }})</option>
@@ -70,6 +73,9 @@
                                 <button type="button" class="btn btn-sm btn-outline-secondary js-decline" data-id="{{ $entry['request']->id }}">اعتذار</button>
                             @elseif($entry['my_offer']?->status === 'offered')
                                 <span class="small text-primary fw-bold"><i class="bi bi-clock ms-1"></i> التجهيز: {{ $entry['my_offer']->eta_minutes }} دقيقة</span>
+                                <button type="button" class="btn btn-sm btn-wd-outline js-open-offer" data-id="{{ $entry['request']->id }}" data-code="{{ $entry['request']->code }}">
+                                    <i class="bi bi-pencil-square ms-1"></i> تعديل العرض
+                                </button>
                                 <button type="button" class="btn btn-sm btn-outline-danger me-auto js-withdraw" data-id="{{ $entry['request']->id }}">سحب العرض</button>
                             @endif
                         </div>
@@ -116,35 +122,40 @@
     </div>
 
     <div class="modal fade" id="offerModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
             <div class="modal-content">
                 <div class="wd-modal-head d-flex justify-content-between align-items-start">
                     <div>
                         <h5 class="modal-title fw-800 mb-1"><i class="bi bi-check2-circle ms-1"></i> قبول الطلب وإرسال عرض <span id="offerCode" class="font-monospace"></span></h5>
-                        <div class="small opacity-75">حدّد مدة التجهيز وشروط القبول ليراجعها المريض</div>
+                        <div class="small opacity-75">حدّد الخيارات المتاحة لكل مشتق ويمكنك تعديل سعر الكيس للطلبات العاجلة أو الخاصة</div>
                     </div>
                     <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
                 </div>
                 <form id="offerForm">
                     <input type="hidden" id="offerRequestId">
                     <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="form-label">مدة تجهيز الطلب المتوقعة</label>
-                            <select name="eta_minutes" class="form-select" required>
-                                <option value="15">خلال 15 دقيقة (فوري)</option>
-                                <option value="30" selected>خلال 30 دقيقة</option>
-                                <option value="60">خلال ساعة</option>
-                                <option value="120">خلال ساعتين</option>
-                            </select>
-                        </div>
-                        <div class="mb-0">
-                            <label class="form-label">شروط وملاحظات البنك للمريض</label>
-                            <textarea name="note" rows="3" class="form-control" placeholder="مثال: التوجه لشباك الطوارئ الدور الأرضي مع جواب المستشفى وصورة البطاقة..."></textarea>
+                        <div id="offerItemsContainer" class="d-flex flex-column gap-3 mb-3"></div>
+                        <div id="offerTotalPreview" class="p-3 rounded-4 bg-light border small mb-3"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold">مدة تجهيز الطلب المتوقعة</label>
+                                <select name="eta_minutes" id="offerEta" class="form-select" required>
+                                    <option value="15">خلال 15 دقيقة (فوري)</option>
+                                    <option value="30" selected>خلال 30 دقيقة</option>
+                                    <option value="60">خلال ساعة</option>
+                                    <option value="120">خلال ساعتين</option>
+                                </select>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold">شروط وملاحظات البنك للمريض (اختياري)</label>
+                                <textarea name="note" id="offerNote" rows="2" class="form-control" placeholder="مثال: التوجه لشباك الطوارئ الدور الأرضي مع جواب المستشفى وصورة البطاقة..."></textarea>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer border-0 px-4 pb-4 pt-0">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
-                        <button type="submit" class="btn btn-wd px-4"><i class="bi bi-send-fill ms-1"></i> إرسال الموافقة للمريض</button>
+                        <button type="submit" class="btn btn-wd px-4" id="offerSubmitBtn"><i class="bi bi-send-fill ms-1"></i> إرسال الموافقة للمريض</button>
                     </div>
                 </form>
             </div>

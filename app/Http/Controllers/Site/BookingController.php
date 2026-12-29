@@ -40,6 +40,7 @@ class BookingController extends SiteBaseController
         $bank = $catalog['bank'];
         $products = $catalog['products'];
         $hasSavedId = $currentPatient?->id_document_id !== null;
+        $hasSavedLetter = $currentPatient?->report_document_id !== null;
 
         return view('Site.booking', compact(
             'bank',
@@ -50,7 +51,8 @@ class BookingController extends SiteBaseController
             'preselectKind',
             'preselectType',
             'currentPatient',
-            'hasSavedId'
+            'hasSavedId',
+            'hasSavedLetter'
         ));
     }
 

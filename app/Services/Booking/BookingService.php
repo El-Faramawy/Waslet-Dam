@@ -6,7 +6,6 @@ namespace App\Services\Booking;
 
 use App\Exceptions\BusinessException;
 use App\Models\BloodBank;
-use App\Models\BloodProduct;
 use App\Models\Booking;
 use App\Models\Patient;
 use App\Repositories\BankNotificationRepository;
@@ -48,12 +47,8 @@ class BookingService
         return DB::transaction(function () use ($bank, $payload, $patient, $letterFile, $idFile): Booking {
             $computed = $this->computeAndDeductItems($bank, (array) $payload['items']);
 
-            $letterDocId = $letterFile !== null
-                ? $this->dedupService->storeOrReuse($letterFile)->id
-                : null;
-            $idDocId = $idFile !== null
-                ? $this->dedupService->storeOrReuse($idFile)->id
-                : $patient?->id_document_id;
+            $letterDocId = $this->dedupService->resolveForPatient($letterFile, $patient, 'report');
+            $idDocId = $this->dedupService->resolveForPatient($idFile, $patient, 'id');
 
             $booking = $this->bookingRepository->create([
                 'code' => 'WD-' . random_int(10000, 99999),
@@ -101,7 +96,7 @@ class BookingService
             $tierId = isset($row['tier_id']) && $row['tier_id'] !== '' ? (int) $row['tier_id'] : null;
 
             $product = $products->get($productId);
-            if (! $product instanceof BloodProduct) {
+            if ($product === null) {
                 throw new BusinessException('أحد المشتقات المطلوبة غير متاح.', 422);
             }
 

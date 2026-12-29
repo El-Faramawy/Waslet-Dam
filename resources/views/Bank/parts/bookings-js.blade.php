@@ -140,5 +140,13 @@
             .done(res => { wdToast(res.message); window.location.reload(); })
             .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ التقييم'), 'error'));
     });
+
+    const initialActiveCount = allRows.filter(r => r.status === 'pending' || r.status === 'accepted').length;
+    $(document).on('wd:bank-live-update', function (_evt, data) {
+        if ($('.modal.show').length) return;
+        if (Number(data.active_bookings_count || 0) !== initialActiveCount) {
+            window.location.reload();
+        }
+    });
 })();
 </script>

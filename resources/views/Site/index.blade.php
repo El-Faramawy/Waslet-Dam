@@ -205,7 +205,7 @@
                 <div class="d-flex flex-wrap align-items-center gap-2" id="resultsSummary"></div>
                 <div class="d-flex align-items-center gap-2">
                     <label for="sortSelect" class="small text-muted fw-bold text-nowrap">ترتيب حسب</label>
-                    <select class="form-select form-select-sm" id="sortSelect" style="width: auto">
+                    <select class="form-select form-select-sm wd-sort-select" id="sortSelect">
                         <option value="distance">الأقرب مسافة</option>
                         <option value="qty">الأكثر توفراً</option>
                         <option value="price">الأقل سعراً</option>

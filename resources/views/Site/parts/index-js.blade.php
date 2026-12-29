@@ -26,12 +26,24 @@
         return $('<div>').text(String(text || '')).html();
     }
 
+    function levelInfo(qty) {
+        if (qty <= 5) return { bar: 'lvl-low', txt: 'txt-low', label: 'منخفض' };
+        if (qty <= 12) return { bar: 'lvl-mid', txt: 'txt-mid', label: 'متوسط' };
+        return { bar: 'lvl-high', txt: 'txt-high', label: 'متوفر' };
+    }
+
     function renderResults(items, prodLabel, bloodType) {
         const $grid = $('#resultsGrid');
         const $head = $('#resultsHead');
+        const totalBags = items.reduce((sum, b) => sum + Number(b.quantity || 0), 0);
+        const sortBy = $('#sortSelect').val();
+        const filterMode = $('input[name="filter"]:checked').val();
+        const unitLabel = items.length ? items[0].unit : ($('input[name="product"]:checked').data('unit') || 'كيس');
+
         $('#resultsSummary').html(
-            '<span class="wd-pill">' + items.length + ' بنك دم متاح</span>' +
-            '<span class="wd-pill bg-light text-dark">' + escapeHtml(prodLabel) + ' · <span class="ltr">' + escapeHtml(bloodType) + '</span></span>'
+            '<span class="fw-800">' + items.length + ' نتيجة</span>' +
+            '<span class="wd-chip red"><i class="bi bi-droplet-fill"></i> ' + escapeHtml(prodLabel) + ' · <span class="ltr">' + escapeHtml(bloodType) + '</span></span>' +
+            '<span class="wd-chip"><i class="bi bi-box-seam"></i> ' + totalBags.toLocaleString('ar-EG') + ' ' + escapeHtml(unitLabel) + ' متاح</span>'
         );
         $head.removeClass('d-none');
 
@@ -47,31 +59,82 @@
             return;
         }
 
-        const html = items.map(function (bank) {
-            const ratingHtml = bank.rating_count > 0
-                ? '<span class="badge bg-warning-subtle text-dark"><i class="bi bi-star-fill text-warning ms-1"></i>' + bank.rating_avg + ' (' + bank.rating_count + ')</span>'
-                : '';
-            const distHtml = bank.distance_km !== null
-                ? '<span class="badge bg-light text-dark border"><i class="bi bi-geo-alt-fill text-wd ms-1"></i>' + bank.distance_km + ' كم</span>'
-                : '';
-            const verifyHtml = bank.is_verified
-                ? '<span class="badge bg-success-subtle text-success"><i class="bi bi-patch-check-fill ms-1"></i>موثّق</span>'
+        const html = items.map(function (bank, index) {
+            const lvl = levelInfo(Number(bank.quantity || 0));
+            const pct = Math.min(100, Math.round((Number(bank.quantity || 0) / 20) * 100));
+            const icon = bank.kind === 'center' ? 'bi-droplet-half' : (bank.kind === 'bank' ? 'bi-bank2' : 'bi-hospital');
+            const isNearest = sortBy === 'distance' && index === 0 && filterMode !== 'all';
+            const tiersList = Array.isArray(bank.tiers) && bank.tiers.length
+                ? bank.tiers
+                : [{ price: bank.min_price, donors_per_bag: 0, donor_scope: 'none', donor_label: 'السعر الأساسي' }];
+
+            const priceRowsHtml = tiersList.map(function (t) {
+                const dIcon = (t.donors_per_bag <= 0 || t.donor_scope === 'none')
+                    ? 'bi-check2-circle'
+                    : (t.donor_scope === 'same' ? 'bi-droplet-half' : 'bi-people-fill');
+                return '<div class="wd-price-row">' +
+                    '<b class="wd-pr-price">' + Number(t.price).toLocaleString('ar-EG') + ' ج.م</b>' +
+                    '<span class="wd-pr-sep">-</span>' +
+                    '<span class="wd-pr-donor"><i class="bi ' + dIcon + '"></i> ' + escapeHtml(t.donor_label) + '</span>' +
+                '</div>';
+            }).join('');
+
+            const termHtml = bank.term_text
+                ? '<div class="wd-card-term" title="' + escapeHtml(bank.term_text) + '"><i class="bi bi-shield-check text-wd"></i><span class="text-truncate">' + escapeHtml(bank.term_text) + '</span></div>'
                 : '';
 
-            return '<div class="col-md-6 col-lg-4">' +
-                '<div class="wd-bank-card h-100 d-flex flex-column">' +
-                '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
-                '<div><h3 class="h6 fw-900 mb-1">' + escapeHtml(bank.name) + '</h3>' +
-                '<div class="small text-muted">' + escapeHtml(bank.city_name) + ' · ' + escapeHtml(bank.hours) + '</div></div>' +
-                '<div class="text-end"><span class="badge bg-danger fs-6">' + escapeHtml(bank.blood_type) + '</span></div>' +
+            const ratingChip = bank.rating_count > 0
+                ? '<span class="wd-badge-kind"><i class="bi bi-star-fill text-warning"></i> ' + bank.rating_avg + ' (' + bank.rating_count + ')</span>'
+                : '';
+            const distMeta = bank.distance_km !== null
+                ? '<span><i class="bi bi-signpost-2-fill"></i> ' + bank.distance_km + ' كم</span>'
+                : '';
+            const dialPhone = String(bank.phone || '').replace(/[^0-9+]/g, '');
+            const mapHref = (bank.lat && bank.lng)
+                ? 'https://www.google.com/maps?q=' + bank.lat + ',' + bank.lng
+                : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(bank.name + ' ' + bank.city_name);
+
+            return '<div class="col-md-6 col-xl-4"><article class="wd-bank-card h-100" style="animation-delay:' + (index * 50) + 'ms">' +
+                '<div class="top">' +
+                    '<div class="avatar"><i class="bi ' + icon + '"></i></div>' +
+                    '<div class="flex-grow-1 min-w-0">' +
+                        '<div class="d-flex flex-wrap gap-1 mb-1">' +
+                            '<span class="wd-badge-kind">' + escapeHtml(bank.kind_label) + '</span>' +
+                            (isNearest ? '<span class="wd-badge-kind text-wd bg-wd-soft border-0"><i class="bi bi-lightning-charge-fill"></i> الأقرب إليك</span>' : '') +
+                            ratingChip +
+                        '</div>' +
+                        '<h3>' + escapeHtml(bank.name) + (bank.is_verified ? ' <i class="bi bi-patch-check-fill wd-verified" title="موثّق"></i>' : '') + '</h3>' +
+                        '<div class="meta">' +
+                            '<span><i class="bi bi-geo-alt-fill"></i> ' + escapeHtml(bank.city_name) + '</span>' +
+                            distMeta +
+                            '<span><i class="bi bi-clock-fill"></i> ' + escapeHtml(bank.hours) + '</span>' +
+                            '<span><i class="bi bi-bullseye"></i> ' + escapeHtml(bank.coverage_label) + '</span>' +
+                        '</div>' +
+                    '</div>' +
                 '</div>' +
-                '<div class="d-flex flex-wrap gap-1 mb-3">' + verifyHtml + ratingHtml + distHtml + '</div>' +
-                '<div class="small text-muted mb-3"><i class="bi bi-geo-alt ms-1"></i>' + escapeHtml(bank.address) + '</div>' +
-                '<div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">' +
-                '<div><div class="small text-muted">المتاح</div><strong class="text-success">' + bank.quantity + ' ' + escapeHtml(bank.unit) + '</strong></div>' +
-                '<div class="text-center"><div class="small text-muted">تبدأ من</div><strong class="text-wd">' + Number(bank.min_price).toLocaleString('ar-EG') + ' ج</strong></div>' +
-                '<a href="' + escapeHtml(bank.booking_url) + '" class="btn btn-wd btn-sm px-3">احجز الآن</a>' +
-                '</div></div></div>';
+                '<div class="wd-stock-box">' +
+                    '<div class="type-badge">' + escapeHtml(bank.blood_type) + '</div>' +
+                    '<div class="flex-grow-1">' +
+                        '<div class="d-flex justify-content-between align-items-end">' +
+                            '<div class="qty">' + Number(bank.quantity).toLocaleString('ar-EG') + ' <small>' + escapeHtml(bank.unit + ' ' + bank.product_short) + '</small></div>' +
+                            '<small class="fw-bold ' + lvl.txt + '">' + lvl.label + '</small>' +
+                        '</div>' +
+                        '<div class="wd-level"><span class="' + lvl.bar + '" style="width:' + pct + '%"></span></div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="wd-card-pricing">' +
+                    '<div class="wd-pricing-head"><span><i class="bi bi-cash-coin text-wd ms-1"></i> سعر ال' + escapeHtml(bank.unit) + ' وشروط المتبرعين</span></div>' +
+                    '<div class="wd-price-rows">' + priceRowsHtml + '</div>' +
+                    termHtml +
+                '</div>' +
+                '<div class="wd-updated"><i class="bi bi-arrow-repeat"></i> آخر تحديث للرصيد ' + escapeHtml(bank.updated_ago) + '</div>' +
+                '<div class="foot mt-auto">' +
+                    '<a href="' + escapeHtml(bank.booking_url) + '" class="btn btn-wd"><i class="bi bi-calendar2-plus ms-1"></i> احجز الآن</a>' +
+                    (dialPhone ? '<a class="btn btn-wd-light wd-icon-btn" href="tel:' + escapeHtml(dialPhone) + '" title="اتصال" aria-label="اتصال"><i class="bi bi-telephone-fill"></i></a>' : '') +
+                    (bank.phone ? '<button type="button" class="btn btn-wd-light wd-icon-btn js-copy-phone" data-copy="' + escapeHtml(bank.phone) + '" title="نسخ رقم البنك" aria-label="نسخ رقم البنك"><i class="bi bi-copy"></i></button>' : '') +
+                    '<a class="btn btn-wd-light wd-icon-btn" target="_blank" rel="noopener" href="' + escapeHtml(mapHref) + '" title="الموقع على الخريطة" aria-label="الخريطة"><i class="bi bi-map-fill"></i></a>' +
+                '</div>' +
+            '</article></div>';
         }).join('');
 
         $grid.html(html);

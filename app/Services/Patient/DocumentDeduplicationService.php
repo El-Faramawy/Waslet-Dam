@@ -4,14 +4,38 @@ declare(strict_types=1);
 
 namespace App\Services\Patient;
 
+use App\Models\Patient;
 use App\Models\PatientDocument;
 use App\Repositories\PatientDocumentRepository;
+use App\Repositories\PatientRepository;
 use Illuminate\Http\UploadedFile;
 
 class DocumentDeduplicationService
 {
-    public function __construct(protected PatientDocumentRepository $docRepository)
+    public function __construct(
+        protected PatientDocumentRepository $docRepository,
+        protected PatientRepository $patientRepository
+    ) {
+    }
+
+    /**
+     * Store uploaded document (persisting it on the patient's profile if logged in),
+     * or reuse the patient's already-saved document for the given slot ('id' | 'report').
+     */
+    public function resolveForPatient(?UploadedFile $file, ?Patient $patient, string $slot): ?int
     {
+        $column = $slot === 'report' ? 'report_document_id' : 'id_document_id';
+
+        if ($file === null) {
+            return $patient?->{$column};
+        }
+
+        $document = $this->storeOrReuse($file);
+        if ($patient !== null) {
+            $this->patientRepository->update($patient, [$column => $document->id]);
+        }
+
+        return $document->id;
     }
 
     /**

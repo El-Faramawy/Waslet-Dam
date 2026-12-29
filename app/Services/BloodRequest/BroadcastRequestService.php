@@ -64,10 +64,15 @@ class BroadcastRequestService
 
     /**
      * @param  array<int, string>  $sessionCodes
+     * @param  array<int|string, int>  $selectedOptions
      */
-    public function selectOffer(BloodRequestOffer $offer, ?Patient $patient, array $sessionCodes): Booking
-    {
-        return $this->acceptanceService->acceptOffer($offer, $patient, $sessionCodes);
+    public function selectOffer(
+        BloodRequestOffer $offer,
+        ?Patient $patient,
+        array $sessionCodes,
+        array $selectedOptions = []
+    ): Booking {
+        return $this->acceptanceService->acceptOffer($offer, $patient, $sessionCodes, $selectedOptions);
     }
 
     /**
@@ -98,10 +103,8 @@ class BroadcastRequestService
         array $coords,
         Collection $eligibleBanks
     ): BloodRequest {
-        $letterDocId = $letterFile !== null ? $this->dedupService->storeOrReuse($letterFile)->id : null;
-        $idDocId = $idFile !== null
-            ? $this->dedupService->storeOrReuse($idFile)->id
-            : $patient?->id_document_id;
+        $letterDocId = $this->dedupService->resolveForPatient($letterFile, $patient, 'report');
+        $idDocId = $this->dedupService->resolveForPatient($idFile, $patient, 'id');
         $hasGps = $coords['lat'] !== null && $coords['lng'] !== null;
 
         $created = $this->requestRepository->create([

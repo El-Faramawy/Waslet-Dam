@@ -8,6 +8,7 @@ use App\Http\Controllers\Bank\BookingController;
 use App\Http\Controllers\Bank\ContactController;
 use App\Http\Controllers\Bank\DashboardController;
 use App\Http\Controllers\Bank\InventoryController;
+use App\Http\Controllers\Bank\LiveStatusController;
 use App\Http\Controllers\Bank\NotificationController;
 use App\Http\Controllers\Bank\PatientController;
 use App\Http\Controllers\Bank\PricingController;
@@ -28,6 +29,7 @@ Route::prefix('bank')->middleware('web')->group(function (): void {
 
         // Overview & Analytics
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('bank.dashboard');
+        Route::get('/live-status', [LiveStatusController::class, 'index'])->name('bank.live-status');
 
         // Inventory
         Route::get('/inventory', [InventoryController::class, 'index'])->name('bank.inventory');

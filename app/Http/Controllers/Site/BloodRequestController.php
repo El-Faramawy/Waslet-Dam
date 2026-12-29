@@ -13,6 +13,7 @@ use App\Repositories\BloodRequestRepository;
 use App\Repositories\CityRepository;
 use App\Services\BloodBank\BloodBankSearchService;
 use App\Services\BloodRequest\BroadcastRequestService;
+use App\Services\BloodRequest\RequestOfferPayloadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,6 +22,7 @@ class BloodRequestController extends SiteBaseController
 {
     public function __construct(
         protected BroadcastRequestService $broadcastService,
+        protected RequestOfferPayloadService $offerPayloadService,
         protected BloodRequestRepository $requestRepository,
         protected BloodRequestOfferRepository $offerRepository,
         protected BloodProductRepository $productRepository,
@@ -35,19 +37,40 @@ class BloodRequestController extends SiteBaseController
         $bloodTypes = BloodBankSearchService::BLOOD_TYPES;
         $trackCode = (string) $request->query('code', '');
         $tracked = $trackCode !== '' ? $this->requestRepository->findByCode($trackCode) : null;
+        $trackedOffers = $tracked !== null ? $this->offerPayloadService->formatOffersForPatient($tracked) : [];
         $preselectKind = (string) $request->query('kind', 'blood');
         $preselectType = (string) $request->query('type', 'A+');
         $currentPatient = patient()->user();
+        $hasSavedId = $currentPatient?->id_document_id !== null;
+        $hasSavedLetter = $currentPatient?->report_document_id !== null;
 
         return view('Site.request', compact(
             'products',
             'cities',
             'bloodTypes',
             'tracked',
+            'trackedOffers',
             'preselectKind',
             'preselectType',
-            'currentPatient'
+            'currentPatient',
+            'hasSavedId',
+            'hasSavedLetter'
         ));
+    }
+
+    public function liveOffers(string $code): JsonResponse
+    {
+        $tracked = $this->requestRepository->findByCode($code);
+        abort_if($tracked === null, 404);
+
+        return response()->json([
+            'data' => [
+                'status' => $tracked->status,
+                'booking_code' => $tracked->booking?->code,
+                'offers' => $this->offerPayloadService->formatOffersForPatient($tracked),
+            ],
+            'message' => 'ok',
+        ]);
     }
 
     public function store(StoreBloodRequestRequest $request): JsonResponse
@@ -85,8 +108,9 @@ class BloodRequestController extends SiteBaseController
         $currentUser = patient()->user();
         $activePatient = $currentUser instanceof Patient ? $currentUser : null;
         $sessionCodes = (array) $request->session()->get('guest_request_codes', []);
+        $selectedOptions = (array) ($request->validated('selected_options') ?? []);
 
-        $booking = $this->broadcastService->selectOffer($offer, $activePatient, $sessionCodes);
+        $booking = $this->broadcastService->selectOffer($offer, $activePatient, $sessionCodes, $selectedOptions);
 
         return response()->json([
             'data' => ['booking_code' => $booking->code],

@@ -8,13 +8,16 @@ use App\Http\Requests\Bank\BloodRequest\SendOfferRequest;
 use App\Models\BloodBank;
 use App\Models\BloodRequest;
 use App\Services\BloodBank\BankOperationsService;
+use App\Services\BloodRequest\RequestOfferPayloadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
 class BloodRequestController extends BankBaseController
 {
-    public function __construct(protected BankOperationsService $opsService)
-    {
+    public function __construct(
+        protected BankOperationsService $opsService,
+        protected RequestOfferPayloadService $offerPayloadService
+    ) {
     }
 
     public function index(): View
@@ -22,9 +25,17 @@ class BloodRequestController extends BankBaseController
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
 
-        $entries = $this->opsService->getIncomingRequests($currentBank);
+        $entries = $this->offerPayloadService->enrichBankEntries(
+            $currentBank,
+            $this->opsService->getIncomingRequests($currentBank)
+        );
+        $openRequestIds = $entries->filter(fn (array $entry): bool => $entry['state_key'] !== 'declined')
+            ->map(fn (array $entry): int => (int) $entry['request']->id)
+            ->sort()
+            ->values()
+            ->all();
 
-        return view('Bank.requests', compact('currentBank', 'entries'));
+        return view('Bank.requests', compact('currentBank', 'entries', 'openRequestIds'));
     }
 
     public function offer(SendOfferRequest $request, BloodRequest $bloodRequest): JsonResponse

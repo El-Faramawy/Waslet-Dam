@@ -105,7 +105,7 @@ class PricingController extends BankBaseController
 
         return response()->json([
             'data' => null,
-            'message' => 'تم حفظ فروق أسعار الفصائل بنجاح.',
+            'message' => 'تم حفظ مصفوفة أسعار الفصائل بنجاح.',
         ]);
     }
 }

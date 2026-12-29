@@ -18,7 +18,7 @@
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link" data-bs-toggle="pill" data-bs-target="#sub-prices" type="button" role="tab">
-                <i class="bi bi-currency-exchange"></i> فروق أسعار الفصائل النادرة
+                <i class="bi bi-grid-3x3-gap-fill"></i> أسعار الفصائل لكل خيار
             </button>
         </li>
     </ul>
@@ -217,8 +217,8 @@
         <div class="tab-pane fade" id="sub-prices" role="tabpanel">
             <div class="wd-panel">
                 <div class="mb-3">
-                    <h2 class="wd-panel-title"><i class="bi bi-currency-exchange text-wd ms-1"></i> فروق أسعار الفصائل النادرة (لكل مشتق)</h2>
-                    <small class="text-muted">يُحسب الفرق عن أقل سعر مرجعي محفوظ في الجدول ويُضاف تلقائياً فوق أسعار خيارات الشراء والمتبرعين في التبويب الأول (لا يُستبدل سعر الخيارات — بل تُضاف الزيادة فقط للفصائل النادرة)</small>
+                    <h2 class="wd-panel-title"><i class="bi bi-grid-3x3-gap-fill text-wd ms-1"></i> مصفوفة أسعار الفصائل لكل خيار (تخصيص الفصائل النادرة)</h2>
+                    <small class="text-muted">تأخذ كل الفصائل أسعارها تلقائياً من التبويب الأول. اكتب سعراً مخصّصاً فقط في الخانة التي تريد تغييرها (مثلاً <span class="ltr">O-</span> بدون متبرعين 6,000 ج ومع متبرعين 1,200 ج) أو اترك الخانة فارغة لاستخدام السعر الافتراضي.</small>
                 </div>
 
                 <div class="nav wd-kind-pills mb-3" role="tablist">
@@ -232,60 +232,87 @@
                 <div class="tab-content">
                     @foreach($pricing['products_data'] as $idx => $entry)
                         <div class="tab-pane fade {{ $idx === 0 ? 'show active' : '' }}" id="prices-p-{{ $entry['product']->id }}">
-                            <form class="js-prices-form" data-ref-min="{{ $entry['ref_min'] }}">
-                                <input type="hidden" name="blood_product_id" value="{{ $entry['product']->id }}">
-
-                                <div class="alert alert-light border small d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                                    <span>
-                                        <i class="bi bi-info-circle-fill text-wd ms-1"></i>
-                                        السعر المرجعي الأساسي المحفوظ حالياً لـ <strong>{{ $entry['product']->short_label }}</strong> هو
-                                        <strong class="text-wd">{{ number_format($entry['ref_min']) }} ج.م</strong> — أي قيمة أعلى منه تُضاف كزيادة على كل خيار شراء لهذه الفصيلة.
-                                    </span>
-                                    <button type="button" class="btn btn-sm btn-light border js-reset-all-prices">
-                                        <i class="bi bi-arrow-counterclockwise ms-1"></i> مساواة الكل (بدون فروق)
-                                    </button>
+                            @if(empty($entry['tier_headers']))
+                                <div class="alert alert-light border text-center py-4 mb-0">
+                                    <i class="bi bi-info-circle text-wd fs-4 d-block mb-2"></i>
+                                    أضف خيارات الشراء والمتبرعين لـ <strong>{{ $entry['product']->short_label }}</strong> في التبويب الأول أولاً لتظهر هنا وتتمكن من تخصيص سعر كل فصيلة لكل خيار.
                                 </div>
+                            @else
+                                <form class="js-prices-form">
+                                    <input type="hidden" name="blood_product_id" value="{{ $entry['product']->id }}">
 
-                                <div class="table-responsive mb-3" style="max-width:740px">
-                                    <table class="table table-wd align-middle mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th>الفصيلة</th>
-                                                <th style="min-width:190px">السعر المرجعي (ج.م)</th>
-                                                <th>الزيادة المضافة على خيارات المشتق</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($entry['type_rows'] as $ti => $row)
-                                                <tr class="js-price-row">
-                                                    <td>
-                                                        <div class="d-inline-flex align-items-center gap-2">
-                                                            <span class="badge bg-danger fs-6 ltr">{{ $row['type'] }}</span>
-                                                            @if($row['is_rare'])
-                                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small">نادرة</span>
-                                                            @endif
-                                                        </div>
-                                                        <input type="hidden" name="prices[{{ $ti }}][blood_type]" value="{{ $row['type'] }}">
-                                                    </td>
-                                                    <td style="max-width:210px">
-                                                        <input type="number" min="0" class="form-control form-control-sm js-price-input" name="prices[{{ $ti }}][price]" value="{{ $row['price_val'] }}" required>
-                                                    </td>
-                                                    <td class="js-diff fw-bold small">
-                                                        @if($row['diff'] > 0)
-                                                            <span class="badge bg-danger-subtle text-danger px-2 py-1">{{ $row['diff_label'] }}</span>
-                                                        @else
-                                                            <span class="text-muted">{{ $row['diff_label'] }}</span>
-                                                        @endif
-                                                    </td>
+                                    <div class="alert alert-light border small d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                        <span>
+                                            <i class="bi bi-info-circle-fill text-wd ms-1"></i>
+                                            أي خانة فارغة تستخدم السعر الافتراضي المحدد في التبويب الأول تلقائياً — عدّل فقط الفصيلة والخيار الذي تريد تخصيص سعره.
+                                        </span>
+                                        <button type="button" class="btn btn-sm btn-light border js-clear-matrix">
+                                            <i class="bi bi-arrow-counterclockwise ms-1"></i> مسح التخصيصات (إرجاع للافتراضي)
+                                        </button>
+                                    </div>
+
+                                    <div class="table-responsive mb-3">
+                                        <table class="table table-wd align-middle mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th style="min-width:120px">الفصيلة</th>
+                                                    @foreach($entry['tier_headers'] as $tierHead)
+                                                        <th style="min-width:205px">
+                                                            <div class="fw-800 text-dark small">{{ $tierHead['title'] }}</div>
+                                                            <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                                                <span class="badge bg-light text-muted border fw-semibold" style="font-size:.7rem">{{ $tierHead['donor_label'] }}</span>
+                                                                <span class="badge bg-danger-subtle text-danger fw-bold" style="font-size:.7rem">الافتراضي: {{ number_format($tierHead['default_price']) }} ج</span>
+                                                            </div>
+                                                        </th>
+                                                    @endforeach
                                                 </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                                <button type="submit" class="btn btn-wd px-5">
-                                    <i class="bi bi-save ms-1"></i> حفظ فروق فصائل {{ $entry['product']->short_label }}
-                                </button>
-                            </form>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($entry['type_rows'] as $ti => $row)
+                                                    <tr>
+                                                        <td>
+                                                            <div class="d-inline-flex align-items-center gap-2">
+                                                                <span class="badge bg-danger fs-6 ltr">{{ $row['type'] }}</span>
+                                                                @if($row['is_rare'])
+                                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle small">نادرة</span>
+                                                                @endif
+                                                            </div>
+                                                            <input type="hidden" name="prices[{{ $ti }}][blood_type]" value="{{ $row['type'] }}">
+                                                        </td>
+                                                        @foreach($row['tier_cells'] as $cell)
+                                                            <td class="js-matrix-cell">
+                                                                <div class="input-group input-group-sm">
+                                                                    <input type="number"
+                                                                           min="0"
+                                                                           max="100000"
+                                                                           class="form-control fw-bold js-matrix-input {{ $cell['custom_price'] !== null ? 'border-danger text-wd' : '' }}"
+                                                                           name="prices[{{ $ti }}][tier_prices][{{ $cell['tier_id'] }}]"
+                                                                           value="{{ $cell['custom_price'] !== null ? $cell['custom_price'] : '' }}"
+                                                                           data-default="{{ $cell['default_price'] }}"
+                                                                           placeholder="{{ number_format($cell['default_price']) }} (افتراضي)">
+                                                                    <span class="input-group-text">ج</span>
+                                                                </div>
+                                                                <div class="small mt-1 js-cell-hint">
+                                                                    @if($cell['custom_price'] !== null)
+                                                                        <span class="fw-bold {{ $cell['diff'] > 0 ? 'text-wd' : ($cell['diff'] < 0 ? 'text-success' : 'text-dark') }}">
+                                                                            مخصّص {{ $cell['diff_label'] !== '' ? '(' . $cell['diff_label'] . ')' : '' }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="text-muted">افتراضي ({{ number_format($cell['default_price']) }} ج)</span>
+                                                                    @endif
+                                                                </div>
+                                                            </td>
+                                                        @endforeach
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <button type="submit" class="btn btn-wd px-5">
+                                        <i class="bi bi-save ms-1"></i> حفظ مصفوفة أسعار {{ $entry['product']->short_label }}
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     @endforeach
                 </div>

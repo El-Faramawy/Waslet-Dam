@@ -43,4 +43,23 @@ class BankTypePriceRepository
             ['price' => max(0, $price)]
         );
     }
+
+    /**
+     * @param  array<string, int>  $tierPrices
+     */
+    public function upsertTierPrices(
+        int $bankId,
+        int $productId,
+        string $bloodType,
+        array $tierPrices
+    ): BankTypePrice {
+        return $this->model->newQuery()->updateOrCreate(
+            [
+                'blood_bank_id' => $bankId,
+                'blood_product_id' => $productId,
+                'blood_type' => $bloodType,
+            ],
+            ['tier_prices' => $tierPrices !== [] ? $tierPrices : null]
+        );
+    }
 }

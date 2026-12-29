@@ -4,7 +4,7 @@
     const bloodTypes = {{ Js::from($bloodTypes) }};
     const stocks = {{ Js::from($catalog['stocks']) }};
     const tiers = {{ Js::from($catalog['tiers']) }};
-    const typeDiffs = {{ Js::from($catalog['type_diffs']) }};
+    const tierOverrides = {{ Js::from($catalog['tier_price_overrides']) }};
     const typeRules = {{ Js::from($catalog['type_rules']) }};
     const defaultTerms = {{ Js::from($bank->terms_text ?? '') }};
     const preKind = {{ Js::from($preselectKind) }};
@@ -55,10 +55,11 @@
         }
 
         const prevTier = Number($row.find('.js-row-tier:checked').val() || 0);
-        const typeDiff = Number((typeDiffs[prodId] && typeDiffs[prodId][bType]) || 0);
+        const typeMap = (tierOverrides[prodId] && tierOverrides[prodId][bType]) || {};
         const tierHtml = rowTiers.length ? rowTiers.map((t, i) => {
             const checked = prevTier ? (t.id === prevTier) : (i === 0);
-            const unitP = Math.max(0, Number(t.price_per_bag) + typeDiff);
+            const hasOverride = Object.prototype.hasOwnProperty.call(typeMap, String(t.id)) && typeMap[String(t.id)] !== null && typeMap[String(t.id)] !== '';
+            const unitP = hasOverride ? Math.max(0, Number(typeMap[String(t.id)])) : Math.max(0, Number(t.price_per_bag));
             const donorTxt = t.donors_per_bag > 0
                 ? ' · ' + t.donors_per_bag + ' متبرع (' + (t.donor_scope === 'same' ? 'نفس الفصيلة' : 'أي فصيلة') + ')'
                 : ' · بدون متبرعين';
@@ -88,8 +89,7 @@
             const bType = $row.find('.js-row-type').val();
             const bags = Math.max(1, Number($row.find('.js-row-bags').val() || 1));
             const $tier = $row.find('.js-row-tier:checked');
-            const typeDiff = Number((typeDiffs[prod.id] && typeDiffs[prod.id][bType]) || 0);
-            const unitPrice = $tier.length ? Number($tier.data('price')) : (Number(prod.base_price) + typeDiff);
+            const unitPrice = $tier.length ? Number($tier.data('price')) : Number(prod.base_price);
             const donors = $tier.length ? Number($tier.data('donors')) * bags : 0;
             const sub = unitPrice * bags;
 

@@ -54,15 +54,11 @@ class BankPricingService
             ])->values()->all()
         )->all();
 
-        $typePrices = [];
-        $typeDiffs = [];
-        foreach ($products as $product) {
-            foreach (BloodBankSearchService::BLOOD_TYPES as $bloodType) {
-                $typeDiffs[$product->id][$bloodType] = BookingItemPricer::computeTypeDiff($loaded, $product->id, $bloodType);
-            }
-        }
+        $tierOverrides = [];
         foreach ($loaded->typePrices as $row) {
-            $typePrices[$row->blood_product_id][$row->blood_type] = (int) $row->price;
+            if (is_array($row->tier_prices) && $row->tier_prices !== []) {
+                $tierOverrides[$row->blood_product_id][$row->blood_type] = $row->tier_prices;
+            }
         }
 
         $typeRules = [];
@@ -78,8 +74,7 @@ class BankPricingService
             'products' => $products,
             'stocks' => $stocks,
             'tiers' => $tiers,
-            'type_prices' => $typePrices,
-            'type_diffs' => $typeDiffs,
+            'tier_price_overrides' => $tierOverrides,
             'type_rules' => $typeRules,
         ];
     }
@@ -96,35 +91,32 @@ class BankPricingService
 
         $productsData = [];
         foreach ($products as $product) {
-            $prodTiers = $tiersByProd->get($product->id, collect());
+            $prodTiers = $tiersByProd->get($product->id, collect())->values();
             $prodRules = $rulesByProd->get($product->id, collect())->keyBy('blood_type');
             $prodPrices = $pricesByProd->get($product->id, collect())->keyBy('blood_type');
-            $baseMin = (int) ($prodTiers->min('price_per_bag') ?? $product->base_price);
-            $positiveRefs = $prodPrices->filter(fn (object $item): bool => (int) $item->price > 0);
-            $refMin = $positiveRefs->isNotEmpty() ? (int) $positiveRefs->min('price') : $baseMin;
 
             $typeRows = [];
             foreach (BloodBankSearchService::BLOOD_TYPES as $type) {
-                $rule = $prodRules->get($type);
-                $savedPrice = (int) ($prodPrices->get($type)?->price ?? 0);
-                $priceVal = $savedPrice > 0 ? $savedPrice : $refMin;
-                $diff = max(0, $priceVal - $refMin);
-                $typeRows[] = [
-                    'type' => $type,
-                    'is_rare' => in_array($type, ['O-', 'AB-', 'B-', 'A-'], true),
-                    'rule' => $rule,
-                    'allowed_ids' => is_array($rule?->allowed_tier_ids) ? $rule->allowed_tier_ids : [],
-                    'price_val' => $priceVal,
-                    'diff' => $diff,
-                    'diff_label' => $diff > 0 ? ('+' . number_format($diff) . ' ج.م فوق الخيارات') : 'السعر الأساسي (0 زيادة)',
-                ];
+                $typeRows[] = $this->buildMatrixTypeRow(
+                    $type,
+                    $prodRules->get($type),
+                    $prodPrices->get($type),
+                    $prodTiers
+                );
             }
 
             $productsData[] = [
                 'product' => $product,
                 'tiers' => $prodTiers,
-                'base_min' => $baseMin,
-                'ref_min' => $refMin,
+                'tier_headers' => $prodTiers->map(fn (BankPricingTier $tier): array => [
+                    'id' => $tier->id,
+                    'title' => $tier->title,
+                    'default_price' => (int) $tier->price_per_bag,
+                    'donor_label' => BookingItemPricer::formatDonorLabel(
+                        (int) $tier->donors_per_bag,
+                        (string) $tier->donor_scope
+                    ),
+                ])->all(),
                 'type_rows' => $typeRows,
             ];
         }
@@ -134,6 +126,55 @@ class BankPricingService
             'products_data' => $productsData,
             'blood_types' => BloodBankSearchService::BLOOD_TYPES,
             'presets' => $this->presetRepository->getByBank($bank->id),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, BankPricingTier>  $prodTiers
+     * @return array<string, mixed>
+     */
+    protected function buildMatrixTypeRow(
+        string $type,
+        mixed $rule,
+        mixed $priceRow,
+        Collection $prodTiers
+    ): array {
+        $savedMap = is_array($priceRow?->tier_prices) ? $priceRow->tier_prices : [];
+        $tierCells = [];
+
+        foreach ($prodTiers as $tier) {
+            $tierCells[] = $this->buildMatrixCell($tier, $savedMap);
+        }
+
+        return [
+            'type' => $type,
+            'is_rare' => in_array($type, ['O-', 'AB-', 'B-', 'A-'], true),
+            'rule' => $rule,
+            'allowed_ids' => is_array($rule?->allowed_tier_ids) ? $rule->allowed_tier_ids : [],
+            'tier_cells' => $tierCells,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $savedMap
+     * @return array<string, mixed>
+     */
+    protected function buildMatrixCell(BankPricingTier $tier, array $savedMap): array
+    {
+        $key = (string) $tier->id;
+        $rawVal = $savedMap[$key] ?? null;
+        $customVal = ($rawVal !== null && $rawVal !== '') ? max(0, (int) $rawVal) : null;
+        $defaultVal = (int) $tier->price_per_bag;
+        $diff = $customVal !== null ? ($customVal - $defaultVal) : 0;
+
+        return [
+            'tier_id' => $tier->id,
+            'default_price' => $defaultVal,
+            'custom_price' => $customVal,
+            'diff' => $diff,
+            'diff_label' => ($customVal !== null && $diff !== 0)
+                ? (($diff > 0 ? '+' : '') . number_format($diff) . ' ج')
+                : '',
         ];
     }
 
@@ -242,11 +283,21 @@ class BankPricingService
     {
         DB::transaction(function () use ($bank, $productId, $rows): void {
             foreach ($rows as $row) {
-                $this->priceRepository->upsertPrice(
+                $rawMap = isset($row['tier_prices']) && is_array($row['tier_prices'])
+                    ? $row['tier_prices']
+                    : [];
+                $cleaned = [];
+                foreach ($rawMap as $tierId => $val) {
+                    if ($val !== null && $val !== '') {
+                        $cleaned[(string) $tierId] = max(0, (int) $val);
+                    }
+                }
+
+                $this->priceRepository->upsertTierPrices(
                     $bank->id,
                     $productId,
                     (string) $row['blood_type'],
-                    (int) ($row['price'] ?? 0)
+                    $cleaned
                 );
             }
         });

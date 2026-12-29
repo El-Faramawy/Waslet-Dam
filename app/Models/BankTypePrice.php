@@ -22,6 +22,7 @@ class BankTypePrice extends Model
         'blood_product_id',
         'blood_type',
         'price',
+        'tier_prices',
     ];
 
     /**
@@ -31,6 +32,7 @@ class BankTypePrice extends Model
     {
         return [
             'price' => 'integer',
+            'tier_prices' => 'array',
         ];
     }
 

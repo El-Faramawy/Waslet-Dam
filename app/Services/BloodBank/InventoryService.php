@@ -87,21 +87,18 @@ class InventoryService
         foreach ($products as $product) {
             $tiers = $tiersByProduct->get($product->id, collect());
             $typePrices = $pricesByProduct->get($product->id, collect())->keyBy('blood_type');
-            $positiveRefs = $typePrices->filter(fn (object $item): bool => (int) $item->price > 0);
-            $refMin = $positiveRefs->isNotEmpty() ? (int) $positiveRefs->min('price') : 0;
             $baseMin = $tiers->isNotEmpty() ? (int) $tiers->min('price_per_bag') : (int) $product->base_price;
             $baseMax = $tiers->isNotEmpty() ? (int) $tiers->max('price_per_bag') : (int) $product->base_price;
             $productRows = $matrix[$product->id] ?? [];
             $rows = [];
             foreach (SearchSvc::BLOOD_TYPES as $type) {
-                $savedRef = (int) ($typePrices->get($type)?->price ?? 0);
-                $diff = ($refMin > 0 && $savedRef > $refMin) ? ($savedRef - $refMin) : 0;
+                $range = $this->resolveTypeRange($tiers, $typePrices->get($type)?->tier_prices, (int) $product->base_price);
                 $rows[] = $this->buildStockRow(
                     $type,
                     (int) ($productRows[$type] ?? 0),
-                    $baseMin + $diff,
-                    $baseMax + $diff,
-                    $diff
+                    $range['min'],
+                    $range['max'],
+                    $range['custom']
                 );
             }
 
@@ -116,6 +113,37 @@ class InventoryService
         return $productTabs;
     }
 
+    /**
+     * @param  Collection<int, mixed>  $tiers
+     * @return array{min: int, max: int, custom: bool}
+     */
+    protected function resolveTypeRange(Collection $tiers, mixed $tierPrices, int $fallbackBase): array
+    {
+        if ($tiers->isEmpty()) {
+            return ['min' => $fallbackBase, 'max' => $fallbackBase, 'custom' => false];
+        }
+
+        $overrideMap = is_array($tierPrices) ? $tierPrices : [];
+        $resolved = [];
+        $hasCustom = false;
+
+        foreach ($tiers as $tier) {
+            $key = (string) $tier->id;
+            if (array_key_exists($key, $overrideMap) && $overrideMap[$key] !== null && $overrideMap[$key] !== '') {
+                $resolved[] = max(0, (int) $overrideMap[$key]);
+                $hasCustom = true;
+                continue;
+            }
+            $resolved[] = max(0, (int) $tier->price_per_bag);
+        }
+
+        return [
+            'min' => (int) min($resolved),
+            'max' => (int) max($resolved),
+            'custom' => $hasCustom,
+        ];
+    }
+
     protected function formatRangeLabel(int $minPrice, int $maxPrice): string
     {
         if ($minPrice === $maxPrice) {
@@ -128,7 +156,7 @@ class InventoryService
     /**
      * @return array<string, mixed>
      */
-    protected function buildStockRow(string $type, int $qty, int $minPrice, int $maxPrice, int $diff): array
+    protected function buildStockRow(string $type, int $qty, int $minPrice, int $maxPrice, bool $isCustom): array
     {
         $levelBar = 'lvl-high';
         $levelCls = 'bg-success';
@@ -152,8 +180,8 @@ class InventoryService
             'lvl_bar' => $levelBar,
             'lvl_cls' => $levelCls,
             'lvl_label' => $levelLabel,
-            'has_custom_price' => $diff > 0,
-            'diff_label' => $diff > 0 ? ('+' . number_format($diff) . ' ج فرق ندرة') : '',
+            'has_custom_price' => $isCustom,
+            'diff_label' => $isCustom ? 'أسعار مخصّصة للفصيلة' : '',
             'price_display' => $this->formatRangeLabel($minPrice, $maxPrice),
         ];
     }

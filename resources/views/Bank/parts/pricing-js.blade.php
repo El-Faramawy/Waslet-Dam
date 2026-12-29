@@ -50,34 +50,41 @@
             .done(res => { wdToast(res.message); window.location.reload(); });
     });
 
-    function refreshPriceRow($input) {
-        const refMin = Number($input.closest('.js-prices-form').data('ref-min') || 0);
-        const val = Math.max(0, Number($input.val() || 0));
-        const diff = Math.max(0, val - refMin);
-        const $cell = $input.closest('.js-price-row').find('.js-diff');
-        $cell.html(diff > 0
-            ? '<span class="badge bg-danger-subtle text-danger px-2 py-1">+' + diff.toLocaleString('ar-EG') + ' ج.م فوق الخيارات</span>'
-            : '<span class="text-muted">السعر الأساسي (0 زيادة)</span>');
+    function refreshMatrixCell($input) {
+        const raw = $.trim(String($input.val() || ''));
+        const defVal = Number($input.data('default') || 0);
+        const $hint = $input.closest('.js-matrix-cell').find('.js-cell-hint');
+
+        if (raw === '') {
+            $input.removeClass('border-danger text-wd');
+            $hint.html('<span class="text-muted">افتراضي (' + defVal.toLocaleString('ar-EG') + ' ج)</span>');
+            return;
+        }
+
+        const val = Math.max(0, Number(raw));
+        const diff = val - defVal;
+        const cls = diff > 0 ? 'text-wd' : (diff < 0 ? 'text-success' : 'text-dark');
+        const diffTxt = diff !== 0 ? ' (' + (diff > 0 ? '+' : '') + diff.toLocaleString('ar-EG') + ' ج)' : '';
+        $input.addClass('border-danger text-wd');
+        $hint.html('<span class="fw-bold ' + cls + '">مخصّص' + diffTxt + '</span>');
     }
 
-    $(document).on('input', '.js-price-input', function () {
-        refreshPriceRow($(this));
+    $(document).on('input', '.js-matrix-input', function () {
+        refreshMatrixCell($(this));
     });
 
-    $(document).on('click', '.js-reset-all-prices', function () {
-        const $form = $(this).closest('.js-prices-form');
-        const refMin = Number($form.data('ref-min') || 0);
-        $form.find('.js-price-input').each(function () {
-            $(this).val(refMin);
-            refreshPriceRow($(this));
+    $(document).on('click', '.js-clear-matrix', function () {
+        $(this).closest('.js-prices-form').find('.js-matrix-input').each(function () {
+            $(this).val('');
+            refreshMatrixCell($(this));
         });
     });
 
     $('.js-prices-form').on('submit', function (event) {
         event.preventDefault();
         $.post({{ Js::from(route('bank.pricing.type-prices')) }}, $(this).serialize())
-            .done(res => { wdToast(res.message); window.location.reload(); })
-            .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ الأسعار'), 'error'));
+            .done(res => wdToast(res.message))
+            .fail(xhr => wdToast(wdFirstError(xhr, 'تعذر حفظ مصفوفة الأسعار'), 'error'));
     });
 })();
 </script>

@@ -34,9 +34,9 @@ class BookingItemPricer
                 ->sortBy('price_per_bag')
                 ->first();
 
-        $diff = self::computeTypeDiff($bank, $product->id, $bloodType);
-        $baseUnitPrice = $tier !== null ? (int) $tier->price_per_bag : (int) $product->base_price;
-        $unitPrice = max(0, $baseUnitPrice + $diff);
+        $unitPrice = $tier !== null
+            ? self::resolveTierPrice($bank, $product->id, $bloodType, $tier)
+            : max(0, (int) $product->base_price);
 
         $rule = $bank->typeRules->first(
             fn (BankTypeRule $row): bool => $row->blood_product_id === $product->id
@@ -66,7 +66,6 @@ class BookingItemPricer
      */
     public static function previewForProduct(BloodBank $bank, BloodProduct $product, string $bloodType): array
     {
-        $diff = self::computeTypeDiff($bank, $product->id, $bloodType);
         $rule = $bank->typeRules->first(
             fn (BankTypeRule $row): bool => $row->blood_product_id === $product->id
                 && $row->blood_type === $bloodType
@@ -81,13 +80,13 @@ class BookingItemPricer
         $tiers = $activeTiers->map(fn (BankPricingTier $tier): array => [
             'id' => $tier->id,
             'title' => $tier->title,
-            'price' => max(0, (int) $tier->price_per_bag + $diff),
+            'price' => self::resolveTierPrice($bank, $product->id, $bloodType, $tier),
             'donors_per_bag' => (int) $tier->donors_per_bag,
             'donor_scope' => (string) $tier->donor_scope,
             'donor_label' => self::formatDonorLabel((int) $tier->donors_per_bag, (string) $tier->donor_scope),
         ])->values()->all();
 
-        $minPrice = $tiers !== [] ? (int) min(array_column($tiers, 'price')) : max(0, (int) $product->base_price + $diff);
+        $minPrice = $tiers !== [] ? (int) min(array_column($tiers, 'price')) : max(0, (int) $product->base_price);
         $termText = (string) ($rule?->custom_term ?: ($rule?->termPreset?->text ?? ''));
 
         return [
@@ -110,25 +109,26 @@ class BookingItemPricer
     }
 
     /**
-     * Compute rare-type surcharge over the product's minimum reference type price.
+     * Resolve exact unit price for a specific (product, blood_type, tier) cell.
+     * Falls back to the tier's default price_per_bag when no custom override is stored.
      */
-    public static function computeTypeDiff(BloodBank $bank, int $productId, string $bloodType): int
-    {
-        $productPrices = $bank->typePrices
-            ->where('blood_product_id', $productId)
-            ->filter(fn (BankTypePrice $row): bool => (int) $row->price > 0);
+    public static function resolveTierPrice(
+        BloodBank $bank,
+        int $productId,
+        string $bloodType,
+        BankPricingTier $tier
+    ): int {
+        $row = $bank->typePrices->first(
+            fn (BankTypePrice $item): bool => $item->blood_product_id === $productId
+                && $item->blood_type === $bloodType
+        );
 
-        if ($productPrices->isEmpty()) {
-            return 0;
+        $map = is_array($row?->tier_prices) ? $row->tier_prices : [];
+        $key = (string) $tier->id;
+        if (array_key_exists($key, $map) && $map[$key] !== null && $map[$key] !== '') {
+            return max(0, (int) $map[$key]);
         }
 
-        $minRef = (int) $productPrices->min('price');
-        $current = $productPrices->firstWhere('blood_type', $bloodType);
-
-        if ($current === null) {
-            return 0;
-        }
-
-        return max(0, (int) $current->price - $minRef);
+        return max(0, (int) $tier->price_per_bag);
     }
 }

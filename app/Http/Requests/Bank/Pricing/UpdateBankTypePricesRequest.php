@@ -25,7 +25,8 @@ class UpdateBankTypePricesRequest extends FormRequest
             'blood_product_id' => ['required', 'integer', 'exists:blood_products,id'],
             'prices' => ['required', 'array'],
             'prices.*.blood_type' => ['required', 'string', Rule::in($bloodTypes)],
-            'prices.*.price' => ['nullable', 'integer', 'min:0'],
+            'prices.*.tier_prices' => ['nullable', 'array'],
+            'prices.*.tier_prices.*' => ['nullable', 'integer', 'min:0', 'max:100000'],
         ];
     }
 }

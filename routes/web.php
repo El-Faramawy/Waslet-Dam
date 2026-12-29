@@ -8,6 +8,7 @@ use App\Http\Controllers\Site\BloodRequestController;
 use App\Http\Controllers\Site\BookingController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\HomeController;
+use App\Http\Controllers\Site\MyOrdersController;
 use App\Http\Controllers\Site\PatientDocumentController;
 use App\Http\Controllers\Site\RatingController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,11 @@ Route::get('/request.html', fn () => redirect()->route('site.request'));
 Route::get('/requests/{code}/offers', [BloodRequestController::class, 'liveOffers'])->name('site.request.offers');
 Route::post('/requests', [BloodRequestController::class, 'store'])->name('site.request.store');
 Route::post('/requests/select-offer', [BloodRequestController::class, 'selectOffer'])->name('site.request.select-offer');
+
+// Customer Orders Tracking (Works for both Guests & Logged-in Patients)
+Route::get('/my-orders', [MyOrdersController::class, 'index'])->name('site.my-orders');
+Route::get('/my-orders/live', [MyOrdersController::class, 'live'])->name('site.my-orders.live');
+Route::post('/my-orders/lookup', [MyOrdersController::class, 'lookup'])->name('site.my-orders.lookup');
 
 // Optional Patient Account & Auth
 Route::get('/account', [AccountController::class, 'index'])->name('site.account');

@@ -49,9 +49,14 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <h3 class="h5 fw-900 mb-0">عروض بنوك الدم (<span id="offersCount">{{ count($trackedOffers) }}</span>)</h3>
                     @if($tracked->status === 'open')
-                        <span class="badge bg-success-subtle text-success px-3 py-2 fw-bold">
-                            <i class="bi bi-broadcast ms-1"></i> يتم تحديث العروض تلقائياً فور وصولها
-                        </span>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-light border js-toggle-sound" title="تفعيل/كتم صوت التنبيهات">
+                                <i class="bi bi-volume-up-fill text-wd"></i>
+                            </button>
+                            <span class="badge bg-success-subtle text-success px-3 py-2 fw-bold">
+                                <i class="bi bi-broadcast ms-1"></i> يتم تحديث العروض تلقائياً فور وصولها
+                            </span>
+                        </div>
                     @endif
                 </div>
                 <div class="row g-3" id="offersGrid"></div>

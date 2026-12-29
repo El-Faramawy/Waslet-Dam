@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Bank;
 
 use App\Models\BloodBank;
 use App\Services\BloodBank\BankPortalViewService;
+use App\Services\Notification\LiveSignalService;
 use App\Services\Notification\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ class NotificationController extends BankBaseController
 {
     public function __construct(
         protected NotificationService $notifService,
-        protected BankPortalViewService $viewService
+        protected BankPortalViewService $viewService,
+        protected LiveSignalService $signalService
     ) {
     }
 
@@ -38,6 +40,7 @@ class NotificationController extends BankBaseController
         abort_unless($currentBank instanceof BloodBank, 401);
 
         $this->notifService->markRead($currentBank->id, $notification);
+        $this->signalService->touchBank($currentBank->id);
 
         return response()->json([
             'data' => ['unread_count' => $this->notifService->countUnread($currentBank->id)],
@@ -51,6 +54,7 @@ class NotificationController extends BankBaseController
         abort_unless($currentBank instanceof BloodBank, 401);
 
         $this->notifService->markAllRead($currentBank->id);
+        $this->signalService->touchBank($currentBank->id);
 
         return response()->json([
             'data' => ['unread_count' => 0],

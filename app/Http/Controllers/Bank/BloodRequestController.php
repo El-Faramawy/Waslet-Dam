@@ -9,6 +9,7 @@ use App\Models\BloodBank;
 use App\Models\BloodRequest;
 use App\Services\BloodBank\BankOperationsService;
 use App\Services\BloodRequest\RequestOfferPayloadService;
+use App\Services\Notification\LiveSignalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
@@ -16,7 +17,8 @@ class BloodRequestController extends BankBaseController
 {
     public function __construct(
         protected BankOperationsService $opsService,
-        protected RequestOfferPayloadService $offerPayloadService
+        protected RequestOfferPayloadService $offerPayloadService,
+        protected LiveSignalService $signalService
     ) {
     }
 
@@ -44,6 +46,8 @@ class BloodRequestController extends BankBaseController
         abort_unless($currentBank instanceof BloodBank, 401);
 
         $this->opsService->sendOffer($currentBank, $bloodRequest, $request->validated());
+        $this->signalService->touchRequest($bloodRequest->code, $bloodRequest->patient_id);
+        $this->signalService->touchBank($currentBank->id);
 
         return response()->json([
             'data' => null,
@@ -57,6 +61,7 @@ class BloodRequestController extends BankBaseController
         abort_unless($currentBank instanceof BloodBank, 401);
 
         $this->opsService->setOfferState($currentBank, $bloodRequest, 'declined');
+        $this->signalService->touchBank($currentBank->id);
 
         return response()->json([
             'data' => null,
@@ -70,6 +75,8 @@ class BloodRequestController extends BankBaseController
         abort_unless($currentBank instanceof BloodBank, 401);
 
         $this->opsService->setOfferState($currentBank, $bloodRequest, 'withdrawn');
+        $this->signalService->touchRequest($bloodRequest->code, $bloodRequest->patient_id);
+        $this->signalService->touchBank($currentBank->id);
 
         return response()->json([
             'data' => null,

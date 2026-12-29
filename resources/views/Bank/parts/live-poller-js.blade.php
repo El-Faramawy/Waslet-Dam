@@ -1,10 +1,17 @@
 <script>
 (function () {
     const liveUrl = {{ Js::from(route('bank.live-status')) }};
+    let lastVersion = '';
     let lastNotifId = {{ (int) ($bankRecentNotifs->first()['id'] ?? 0) }};
     let lastIncoming = {{ (int) ($bankIncomingCount ?? 0) }};
     let lastActiveBookings = {{ (int) ($bankPendingCount ?? 0) }};
+    let lastInteraction = Date.now();
     let inFlight = false;
+    let timerId = null;
+
+    $(document).on('mousemove keydown click touchstart', function () {
+        lastInteraction = Date.now();
+    });
 
     function esc(str) {
         return $('<div>').text(String(str == null ? '' : str)).html();
@@ -37,12 +44,28 @@
         }).join(''));
     }
 
+    function nextDelayMs() {
+        return (Date.now() - lastInteraction) > 120000 ? 25000 : 10000;
+    }
+
+    function scheduleNext() {
+        clearTimeout(timerId);
+        timerId = setTimeout(pollBankLiveStatus, nextDelayMs());
+    }
+
     function pollBankLiveStatus() {
-        if (document.visibilityState !== 'visible' || inFlight) return;
+        if (document.visibilityState !== 'visible') {
+            scheduleNext();
+            return;
+        }
+        if (inFlight) return;
         inFlight = true;
-        $.get(liveUrl).done(function (res) {
+
+        $.get(liveUrl, lastVersion ? { v: lastVersion } : {}).done(function (res) {
             const data = res && res.data ? res.data : null;
             if (!data) return;
+            if (data.v) lastVersion = String(data.v);
+            if (data.changed === false) return;
 
             const incoming = Number(data.incoming_count || 0);
             const activeBookings = Number(data.active_bookings_count || 0);
@@ -60,10 +83,17 @@
             const latestId = Number(data.latest_notification_id || 0);
             if (latestId > lastNotifId && data.latest_notification) {
                 const n = data.latest_notification;
+                const soundKind = n.type === 'new_request'
+                    ? 'urgent'
+                    : (n.type === 'offer_accepted' ? 'offer' : 'status');
                 const toastType = n.type === 'offer_accepted' ? 'success' : 'info';
-                wdToast(n.title + ' — ' + n.message, toastType);
+                wdPlaySound(soundKind);
+                wdToast(n.title + ' — ' + n.message, toastType, n.route);
             } else if (incoming > lastIncoming) {
-                wdToast('وصل طلب دم موحّد جديد يطابق رصيدك ونطاقك!', 'info');
+                wdPlaySound('urgent');
+                wdToast('وصل طلب دم موحّد جديد يطابق رصيدك ونطاقك!', 'info', {{ Js::from(route('bank.requests')) }});
+            } else if (activeBookings > lastActiveBookings) {
+                wdPlaySound('offer');
             }
 
             lastNotifId = Math.max(lastNotifId, latestId);
@@ -73,9 +103,16 @@
             $(document).trigger('wd:bank-live-update', [data]);
         }).always(function () {
             inFlight = false;
+            scheduleNext();
         });
     }
 
-    setInterval(pollBankLiveStatus, 6000);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+            pollBankLiveStatus();
+        }
+    });
+
+    scheduleNext();
 })();
 </script>

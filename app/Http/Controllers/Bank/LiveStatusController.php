@@ -10,7 +10,9 @@ use App\Repositories\BankNotificationRepository;
 use App\Repositories\BookingRepository;
 use App\Services\BloodBank\BankOperationsService;
 use App\Services\BloodBank\BankPortalViewService;
+use App\Services\Notification\LiveSignalService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class LiveStatusController extends BankBaseController
 {
@@ -18,14 +20,24 @@ class LiveStatusController extends BankBaseController
         protected BankOperationsService $opsService,
         protected BookingRepository $bookingRepo,
         protected BankNotificationRepository $notifRepo,
-        protected BankPortalViewService $viewService
+        protected BankPortalViewService $viewService,
+        protected LiveSignalService $signalService
     ) {
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $currentBank = bank()->user();
         abort_unless($currentBank instanceof BloodBank, 401);
+
+        $currentVer = $this->signalService->bankVersion($currentBank->id);
+        $clientVer = (string) $request->query('v', '');
+        if ($clientVer !== '' && $clientVer === $currentVer) {
+            return response()->json([
+                'data' => ['changed' => false, 'v' => $currentVer],
+                'message' => 'ok',
+            ]);
+        }
 
         $incoming = $this->opsService->getIncomingRequests($currentBank)
             ->filter(fn (array $entry): bool => $entry['state_key'] !== 'declined');
@@ -36,6 +48,8 @@ class LiveStatusController extends BankBaseController
 
         return response()->json([
             'data' => [
+                'changed' => true,
+                'v' => $currentVer,
                 'incoming_count' => $incoming->count(),
                 'open_request_ids' => $incoming->map(fn (array $entry): int => (int) $entry['request']->id)
                     ->sort()

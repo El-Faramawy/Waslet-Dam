@@ -10,6 +10,7 @@ use App\Models\BloodBank;
 use App\Models\Booking;
 use App\Services\BloodBank\BankOperationsService;
 use App\Services\BloodBank\BankPortalViewService;
+use App\Services\Notification\LiveSignalService;
 use App\Services\Rating\BlindRatingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ class BookingController extends BankBaseController
     public function __construct(
         protected BankPortalViewService $viewService,
         protected BankOperationsService $opsService,
-        protected BlindRatingService $ratingService
+        protected BlindRatingService $ratingService,
+        protected LiveSignalService $signalService
     ) {
     }
 
@@ -44,6 +46,7 @@ class BookingController extends BankBaseController
         abort_unless($currentBank instanceof BloodBank, 401);
 
         $this->opsService->transitionBooking($currentBank, $booking, (string) $request->validated('status'));
+        $this->signalService->touchBooking($booking->code, $currentBank->id, $booking->patient_id);
 
         return response()->json([
             'data' => null,

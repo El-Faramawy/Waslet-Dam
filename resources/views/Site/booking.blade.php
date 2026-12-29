@@ -26,7 +26,7 @@
                 <div class="mb-4 text-muted" id="confirmedTotal"></div>
                 <div class="d-flex justify-content-center gap-2">
                     <a href="{{ route('home') }}" class="btn btn-wd-light px-4">الرئيسية</a>
-                    <a href="{{ route('site.account') }}" class="btn btn-wd px-4">متابعة طلباتي</a>
+                    <a href="{{ route('site.my-orders') }}" class="btn btn-wd px-4">متابعة طلباتي</a>
                 </div>
             </div>
 

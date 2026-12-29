@@ -131,4 +131,31 @@ class BookingItemPricer
 
         return max(0, (int) $tier->price_per_bag);
     }
+
+    /**
+     * Keep only values that differ from the tier's Tab-1 default so non-customized types inherit Tab-1 updates.
+     *
+     * @param  array<int|string, mixed>  $rawMap
+     * @param  array<int|string, mixed>  $tierDefaults
+     * @return array<string, int>
+     */
+    public static function filterCustomTierPrices(array $rawMap, array $tierDefaults): array
+    {
+        $cleaned = [];
+        foreach ($rawMap as $tierId => $val) {
+            if ($val === null || $val === '') {
+                continue;
+            }
+
+            $numeric = max(0, (int) $val);
+            $defaultVal = isset($tierDefaults[$tierId]) ? (int) $tierDefaults[$tierId] : null;
+            if ($defaultVal !== null && $numeric === $defaultVal) {
+                continue;
+            }
+
+            $cleaned[(string) $tierId] = $numeric;
+        }
+
+        return $cleaned;
+    }
 }

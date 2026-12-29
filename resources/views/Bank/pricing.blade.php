@@ -287,9 +287,9 @@
                                                                            max="100000"
                                                                            class="form-control fw-bold js-matrix-input {{ $cell['custom_price'] !== null ? 'border-danger text-wd' : '' }}"
                                                                            name="prices[{{ $ti }}][tier_prices][{{ $cell['tier_id'] }}]"
-                                                                           value="{{ $cell['custom_price'] !== null ? $cell['custom_price'] : '' }}"
+                                                                           value="{{ $cell['custom_price'] !== null ? $cell['custom_price'] : $cell['default_price'] }}"
                                                                            data-default="{{ $cell['default_price'] }}"
-                                                                           placeholder="{{ number_format($cell['default_price']) }} (افتراضي)">
+                                                                           placeholder="{{ number_format($cell['default_price']) }}">
                                                                     <span class="input-group-text">ج</span>
                                                                 </div>
                                                                 <div class="small mt-1 js-cell-hint">

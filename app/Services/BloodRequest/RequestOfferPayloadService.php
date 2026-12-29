@@ -8,6 +8,7 @@ use App\Models\BloodBank;
 use App\Models\BloodRequest;
 use App\Models\BloodRequestOffer;
 use App\Repositories\BloodBankRepository;
+use App\Services\BloodBank\BloodBankSearchService;
 use App\Services\Booking\BookingItemPricer;
 use Illuminate\Support\Collection;
 
@@ -15,6 +16,14 @@ class RequestOfferPayloadService
 {
     public function __construct(protected BloodBankRepository $bankRepository)
     {
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function bloodTypes(): array
+    {
+        return BloodBankSearchService::BLOOD_TYPES;
     }
 
     /**

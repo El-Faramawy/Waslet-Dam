@@ -54,17 +54,17 @@
         const raw = $.trim(String($input.val() || ''));
         const defVal = Number($input.data('default') || 0);
         const $hint = $input.closest('.js-matrix-cell').find('.js-cell-hint');
+        const val = raw === '' ? defVal : Math.max(0, Number(raw));
 
-        if (raw === '') {
+        if (raw === '' || val === defVal) {
             $input.removeClass('border-danger text-wd');
             $hint.html('<span class="text-muted">افتراضي (' + defVal.toLocaleString('ar-EG') + ' ج)</span>');
             return;
         }
 
-        const val = Math.max(0, Number(raw));
         const diff = val - defVal;
-        const cls = diff > 0 ? 'text-wd' : (diff < 0 ? 'text-success' : 'text-dark');
-        const diffTxt = diff !== 0 ? ' (' + (diff > 0 ? '+' : '') + diff.toLocaleString('ar-EG') + ' ج)' : '';
+        const cls = diff > 0 ? 'text-wd' : 'text-success';
+        const diffTxt = ' (' + (diff > 0 ? '+' : '') + diff.toLocaleString('ar-EG') + ' ج)';
         $input.addClass('border-danger text-wd');
         $hint.html('<span class="fw-bold ' + cls + '">مخصّص' + diffTxt + '</span>');
     }
@@ -75,7 +75,7 @@
 
     $(document).on('click', '.js-clear-matrix', function () {
         $(this).closest('.js-prices-form').find('.js-matrix-input').each(function () {
-            $(this).val('');
+            $(this).val($(this).data('default'));
             refreshMatrixCell($(this));
         });
     });

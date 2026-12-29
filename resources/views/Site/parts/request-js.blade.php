@@ -64,6 +64,9 @@
             processData: false,
             contentType: false
         }).done(function (res) {
+            if (res.data && res.data.code) {
+                wdSaveGuestCode('request', res.data.code);
+            }
             wdToast(res.message);
             window.location.href = res.data.redirect;
         }).fail(function (xhr) {
@@ -218,6 +221,10 @@
                 offer_id: offerId,
                 selected_options: selectedByOffer[offerId] || {}
             }).done(function (res) {
+                if (res.data && res.data.booking_code) {
+                    wdSaveGuestCode('booking', res.data.booking_code);
+                }
+                wdPlaySound('status');
                 wdToast(res.message);
                 window.location.reload();
             }).fail(function (xhr) {
@@ -227,14 +234,24 @@
         });
 
         if (trackedCode && currentStatus === 'open') {
+            wdSaveGuestCode('request', trackedCode);
             const pollUrl = {{ Js::from(url('requests')) }} + '/' + encodeURIComponent(trackedCode) + '/offers';
             let pollBusy = false;
-            setInterval(function () {
-                if (document.visibilityState !== 'visible' || pollBusy || currentStatus !== 'open') return;
+            let offersVer = '';
+            let pollTimer = null;
+
+            function pollOffers() {
+                if (document.visibilityState !== 'visible' || currentStatus !== 'open') {
+                    pollTimer = setTimeout(pollOffers, 8000);
+                    return;
+                }
+                if (pollBusy) return;
                 pollBusy = true;
-                $.get(pollUrl).done(function (res) {
+                $.get(pollUrl, offersVer ? { v: offersVer } : {}).done(function (res) {
                     const data = res && res.data ? res.data : null;
                     if (!data) return;
+                    if (data.v) offersVer = String(data.v);
+                    if (data.changed === false) return;
                     if (data.status !== 'open') {
                         window.location.reload();
                         return;
@@ -242,6 +259,7 @@
                     const nextOffers = Array.isArray(data.offers) ? data.offers : [];
                     if (JSON.stringify(nextOffers) !== JSON.stringify(currentOffers)) {
                         if (nextOffers.length > currentOffers.length) {
+                            wdPlaySound('offer');
                             wdToast('وصل عرض قبول جديد من بنك دم!', 'success');
                         }
                         currentOffers = nextOffers;
@@ -249,8 +267,20 @@
                     }
                 }).always(function () {
                     pollBusy = false;
+                    if (currentStatus === 'open') {
+                        pollTimer = setTimeout(pollOffers, 8000);
+                    }
                 });
-            }, 5000);
+            }
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible' && currentStatus === 'open') {
+                    clearTimeout(pollTimer);
+                    pollOffers();
+                }
+            });
+
+            pollTimer = setTimeout(pollOffers, 8000);
         }
     }
 })();

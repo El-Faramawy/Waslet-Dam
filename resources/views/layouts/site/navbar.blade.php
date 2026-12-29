@@ -41,6 +41,12 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->is('request*') ? 'active' : '' }}" href="{{ url('request') }}">طلب عاجل للبنوك</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link d-inline-flex align-items-center gap-1 {{ request()->routeIs('site.my-orders') ? 'active' : '' }}" href="{{ route('site.my-orders') }}">
+                        طلباتي
+                        <span id="navMyOrdersBadge" class="badge bg-danger rounded-pill d-none">0</span>
+                    </a>
+                </li>
                 @if(request()->routeIs('home'))
                     <li class="nav-item"><a class="nav-link" href="#how">كيف تعمل المنصة</a></li>
                 @endif

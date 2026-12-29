@@ -33,6 +33,7 @@
             }
         });
     </script>
+    @include('Site.parts.live-poller-js')
     @stack('scripts')
 </body>
 </html>

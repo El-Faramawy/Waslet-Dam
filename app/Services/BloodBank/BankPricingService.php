@@ -281,17 +281,17 @@ class BankPricingService
      */
     public function saveTypePrices(BloodBank $bank, int $productId, array $rows): void
     {
-        DB::transaction(function () use ($bank, $productId, $rows): void {
+        $tierDefaults = $this->tierRepository->getByBank($bank->id)
+            ->where('blood_product_id', $productId)
+            ->pluck('price_per_bag', 'id')
+            ->all();
+
+        DB::transaction(function () use ($bank, $productId, $rows, $tierDefaults): void {
             foreach ($rows as $row) {
                 $rawMap = isset($row['tier_prices']) && is_array($row['tier_prices'])
                     ? $row['tier_prices']
                     : [];
-                $cleaned = [];
-                foreach ($rawMap as $tierId => $val) {
-                    if ($val !== null && $val !== '') {
-                        $cleaned[(string) $tierId] = max(0, (int) $val);
-                    }
-                }
+                $cleaned = BookingItemPricer::filterCustomTierPrices($rawMap, $tierDefaults);
 
                 $this->priceRepository->upsertTierPrices(
                     $bank->id,

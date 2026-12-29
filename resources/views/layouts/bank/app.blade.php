@@ -85,6 +85,9 @@
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <button type="button" class="btn btn-light border wd-icon-btn js-toggle-sound" title="تفعيل/كتم صوت التنبيهات" aria-label="تفعيل/كتم صوت التنبيهات">
+                            <i class="bi bi-volume-up-fill text-wd fs-5"></i>
+                        </button>
                         <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-light border wd-icon-btn" title="معاينة موقع المرضى" aria-label="معاينة موقع المرضى">
                             <i class="bi bi-globe2 text-wd fs-5"></i>
                         </a>

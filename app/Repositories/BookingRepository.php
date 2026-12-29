@@ -165,6 +165,31 @@ class BookingRepository
     }
 
     /**
+     * @param  array<int, string>  $codes
+     * @return Collection<int, Booking>
+     */
+    public function getByPatientOrCodes(?int $patientId, array $codes): Collection
+    {
+        if ($patientId === null && $codes === []) {
+            return new Collection();
+        }
+
+        return $this->model->newQuery()
+            ->with(['bloodBank.city', 'items.bloodProduct', 'ratings'])
+            ->where(function (Builder $query) use ($patientId, $codes): void {
+                if ($patientId !== null) {
+                    $query->where('patient_id', $patientId);
+                }
+
+                if ($codes !== []) {
+                    $query->orWhereIn('code', $codes);
+                }
+            })
+            ->latest('id')
+            ->get();
+    }
+
+    /**
      * @return Collection<int, Booking>
      */
     public function getForBankPeriod(int $bankId, ?string $fromDate = null, ?string $toDate = null): Collection

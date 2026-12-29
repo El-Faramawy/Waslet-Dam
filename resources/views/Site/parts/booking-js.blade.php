@@ -143,6 +143,10 @@
             processData: false,
             contentType: false
         }).done(function (res) {
+            if (res.data && res.data.code) {
+                wdSaveGuestCode('booking', res.data.code);
+            }
+            wdPlaySound('status');
             $('#confirmedCode').text(res.data.code);
             $('#confirmedTotal').text('الإجمالي المعتمد: ' + Number(res.data.total_amount).toLocaleString('ar-EG') + ' ج');
             $('#bookingForm').addClass('d-none');

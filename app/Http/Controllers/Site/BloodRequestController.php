@@ -11,9 +11,9 @@ use App\Repositories\BloodProductRepository;
 use App\Repositories\BloodRequestOfferRepository;
 use App\Repositories\BloodRequestRepository;
 use App\Repositories\CityRepository;
-use App\Services\BloodBank\BloodBankSearchService;
 use App\Services\BloodRequest\BroadcastRequestService;
 use App\Services\BloodRequest\RequestOfferPayloadService;
+use App\Services\Notification\LiveSignalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,7 +26,8 @@ class BloodRequestController extends SiteBaseController
         protected BloodRequestRepository $requestRepository,
         protected BloodRequestOfferRepository $offerRepository,
         protected BloodProductRepository $productRepository,
-        protected CityRepository $cityRepository
+        protected CityRepository $cityRepository,
+        protected LiveSignalService $signalService
     ) {
     }
 
@@ -34,7 +35,7 @@ class BloodRequestController extends SiteBaseController
     {
         $products = $this->productRepository->getAllActive();
         $cities = $this->cityRepository->getAllActive();
-        $bloodTypes = BloodBankSearchService::BLOOD_TYPES;
+        $bloodTypes = $this->offerPayloadService->bloodTypes();
         $trackCode = (string) $request->query('code', '');
         $tracked = $trackCode !== '' ? $this->requestRepository->findByCode($trackCode) : null;
         $trackedOffers = $tracked !== null ? $this->offerPayloadService->formatOffersForPatient($tracked) : [];
@@ -58,13 +59,24 @@ class BloodRequestController extends SiteBaseController
         ));
     }
 
-    public function liveOffers(string $code): JsonResponse
+    public function liveOffers(Request $request, string $code): JsonResponse
     {
+        $currentVer = $this->signalService->requestVersion($code);
+        $clientVer = (string) $request->query('v', '');
+        if ($clientVer !== '' && $clientVer === $currentVer) {
+            return response()->json([
+                'data' => ['changed' => false, 'v' => $currentVer],
+                'message' => 'ok',
+            ]);
+        }
+
         $tracked = $this->requestRepository->findByCode($code);
         abort_if($tracked === null, 404);
 
         return response()->json([
             'data' => [
+                'changed' => true,
+                'v' => $currentVer,
                 'status' => $tracked->status,
                 'booking_code' => $tracked->booking?->code,
                 'offers' => $this->offerPayloadService->formatOffersForPatient($tracked),
@@ -89,6 +101,8 @@ class BloodRequestController extends SiteBaseController
         $codes = (array) $request->session()->get('guest_request_codes', []);
         $codes[] = $created->code;
         $request->session()->put('guest_request_codes', array_values(array_unique($codes)));
+        $this->signalService->touchAllBanks();
+        $this->signalService->touchRequest($created->code, $created->patient_id);
 
         return response()->json([
             'data' => [
@@ -111,6 +125,13 @@ class BloodRequestController extends SiteBaseController
         $selectedOptions = (array) ($request->validated('selected_options') ?? []);
 
         $booking = $this->broadcastService->selectOffer($offer, $activePatient, $sessionCodes, $selectedOptions);
+
+        $bookCodes = (array) $request->session()->get('guest_booking_codes', []);
+        $bookCodes[] = $booking->code;
+        $request->session()->put('guest_booking_codes', array_values(array_unique($bookCodes)));
+        $this->signalService->touchAllBanks();
+        $this->signalService->touchRequest($offer->bloodRequest->code, $booking->patient_id);
+        $this->signalService->touchBooking($booking->code, $booking->blood_bank_id, $booking->patient_id);
 
         return response()->json([
             'data' => ['booking_code' => $booking->code],

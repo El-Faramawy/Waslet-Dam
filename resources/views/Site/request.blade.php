@@ -44,6 +44,37 @@
                             </span>
                         @endforeach
                     </div>
+
+                    @if($tracked->booking && $tracked->booking->bloodBank)
+                        <div class="mt-3 p-3 rounded-4 bg-success-subtle border border-success-subtle">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                <div>
+                                    <div class="small text-success fw-800 mb-1">
+                                        <i class="bi bi-patch-check-fill ms-1"></i> تفاصيل بنك الدم المعتمد للاستلام
+                                    </div>
+                                    <div class="fw-900 text-dark fs-6 mb-1">{{ $tracked->booking->bloodBank->name }}</div>
+                                    <div class="small text-muted d-flex flex-wrap gap-3">
+                                        <span><i class="bi bi-geo-alt-fill text-wd ms-1"></i>{{ $tracked->booking->bloodBank->city?->name }} — {{ $tracked->booking->bloodBank->address }}</span>
+                                        <span><i class="bi bi-clock-fill text-wd ms-1"></i>{{ $tracked->booking->bloodBank->hours }}</span>
+                                    </div>
+                                    <div class="mt-1">
+                                        <x-phone-copy :phone="$tracked->booking->bloodBank->phone" link-class="fw-bold text-wd text-decoration-none d-inline-flex align-items-center gap-1 small" />
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="https://www.google.com/maps?q={{ $tracked->booking->bloodBank->lat ?? $tracked->booking->bloodBank->city?->lat }},{{ $tracked->booking->bloodBank->lng ?? $tracked->booking->bloodBank->city?->lng }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-sm btn-wd px-3">
+                                        <i class="bi bi-map-fill ms-1"></i> فتح الموقع على الخريطة
+                                    </a>
+                                    <a href="{{ route('site.my-orders') }}" class="btn btn-sm btn-light border fw-bold px-3">
+                                        <i class="bi bi-card-checklist ms-1"></i> متابعة في طلباتي
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -60,6 +91,32 @@
                     @endif
                 </div>
                 <div class="row g-3" id="offersGrid"></div>
+
+                <div class="modal fade" id="bankInfoModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="wd-modal-head d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="modal-title fw-800 mb-1" id="biName">تفاصيل بنك الدم</h5>
+                                    <div class="small opacity-75" id="biSub"></div>
+                                </div>
+                                <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                            </div>
+                            <div class="modal-body p-4" id="biBody"></div>
+                            <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex flex-wrap justify-content-between gap-2">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">إغلاق</button>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a href="#" class="btn btn-wd-outline d-none" id="biCallLink">
+                                        <i class="bi bi-telephone-fill ms-1"></i> اتصال مباشر
+                                    </a>
+                                    <a href="#" target="_blank" rel="noopener" class="btn btn-wd" id="biMapLink">
+                                        <i class="bi bi-geo-alt-fill ms-1"></i> فتح الموقع على الخريطة
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             @else
                 {{-- Create Broadcast Request View --}}
                 <form id="requestForm" enctype="multipart/form-data">

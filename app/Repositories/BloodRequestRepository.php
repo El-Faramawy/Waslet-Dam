@@ -34,7 +34,7 @@ class BloodRequestRepository
                 'idDocument',
                 'items.bloodProduct',
                 'offers.bloodBank.city',
-                'booking',
+                'booking.bloodBank.city',
             ])
             ->where('code', $code)
             ->first();

@@ -121,6 +121,15 @@ class CustomerOrdersService
             $parts[] = $item->bags . '× ' . ($item->bloodProduct?->short_label ?? 'مشتق') . ' ' . $item->blood_type;
         }
 
+        $bank = $booking->bloodBank;
+        $bankName = $bank?->name ?? 'بنك الدم';
+        $bankCity = $bank?->city?->name ?? '-';
+        $lat = $bank?->lat ?? $bank?->city?->lat;
+        $lng = $bank?->lng ?? $bank?->city?->lng;
+        $mapUrl = ($lat !== null && $lng !== null)
+            ? 'https://www.google.com/maps?q=' . $lat . ',' . $lng
+            : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($bankName . ' ' . $bankCity);
+
         return [
             'code' => $booking->code,
             'source' => $booking->source,
@@ -139,9 +148,13 @@ class CustomerOrdersService
                 'cancelled' => 'bg-danger text-white',
                 default => 'bg-secondary text-white',
             },
-            'bank_name' => $booking->bloodBank?->name ?? 'بنك الدم',
-            'bank_city' => $booking->bloodBank?->city?->name ?? '-',
-            'bank_phone' => (string) ($booking->bloodBank?->phone ?? ''),
+            'bank_name' => $bankName,
+            'bank_city' => $bankCity,
+            'bank_address' => (string) ($bank?->address ?? ''),
+            'bank_hours' => (string) ($bank?->hours ?? ''),
+            'bank_phone' => (string) ($bank?->phone ?? ''),
+            'bank_verified' => (bool) ($bank?->is_verified ?? false),
+            'bank_map_url' => $mapUrl,
             'items_text' => implode('، ', $parts),
             'total_bags' => (int) $booking->total_bags,
             'donors_required' => (int) $booking->donors_required,

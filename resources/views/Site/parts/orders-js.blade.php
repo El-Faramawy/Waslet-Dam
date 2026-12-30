@@ -70,13 +70,17 @@
                             '<span class="badge ' + b.status_class + '">' + esc(b.status_label) + '</span>' +
                         '</div>' +
                         '<div class="small mb-2">' + esc(b.items_text) + '</div>' +
+                        (b.bank_address ? '<div class="small text-muted mb-2"><i class="bi bi-geo-alt-fill text-wd ms-1"></i>' + esc(b.bank_address) + (b.bank_hours ? ' · <i class="bi bi-clock ms-1"></i>' + esc(b.bank_hours) : '') + '</div>' : '') +
                         '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 rounded-3 bg-light small mb-2">' +
                             '<span>' + b.total_bags + ' وحدة · ' + (b.donors_required > 0 ? b.donors_required + ' متبرع' : 'بدون متبرعين') + '</span>' +
                             '<strong class="text-wd">' + Number(b.total_amount).toLocaleString('ar-EG') + ' ج.م</strong>' +
                         '</div>' +
                         '<div class="mt-auto d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top small">' +
                             wdPhoneHtml(b.bank_phone) +
-                            '<span class="text-muted">' + esc(b.created_at) + '</span>' +
+                            '<div class="d-flex align-items-center gap-2">' +
+                                (b.bank_map_url ? '<a href="' + esc(b.bank_map_url) + '" target="_blank" rel="noopener" class="btn btn-sm btn-wd-light py-1 px-2 fw-bold"><i class="bi bi-map-fill text-wd ms-1"></i>الموقع</a>' : '') +
+                                '<span class="text-muted">' + esc(b.created_at) + '</span>' +
+                            '</div>' +
                         '</div>' +
                     '</div></div>';
             }).join(''));

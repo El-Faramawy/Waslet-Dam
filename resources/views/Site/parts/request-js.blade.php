@@ -157,12 +157,25 @@
 
         return '<div class="col-lg-6">' +
             '<div class="wd-panel h-100 d-flex flex-column js-offer-card" data-offer-id="' + offer.id + '">' +
-                '<div class="d-flex justify-content-between align-items-start gap-2 mb-3">' +
+                '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
                     '<div>' +
                         '<h4 class="h6 fw-900 mb-1">' + esc(offer.bank_name) + (offer.bank_verified ? ' <i class="bi bi-patch-check-fill text-success" title="موثّق"></i>' : '') + '</h4>' +
                         '<div class="small text-muted"><i class="bi bi-geo-alt-fill text-wd ms-1"></i>' + esc(offer.bank_city) + ' · <i class="bi bi-clock ms-1"></i>زمن التجهيز: ' + offer.eta_minutes + ' دقيقة</div>' +
                     '</div>' +
                     statusBadge(offer.status) +
+                '</div>' +
+                '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-3 bg-light border mb-3 small">' +
+                    '<div class="text-muted text-truncate" style="max-width:64%" title="' + esc(offer.bank_address || '') + '">' +
+                        '<i class="bi bi-pin-map-fill text-wd ms-1"></i>' + esc(offer.bank_address || offer.bank_city) +
+                    '</div>' +
+                    '<div class="d-flex align-items-center gap-1 flex-shrink-0">' +
+                        '<button type="button" class="btn btn-sm btn-wd-light py-1 px-2 fw-bold js-open-bank-info" data-offer-id="' + offer.id + '">' +
+                            '<i class="bi bi-hospital-fill text-wd ms-1"></i>تفاصيل البنك' +
+                        '</button>' +
+                        '<a href="' + esc(offer.bank_map_url || '#') + '" target="_blank" rel="noopener" class="btn btn-sm btn-light border py-1 px-2 fw-bold text-dark" title="الموقع على خرائط جوجل">' +
+                            '<i class="bi bi-map-fill text-wd ms-1"></i>الموقع' +
+                        '</a>' +
+                    '</div>' +
                 '</div>' +
                 (offer.note ? '<div class="alert alert-light border small py-2 px-3 mb-3"><i class="bi bi-chat-left-text text-wd ms-1"></i>' + esc(offer.note) + '</div>' : '') +
                 '<div class="mb-2">' + itemsHtml + '</div>' +
@@ -205,6 +218,41 @@
 
     if ($('#offersGrid').length) {
         renderOffersGrid();
+
+        $(document).on('click', '.js-open-bank-info', function () {
+            const offerId = Number($(this).data('offer-id'));
+            const offer = currentOffers.find(o => Number(o.id) === offerId);
+            if (!offer) return;
+
+            $('#biName').html(esc(offer.bank_name) + (offer.bank_verified ? ' <i class="bi bi-patch-check-fill text-warning ms-1"></i>' : ''));
+            $('#biSub').text((offer.bank_kind_label || 'بنك دم') + ' · ' + (offer.bank_city || ''));
+
+            const dial = String(offer.bank_phone || '').replace(/[^0-9+]/g, '');
+            $('#biCallLink').toggleClass('d-none', !dial).attr('href', dial ? ('tel:' + dial) : '#');
+            $('#biMapLink').attr('href', offer.bank_map_url || '#');
+
+            $('#biBody').html(
+                '<div class="d-flex flex-column gap-3">' +
+                    '<div class="p-3 rounded-4 bg-light border">' +
+                        '<div class="small text-muted fw-bold mb-1"><i class="bi bi-geo-alt-fill text-wd ms-1"></i> العنوان الكامل</div>' +
+                        '<div class="fw-bold text-dark">' + esc(offer.bank_city) + ' — ' + esc(offer.bank_address || 'غير محدد') + '</div>' +
+                    '</div>' +
+                    '<div class="row g-2">' +
+                        '<div class="col-6"><div class="p-3 rounded-4 bg-light border h-100">' +
+                            '<div class="small text-muted fw-bold mb-1"><i class="bi bi-clock-fill text-wd ms-1"></i> مواعيد العمل</div>' +
+                            '<div class="fw-bold text-dark small">' + esc(offer.bank_hours || '24 ساعة') + '</div>' +
+                        '</div></div>' +
+                        '<div class="col-6"><div class="p-3 rounded-4 bg-light border h-100">' +
+                            '<div class="small text-muted fw-bold mb-1"><i class="bi bi-telephone-fill text-wd ms-1"></i> رقم التواصل</div>' +
+                            '<div>' + wdPhoneHtml(offer.bank_phone, 'fw-bold text-wd text-decoration-none d-inline-flex align-items-center gap-1 small') + '</div>' +
+                        '</div></div>' +
+                    '</div>' +
+                    (offer.bank_terms ? '<div class="p-3 rounded-4 bg-light border small"><div class="fw-bold text-dark mb-1"><i class="bi bi-shield-check text-wd ms-1"></i> الشروط العامة للبنك</div><div class="text-muted">' + esc(offer.bank_terms) + '</div></div>' : '') +
+                '</div>'
+            );
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('bankInfoModal')).show();
+        });
 
         $(document).on('change', '.js-offer-radio', function () {
             const offerId = Number($(this).data('offer-id'));

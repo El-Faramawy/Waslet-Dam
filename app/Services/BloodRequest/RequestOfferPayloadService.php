@@ -187,15 +187,35 @@ class RequestOfferPayloadService
             ];
         }
 
+        $bank = $offer->bloodBank;
+        $lat = $bank?->lat ?? $bank?->city?->lat;
+        $lng = $bank?->lng ?? $bank?->city?->lng;
+        $bankName = $bank?->name ?? 'بنك الدم';
+        $bankCity = $bank?->city?->name ?? '-';
+        $mapUrl = ($lat !== null && $lng !== null)
+            ? 'https://www.google.com/maps?q=' . $lat . ',' . $lng
+            : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($bankName . ' ' . $bankCity);
+
         return [
             'id' => $offer->id,
             'status' => $offer->status,
             'eta_minutes' => (int) $offer->eta_minutes,
             'note' => (string) ($offer->note ?? ''),
             'created_ago' => $offer->updated_at?->diffForHumans() ?? 'الآن',
-            'bank_name' => $offer->bloodBank?->name ?? 'بنك الدم',
-            'bank_city' => $offer->bloodBank?->city?->name ?? '-',
-            'bank_verified' => (bool) ($offer->bloodBank?->is_verified ?? false),
+            'bank_name' => $bankName,
+            'bank_hospital' => (string) ($bank?->hospital_name ?? ''),
+            'bank_kind_label' => match ($bank?->kind ?? 'hospital') {
+                'center' => 'مركز نقل دم',
+                'bank' => 'بنك دم',
+                default => 'مستشفى',
+            },
+            'bank_city' => $bankCity,
+            'bank_address' => (string) ($bank?->address ?? 'غير محدد'),
+            'bank_phone' => (string) ($bank?->phone ?? ''),
+            'bank_hours' => (string) ($bank?->hours ?? '24 ساعة'),
+            'bank_terms' => (string) ($bank?->terms_text ?? ''),
+            'bank_map_url' => $mapUrl,
+            'bank_verified' => (bool) ($bank?->is_verified ?? false),
             'items' => $items,
         ];
     }
